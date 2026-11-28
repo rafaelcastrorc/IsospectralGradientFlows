@@ -44,13 +44,10 @@ gi_experiments/
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
-   the number of Cayley updates per forward pass. The default grid uses
-   30 steps for comparison and tests longer flows at 45 and 60 steps. Edit
-   `SWEEP_CAYLEY_STEP_SIZES` for the size of each Cayley update and select
-   objectives with `SWEEP_LOSS_NAMES`. The default grid tests four loss
-   combinations, including both original learned baseline objectives.
-   `FLOW_LOSS_WEIGHTS` also lists the single-loss controls. The `updates`
-   setting in `SWEEP_TRAINING_OVERRIDES` counts optimizer updates per trial.
+   the number of Cayley updates per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
+   the size of each Cayley update, and `FLOW_LOSS_WEIGHTS` for the objectives.
+   The `updates` setting in `SWEEP_TRAINING_OVERRIDES` counts optimizer updates
+   per trial.
 2. Run Section 11.3. The sweep ranks trials by validation macro accuracy with
    Hungarian recovery and saves a CSV with the scores, settings, and checkpoint
    paths. The notebook loads the top checkpoint and compares it with the
