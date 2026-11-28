@@ -2,10 +2,9 @@
 
 ## Evaluate the baselines using saved weights
 
-The archive contains the reference dataset. The notebook reports validation
-scores for the available baselines. To include both learned baselines without
-retraining, supply their original trained checkpoints.
-[Download the experiment archive](gi_experiments.zip).
+The current archive contains the reference dataset. You also need the two trained
+checkpoints from the original experiment folder to evaluate the learned baselines
+without retraining. [Download the experiment archive](gi_experiments.zip).
 
 1. From the repository root, extract the `gi_experiments` folder.
 
@@ -13,10 +12,9 @@ retraining, supply their original trained checkpoints.
    unzip gi_experiments.zip 'gi_experiments/*'
    ```
 
-2. To include the learned baselines, copy the original learned-flow checkpoint
-   (update 16,000) and recovery-only checkpoint (update 13,000) into the extracted
-   folder at the paths shown below. The `best.pt` files bundled in the current
-   ZIP are from other runs at update 0.
+2. Copy the original learned-flow checkpoint (update 16,000) and recovery-only
+   checkpoint (update 13,000) into the extracted folder at the paths shown below.
+   The `best.pt` files bundled in the current ZIP are from other runs at update 0.
 
    ```text
    gi_experiments/
@@ -35,15 +33,5 @@ retraining, supply their original trained checkpoints.
      and keep `REFERENCE_ROOT = BASE_ROOT`.
 
 4. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
-   loads and verifies the available saved weights. Section 10 displays the
-   baseline comparison. If you run Section 11, leave `CUSTOM_MODE = "skip"`
-   to skip custom training.
-
-**Validation split only.** The default tables report scores on the frozen
-validation pairs. Use these scores to choose your model, checkpoint, and
-evaluation settings.
-
-Once those choices are final, set `RUN_HELD_OUT_TEST = True` in Section 7.1,
-rerun the settings cell, and run Section 10 for final holdout results. The ZIP
-still contains the test split for reproducibility. Inspecting test cases or
-scores during development can bias the final evaluation.
+   loads and verifies the saved weights, and Section 10 evaluates the baselines.
+   If you run Section 11, leave `CUSTOM_MODE = "skip"` to skip custom training.
