@@ -2,10 +2,9 @@
 
 ## Evaluate the baselines using saved weights
 
-The archive contains the reference dataset. The notebook shows the recorded
-baseline test tables and computes validation scores for the available baselines.
-To include both learned baselines in a new evaluation, supply their original
-trained checkpoints.
+The archive contains the reference dataset, both original trained baseline
+checkpoints, and their run files and recorded comparisons. The notebook loads
+the saved weights, computes validation scores, and shows the recorded test tables.
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb).
@@ -24,29 +23,29 @@ trained checkpoints.
      `REFERENCE_INPUT = Path("gi_experiments.zip")` in Section 7.1. If you
      already extracted the archive, use `Path("gi_experiments")`.
 
-3. To include the learned baselines, place the original learned-flow checkpoint
-   (update 16,000) and recovery-only checkpoint (update 13,000) alongside the
-   dataset in the layout below. The `best.pt` files bundled in the current ZIP
-   are from other runs at update 0.
+3. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
+   loads and verifies the saved weights. Section 10.1 reports scores on the
+   frozen validation pairs. Section 10.2 shows the recorded test results for
+   the original baselines.
 
-   ```text
-   gi_experiments/
-   └── datasets/9624d142d7f6d6f3f1ba5aff/
-       ├── data.pkl
-       ├── learned_flow/35363363223f0cd31fec248f/best.pt
-       └── score_only/19af3c98da663e606c9ad4f7/best.pt
-   ```
+The archive stores the reference dataset and original learned-flow (update
+16,000) and recovery-only (update 13,000) checkpoints at these paths.
 
-4. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
-   loads and verifies the available saved weights. Section 10.1 reports scores
-   on the frozen validation pairs. Section 10.2 shows the recorded test results
-   for the original baselines.
+```text
+gi_experiments/
+└── datasets/9624d142d7f6d6f3f1ba5aff/
+    ├── data.pkl
+    ├── learned_flow/35363363223f0cd31fec248f/best.pt
+    └── score_only/19af3c98da663e606c9ad4f7/best.pt
+```
 
 ## Tune a single-network learned flow
 
-1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. By default, the sweep tries
-   3 step counts, 3 step sizes, and 4 loss configurations. You can edit the
-   grid and the shared training budget there.
+1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
+   the number of Cayley updates per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
+   the size of each Cayley update, and `FLOW_LOSS_WEIGHTS` for the objectives.
+   The `updates` setting in `SWEEP_TRAINING_OVERRIDES` counts optimizer updates
+   per trial.
 2. Run Section 11.3. The sweep ranks trials by validation macro accuracy with
    Hungarian recovery and saves a CSV with the scores, settings, and checkpoint
    paths. The notebook loads the top checkpoint and compares it with the
