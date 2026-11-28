@@ -20,13 +20,15 @@ the saved weights, computes validation scores, and shows the recorded test table
    - **Google Colab.** Put the extracted `gi_experiments` folder in the root
      of **My Drive**, or set `REFERENCE_INPUT` to the ZIP path on Drive.
    - **Local Jupyter.** From the repository root, set
-     `REFERENCE_INPUT = Path("gi_experiments.zip")` in Section 7.1. If you
-     already extracted the archive, use `Path("gi_experiments")`.
+     `REFERENCE_INPUT = Path("gi_experiments.zip")` in the first cell of
+     Section 7.1. If you already extracted the archive, use
+     `Path("gi_experiments")`.
 
-3. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
-   loads and verifies the saved weights. Section 10.1 reports scores on the
-   frozen validation pairs. Section 10.2 shows the recorded test results for
-   the original baselines.
+3. For the reference comparison, use the defaults in the first cell of
+   Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
+   order. Section 8 loads and verifies the saved weights. Section 10.1 reports
+   scores on the frozen validation pairs. Section 10.2 shows the recorded
+   test results for the original baselines.
 
 The archive stores the reference dataset and original learned-flow (update
 16,000) and recovery-only (update 13,000) checkpoints at these paths.
