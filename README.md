@@ -32,6 +32,13 @@ without retraining. [Download the experiment archive](gi_experiments.zip).
    - **Google Colab**. Put the `gi_experiments` folder in the root of **My Drive**
      and keep `REFERENCE_ROOT = BASE_ROOT`.
 
-4. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
-   loads and verifies the saved weights, and Section 10 evaluates the baselines.
-   If you run Section 11, leave `CUSTOM_MODE = "skip"` to skip custom training.
+4. Keep `DATA_SOURCE = "reference"` and run Sections 1–9 in order. Section 8
+   loads and verifies the saved weights. Use the validation split to choose your
+   model, checkpoint, and evaluation settings.
+5. Once those choices are final, set `RUN_HELD_OUT_TEST = True` in Section 7.1,
+   rerun the settings cell, and run Section 10 to evaluate the baselines on the
+   holdout. If you run Section 11, leave `CUSTOM_MODE = "skip"` to skip custom training.
+
+The notebook defaults to `RUN_HELD_OUT_TEST = False`. The ZIP still contains
+the test split for reproducibility. Inspecting test cases or scores during
+development can bias the final evaluation.
