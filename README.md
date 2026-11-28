@@ -55,3 +55,31 @@ trained checkpoints.
    choosing the checkpoint and evaluation settings. Run the cell and type
    `TEST` at the prompt to confirm. The ZIP contains the test split for
    reproducibility.
+
+## Resume training between Kaggle and Colab
+
+1. Wait for the source run to write `latest.pt`, then stop that training
+   session. For a single run, transfer `latest.pt`. For a sweep, transfer the
+   `sweep` directory with its trial folders. The trainer saves a checkpoint at
+   each configured checkpoint interval and at the end of training. The
+   `best.pt` file is the selected model for evaluation.
+2. Put the transfer files on Drive for Colab, or upload them as a Kaggle dataset
+   and attach it with **Add Input**. In Section 11.2, set `CUSTOM_RESUME_INPUT`
+   to the full path to `latest.pt` for `CUSTOM_MODE = "train"`, or to the
+   directory of trial folders for `CUSTOM_MODE = "sweep"`.
+3. Use the same data, seed, model, loss, and training settings, including the
+   total update budget. Run Section 11.3. The trainer prints the saved update,
+   restores optimizer and sampling state, and saves subsequent checkpoints in
+   the destination's writable experiment folder. A sweep reuses matching trials
+   and starts trials that have no matching checkpoint.
+
+For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
+from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
+file in Section 7.1. The reference dataset comes from the existing archive.
+
+Hardware and library versions are recorded with the run. Changing runtimes can
+affect floating-point results. To transfer a custom `latest.pt` created before
+portable resume was added, first open it with the updated notebook on the
+original runtime with the same training settings. Transfer the new
+`latest.pt` it writes. The frozen baselines continue to use their original
+`best.pt` files in Section 8.
