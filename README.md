@@ -2,19 +2,32 @@
 
 ## Evaluate the baselines using saved weights
 
-The current archive contains the reference dataset. You also need the two trained
-checkpoints from the original experiment folder to evaluate the learned baselines
-without retraining. [Download the experiment archive](gi_experiments.zip).
+The archive contains the reference dataset. The notebook shows the recorded
+baseline test tables and computes validation scores for the available baselines.
+To include both learned baselines in a new evaluation, supply their original
+trained checkpoints.
+[Download the experiment archive](gi_experiments.zip).
 
-1. From the repository root, extract the `gi_experiments` folder.
+1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb).
+2. Make the reference data available to the notebook.
 
-   ```sh
-   unzip gi_experiments.zip 'gi_experiments/*'
-   ```
+   - **Kaggle.** Upload `gi_experiments.zip` as a Kaggle dataset and attach it
+     with **Add Input**. An attached dataset with the extracted folder also
+     works. Section 7.1 finds the input and saves experiment outputs under
+     `/kaggle/working/research_template`. If you attach several copies, set
+     `REFERENCE_INPUT` to the ZIP or extracted folder you want to use. Enable
+     **Internet** in **Session options** if Section 1 needs to install missing
+     packages. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
+   - **Google Colab.** Put the extracted `gi_experiments` folder in the root
+     of **My Drive**, or set `REFERENCE_INPUT` to the ZIP path on Drive.
+   - **Local Jupyter.** From the repository root, set
+     `REFERENCE_INPUT = Path("gi_experiments.zip")` in Section 7.1. If you
+     already extracted the archive, use `Path("gi_experiments")`.
 
-2. Copy the original learned-flow checkpoint (update 16,000) and recovery-only
-   checkpoint (update 13,000) into the extracted folder at the paths shown below.
-   The `best.pt` files bundled in the current ZIP are from other runs at update 0.
+3. To include the learned baselines, place the original learned-flow checkpoint
+   (update 16,000) and recovery-only checkpoint (update 13,000) alongside the
+   dataset in the layout below. The `best.pt` files bundled in the current ZIP
+   are from other runs at update 0.
 
    ```text
    gi_experiments/
@@ -24,14 +37,21 @@ without retraining. [Download the experiment archive](gi_experiments.zip).
        └── score_only/19af3c98da663e606c9ad4f7/best.pt
    ```
 
-3. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and configure `REFERENCE_ROOT` in Section 7.1.
-
-   - **Local Jupyter**. With the repository root as the working directory, set
-     `REFERENCE_ROOT = Path("gi_experiments")`.
-   - **Google Colab**. Put the `gi_experiments` folder in the root of **My Drive**
-     and keep `REFERENCE_ROOT = BASE_ROOT`.
-
 4. Keep `DATA_SOURCE = "reference"` and run Sections 1–10 in order. Section 8
-   loads and verifies the saved weights, and Section 10 evaluates the baselines.
-   If you run Section 11, leave `CUSTOM_MODE = "skip"` to skip custom training.
+   loads and verifies the available saved weights. Section 10.1 reports scores
+   on the frozen validation pairs. Section 10.2 shows the recorded test results
+   for the original baselines.
+
+## Tune a single-network learned flow
+
+1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. By default, the sweep tries
+   3 step counts, 3 step sizes, and 4 loss configurations. You can edit the
+   grid and the shared training budget there.
+2. Run Section 11.3. The sweep ranks trials by validation macro accuracy with
+   Hungarian recovery and saves a CSV with the scores, settings, and checkpoint
+   paths. The notebook loads the top checkpoint and compares it with the
+   baselines on the same validation pairs.
+3. For final reporting, set `EVALUATE_CUSTOM_TEST = True` in Section 11.4 after
+   choosing the checkpoint and evaluation settings. Run the cell and type
+   `TEST` at the prompt to confirm. The ZIP contains the test split for
+   reproducibility.
