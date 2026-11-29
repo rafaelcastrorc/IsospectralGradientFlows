@@ -92,6 +92,46 @@ class RuntimeContracts(unittest.TestCase):
         self.assertEqual(latest.read_bytes(), b'new')
         self.assertEqual(repeated.restoration.restored, 0)
 
+    def test_default_open_resumes_an_interrupted_restore_after_data_exists(self):
+        self.archive(extra={'research_template/runs/latest.pt': b'checkpoint'})
+        original_open = ZipFile.open
+
+        def interrupted_open(archive, member, *args, **options):
+            if getattr(member, 'filename', '').endswith('/best.pt'):
+                raise OSError('simulated interruption')
+            return original_open(archive, member, *args, **options)
+
+        with patch.object(ZipFile, 'open', interrupted_open):
+            with self.assertRaisesRegex(OSError, 'simulated interruption'):
+                self.open(LocalProvider(root=self.root))
+        self.assertTrue((self.root / 'experiment' / self.required).is_file())
+
+        resumed = self.open(LocalProvider(root=self.root))
+        self.assertEqual(resumed.restoration.existing, 1)
+        self.assertEqual(resumed.restoration.restored, 2)
+        self.assertEqual((resumed.reference_root / 'datasets/frozen/best.pt').read_bytes(), b'frozen-weights')
+        self.assertEqual((resumed.output_dir('runs') / 'latest.pt').read_bytes(), b'checkpoint')
+        self.assertIsNone(self.open(LocalProvider(root=self.root)).restoration)
+
+    def test_missing_interrupted_backup_requires_the_source_instead_of_opening_incomplete_data(self):
+        source = self.archive(name='transferred.zip')
+        original_open = ZipFile.open
+
+        def interrupted_open(archive, member, *args, **options):
+            if getattr(member, 'filename', '').endswith('/best.pt'):
+                raise OSError('simulated interruption')
+            return original_open(archive, member, *args, **options)
+
+        provider = LocalProvider(root=self.root)
+        with patch.object(ZipFile, 'open', interrupted_open):
+            with self.assertRaisesRegex(OSError, 'simulated interruption'):
+                self.open(provider, reference=source)
+        moved = source.rename(self.root / 'moved.zip')
+        with self.assertRaisesRegex(FileNotFoundError, 'interrupted restore needs'):
+            self.open(provider)
+        self.assertEqual(self.open(provider, reference=moved).restoration.restored, 1)
+        self.assertIsNone(self.open(provider).restoration)
+
     def test_optional_references_still_restore_the_uploaded_baselines(self):
         self.archive()
         provider = LocalProvider(root=self.root).prepare()
@@ -178,6 +218,17 @@ class RuntimeContracts(unittest.TestCase):
             provider.open_workspace('experiment', output_name='datasets',
                 required_reference=self.required, protected_reference_dirs=('datasets',))
 
+    def test_archive_does_not_write_when_output_redirects_to_protected_reference(self):
+        project = self.root / 'experiment'
+        protected = project / 'datasets'
+        protected.mkdir(parents=True)
+        (project / 'research_template').symlink_to(protected, target_is_directory=True)
+        archive = self.archive(extra={'research_template/runs/latest.pt': b'progress'})
+
+        with self.assertRaisesRegex(ValueError, 'overlaps protected'):
+            self.open(LocalProvider(root=self.root), reference=archive)
+        self.assertEqual(list(protected.iterdir()), [])
+
     def test_ambiguous_kaggle_reference_requires_explicit_choice(self):
         inputs = self.root / 'input'
         self.archive(inputs / 'one')
@@ -186,7 +237,8 @@ class RuntimeContracts(unittest.TestCase):
             self.open(KaggleProvider(input_root=inputs, output_root=self.root / 'output'))
 
     def test_archive_traversal_and_symlinks_are_rejected(self):
-        for member in ('experiment/../../escape', '/absolute', 'other/file', 'experiment\\escape'):
+        for member in ('experiment/../../escape', '/absolute', 'other/file', 'experiment\\escape',
+                       'experiment/.notebook_restore_pending'):
             with self.subTest(member=member):
                 archive = self.root / 'bad.zip'
                 with ZipFile(archive, 'w') as out:
@@ -210,6 +262,19 @@ class RuntimeContracts(unittest.TestCase):
             self.open(LocalProvider(root=self.root), reference=self.archive())
         self.assertFalse((outside / 'frozen').exists())
 
+    def test_existing_symlink_cannot_redirect_a_nested_archive_member_inside_project(self):
+        project = self.root / 'experiment'
+        protected = project / 'datasets'
+        protected.mkdir(parents=True)
+        output = project / 'research_template'
+        output.mkdir()
+        (output / 'runs').symlink_to(protected, target_is_directory=True)
+        archive = self.archive(extra={'research_template/runs/latest.pt': b'progress'})
+
+        with self.assertRaisesRegex(ValueError, 'symlinks cannot redirect'):
+            self.open(LocalProvider(root=self.root), reference=archive)
+        self.assertEqual(list(protected.iterdir()), [])
+
     def test_backup_includes_separate_reference_and_current_output(self):
         external = self.root / 'external'
         (external / self.required).parent.mkdir(parents=True)
@@ -222,6 +287,31 @@ class RuntimeContracts(unittest.TestCase):
             self.assertEqual(archive.read('experiment/' + self.required.as_posix()), b'reference')
             self.assertEqual(archive.read('experiment/research_template/runs/latest.pt'), b'checkpoint')
         self.assertEqual((external / self.required).read_bytes(), b'reference')
+
+    def test_backup_uses_selected_reference_and_current_local_checkpoints(self):
+        root = self.root / 'working'
+        provider = LocalProvider(root=root)
+        local = self.open(provider, reference=self.archive(extra={
+            'datasets/frozen/old_only.pt': b'stale weights',
+            'research_template/runs/latest.pt': b'current training',
+        }))
+        external = self.root / 'external'
+        for relative, data in {
+            self.required: b'selected data',
+            Path('datasets/frozen/best.pt'): b'selected weights',
+            Path('research_template/runs/latest.pt'): b'older training',
+        }.items():
+            path = external / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+        workspace = self.open(provider, reference=external, archive_dirs=('datasets', 'research_template'))
+        with ZipFile(workspace.export_backup()) as backup:
+            self.assertEqual(backup.read('experiment/' + self.required.as_posix()), b'selected data')
+            self.assertEqual(backup.read('experiment/datasets/frozen/best.pt'), b'selected weights')
+            self.assertEqual(backup.read('experiment/research_template/runs/latest.pt'), b'current training')
+            self.assertNotIn('experiment/datasets/frozen/old_only.pt', backup.namelist())
+        self.assertEqual((local.reference_root / self.required).read_bytes(), b'frozen-data')
 
     def test_kaggle_backups_do_not_include_prior_backups(self):
         inputs, outputs = self.root / 'inputs', self.root / 'outputs'

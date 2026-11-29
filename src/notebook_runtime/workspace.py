@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .archives import RestoreResult, export_archive, restore_archive
+from .archives import RestoreResult, export_archive, pending_restore, restore_archive
 from .storage import StorageInfo, StorageLayout, contained, safe_name
 
 
@@ -13,8 +13,23 @@ def _relative(value: str | Path) -> Path:
     return path
 
 
+def _output_root(output: Path, writable: Path, reference: Path, protected_dirs: tuple[Path, ...]) -> Path:
+    root = contained(output, writable)
+    for relative in protected_dirs:
+        protected = (reference / relative).resolve()
+        if root == protected or protected in root.parents or root in protected.parents:
+            raise ValueError("The output workspace overlaps protected reference files.")
+    return root
+
+
 def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
                     required: bool) -> Path:
+    interrupted = pending_restore(layout.project_root)
+    if interrupted is not None:
+        if not interrupted.is_file():
+            raise FileNotFoundError(f"An interrupted restore needs {interrupted}. "
+                                    "Make it available again or set reference explicitly to the ZIP.")
+        return interrupted
     # A restored project takes precedence over its original ZIP on subsequent runs.
     if marker is not None and (layout.project_root / marker).is_file():
         return layout.project_root
@@ -83,29 +98,28 @@ class Workspace:
         project_root = contained(layout.project_root, layout.writable_root)
         source = (Path(reference).expanduser().resolve() if reference is not None
                   else _find_reference(layout, project, marker, required=required is not None))
+        is_archive = source.suffix.lower() == ".zip"
+        reference_root = project_root if is_archive else source
+        output_root = project_root / output_name
+        # A redirected output directory must be rejected before extracting the first file.
+        _output_root(output_root, layout.writable_root, reference_root, protected)
         restoration = None
-        if source.suffix.lower() == ".zip":
+        if is_archive:
             restoration = restore_archive(source, project_root, project=project,
                 writable_root=layout.writable_root, required_relative=required, directories=archive_dirs)
-            reference_root = project_root
-        else:
-            if not source.is_dir() and (reference is not None or required is not None):
-                raise FileNotFoundError(f"Reference folder does not exist: {source}")
-            reference_root = source
+        elif not source.is_dir() and (reference is not None or required is not None):
+            raise FileNotFoundError(f"Reference folder does not exist: {source}")
         if required is not None and not (reference_root / required).is_file():
             raise FileNotFoundError(f"Required reference file is missing: {reference_root / required}")
-        workspace = cls(project, project_root, project_root / output_name, reference_root,
+        workspace = cls(project, project_root, output_root, reference_root,
                         layout.backup_root, layout.writable_root, info, protected, restoration, archive_dirs)
         workspace.output_dir()
         return workspace
 
     def output_dir(self, *parts: str) -> Path:
         """Create a directory within this workspace, excluding protected references."""
-        root = contained(self.output_root, self.writable_root)
-        for relative in self.protected_reference_dirs:
-            protected = (self.reference_root / relative).resolve()
-            if root == protected or protected in root.parents or root in protected.parents:
-                raise ValueError("The output workspace overlaps protected reference files.")
+        root = _output_root(self.output_root, self.writable_root, self.reference_root,
+                            self.protected_reference_dirs)
         path = contained(root.joinpath(*parts), root)
         path.mkdir(parents=True, exist_ok=True)
         return path
@@ -114,7 +128,8 @@ class Workspace:
         """Export references and saved outputs; call after writers have stopped."""
         return export_archive((self.reference_root, self.project_root), self.backup_root,
                               project=self.project, writable_root=self.writable_root,
-                              directories=self.archive_dirs)
+                              directories=self.archive_dirs,
+                              protected_reference_dirs=self.protected_reference_dirs)
 
     def summary(self) -> str:
         restored = (f"Archive: restored {self.restoration.restored} files; "

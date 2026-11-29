@@ -8,7 +8,7 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.2.0-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.2.1-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel and archive where the notebook can find them.
 
@@ -81,7 +81,9 @@ outputs before ending the session. [Kaggle notebook documentation](https://www.k
 Section 12 can export a ZIP with the reference dataset, saved checkpoints, and
 reports. Stop writers first, then run the cell with `CREATE_BACKUP = True`.
 Set `REFERENCE_INPUT` to that ZIP on the destination notebook. Restore fills in
-missing files while preserving existing files.
+missing files while preserving existing files. If a restore is interrupted,
+rerun Section 7.1 with the ZIP available. Set `REFERENCE_INPUT` to its new path
+if you moved it.
 
 For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
 from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
@@ -101,7 +103,7 @@ required dependencies. PyTorch and Colab Drive are loaded when you use their
 respective adapters.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.2.0-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.2.1-py3-none-any.whl
 ```
 
 ```python

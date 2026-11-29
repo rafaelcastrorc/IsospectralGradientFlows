@@ -10,6 +10,24 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from .storage import contained, safe_name
 
+_PENDING_RESTORE = ".notebook_restore_pending"
+
+
+def pending_restore(destination: Path) -> Path | None:
+    """Return the source of a ZIP restore that has yet to finish."""
+    marker = destination / _PENDING_RESTORE
+    if marker.is_symlink():
+        raise ValueError(f"Restore marker must be a regular file: {marker}")
+    if marker.exists():
+        return Path(os.fsdecode(marker.read_bytes()))
+    return None
+
+
+def _restore_target(target: Path, destination: Path) -> Path:
+    if contained(target, destination) != target:
+        raise ValueError(f"Existing symlinks cannot redirect archive files: {target}")
+    return target
+
 
 @dataclass(frozen=True)
 class RestoreResult:
@@ -30,8 +48,10 @@ def restore_archive(archive_path: str | Path, destination: str | Path, *,
     """
     project = safe_name(project)
     directories = tuple(safe_name(name) for name in directories)
+    archive_path = Path(archive_path).expanduser().resolve()
     destination = contained(Path(destination), Path(writable_root))
     destination.mkdir(parents=True, exist_ok=True)
+    marker = destination / _PENDING_RESTORE
     restored = existing = 0
     with ZipFile(archive_path) as archive:
         planned = []
@@ -43,6 +63,8 @@ def restore_archive(archive_path: str | Path, destination: str | Path, *,
             if (member.is_absolute() or ".." in member.parts or "\\" in item.filename
                     or member.parts[0] != project):
                 raise ValueError(f"Unexpected archive path: {item.filename}")
+            if len(member.parts) > 1 and member.parts[1] == _PENDING_RESTORE:
+                raise ValueError(f"Reserved archive path: {item.filename}")
             if any(part.startswith("._") or part == ".DS_Store" for part in member.parts):
                 continue
             if stat.S_ISLNK(item.external_attr >> 16):
@@ -52,7 +74,7 @@ def restore_archive(archive_path: str | Path, destination: str | Path, *,
             relative = member.relative_to(project)
             if directories and relative.parts and relative.parts[0] not in directories:
                 continue
-            target = contained(destination / Path(*relative.parts), destination)
+            target = _restore_target(destination / Path(*relative.parts), destination)
             if target == destination:
                 raise ValueError(f"Expected a file below the archive root: {item.filename}")
             if relative.as_posix() in members:
@@ -66,9 +88,22 @@ def restore_archive(archive_path: str | Path, destination: str | Path, *,
         required_space = sum(item.file_size for item, target in planned if not target.exists())
         if shutil.disk_usage(destination).free < required_space + 64 * 1024**2:
             raise OSError("Not enough free space to restore the project archive.")
+        # Record the source before publishing files. A reference marker like data.pkl
+        # may already be present while weights or training checkpoints are still missing.
+        with NamedTemporaryFile(dir=destination, prefix=".notebook_import_",
+                                suffix=".tmp", delete=False) as temp:
+            temporary = Path(temp.name)
+        try:
+            with temporary.open("wb") as handle:
+                handle.write(os.fsencode(archive_path))
+                handle.flush()
+                os.fsync(handle.fileno())
+            temporary.replace(marker)
+        finally:
+            temporary.unlink(missing_ok=True)
         for item, target in planned:
             # Recheck containment immediately before writing, including existing symlinks.
-            target = contained(target, destination)
+            _restore_target(target, destination)
             if target.exists():
                 if not target.is_file():
                     raise FileExistsError(f"Expected a file at {target}.")
@@ -90,17 +125,19 @@ def restore_archive(archive_path: str | Path, destination: str | Path, *,
                     existing += 1
             finally:
                 temporary.unlink(missing_ok=True)
+    marker.unlink()
     return RestoreResult(restored, existing, destination)
 
 
 def export_archive(sources: tuple[Path, ...], backup_root: Path, *,
                    project: str, writable_root: Path,
-                   directories: tuple[str, ...] = ()) -> Path:
+                   directories: tuple[str, ...] = (),
+                   protected_reference_dirs: tuple[Path, ...] = ()) -> Path:
     """Snapshot saved files after training has stopped writing.
 
-    Sources are overlaid in order, so current outputs can supersede an imported
-    reference copy. Exclude the backup directory itself (including on Kaggle,
-    where backups must live inside /kaggle/working) and never traverse symlinks.
+    Sources are overlaid in order so current outputs take precedence. The first
+    source supplies protected reference directories. Exclude the backup directory
+    itself and never traverse symlinks.
     """
     project = safe_name(project)
     directories = tuple(safe_name(name) for name in directories)
@@ -111,24 +148,30 @@ def export_archive(sources: tuple[Path, ...], backup_root: Path, *,
             raise ValueError("A backup directory cannot contain its own source tree.")
     backup_root.mkdir(parents=True, exist_ok=True)
     files = {}
-    for root in roots:
+    for index, root in enumerate(roots):
+        # An old restore inside the writable project may refer to different inputs.
+        excluded = protected_reference_dirs if index else ()
         for directory, dirs, names in os.walk(root, followlinks=False):
             directory = Path(directory)
+            relative_dir = directory.relative_to(root)
             # Some hosts use the entire notebook output directory as the project root.
             if directories and directory == root:
                 dirs[:] = [name for name in dirs if name in directories]
                 names = []
             dirs[:] = sorted(name for name in dirs
                 if name not in {".ipynb_checkpoints", "__pycache__"}
+                and relative_dir / name not in excluded
                 and not (directory / name).is_symlink()
                 and (directory / name).resolve() != backup_root)
             for name in sorted(names):
                 path = directory / name
                 if (path.is_symlink() or not path.is_file() or path.suffix == ".tmp"
+                        or relative_dir / name in excluded
+                        or name == _PENDING_RESTORE
                         or path.name.startswith("._") or path.name == ".DS_Store"):
                     continue
                 contained(path, root)
-                files[path.relative_to(root).as_posix()] = path
+                files[(relative_dir / name).as_posix()] = path
     if not files:
         raise FileNotFoundError("No saved project files to back up.")
     if shutil.disk_usage(backup_root).free < sum(path.stat().st_size for path in files.values()) + 64 * 1024**2:

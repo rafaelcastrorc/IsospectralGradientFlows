@@ -6,7 +6,7 @@ from .storage import (ColabStorage, KaggleStorage, LocalStorage, RunpodStorage,
 from .torch_support import GPURequirement, TorchContext
 from .workspace import Workspace
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = ["ComputeProvider", "StorageProvider", "ColabProvider", "KaggleProvider",
            "RunpodProvider", "LocalProvider", "ColabStorage", "KaggleStorage",
