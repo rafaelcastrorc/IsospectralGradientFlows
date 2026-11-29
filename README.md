@@ -7,22 +7,21 @@ checkpoints, and their run files and recorded comparisons. The notebook loads
 the saved weights, computes validation scores, and shows the recorded test tables.
 [Download the experiment archive](gi_experiments.zip).
 
-1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb).
-2. Make the reference data available to the notebook.
+1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
+   and get the [runtime library wheel](dist/notebook_runtime-0.2.0-py3-none-any.whl)
+   from the same branch. Section 1 installs the wheel directly from disk.
+2. Put the wheel and archive where the notebook can find them.
 
-   - **Kaggle.** Upload `gi_experiments.zip` as a Kaggle dataset and attach it
-     with **Add Input**. An attached dataset with the extracted folder also
-     works. Section 7.1 finds the input and saves experiment outputs under
-     `/kaggle/working/research_template`. If you attach several copies, set
-     `REFERENCE_INPUT` to the ZIP or extracted folder you want to use. Enable
-     **Internet** in **Session options** if Section 1 needs to install missing
-     packages. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
-   - **Google Colab.** Put the extracted `gi_experiments` folder in the root
-     of **My Drive**, or set `REFERENCE_INPUT` to the ZIP path on Drive.
-   - **Local Jupyter.** From the repository root, set
-     `REFERENCE_INPUT = Path("gi_experiments.zip")` in the first cell of
-     Section 7.1. If you already extracted the archive, use
-     `Path("gi_experiments")`.
+   | Runtime | Input setup | Saved experiments |
+   | --- | --- | --- |
+   | Colab | Upload the wheel through the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel and experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel and ZIP on that volume. | `/workspace/gi_experiments/research_template` |
+   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+
+   Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
+   `LIBRARY_WHEEL` to point to a wheel in a different location. Use
+   `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder.
 
 3. For the reference comparison, use the defaults in the first cell of
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
@@ -57,15 +56,15 @@ gi_experiments/
    `TEST` at the prompt to confirm. The ZIP contains the test split for
    reproducibility.
 
-## Resume training between Kaggle and Colab
+## Save and resume across providers
 
 1. Wait for the source run to write `latest.pt`, then stop that training
    session. For a single run, transfer `latest.pt`. For a sweep, transfer the
    `sweep` directory with its trial folders. The trainer saves a checkpoint at
    each configured checkpoint interval and at the end of training. The
    `best.pt` file is the selected model for evaluation.
-2. Put the transfer files on Drive for Colab, or upload them as a Kaggle dataset
-   and attach it with **Add Input**. In Section 11.2, set `CUSTOM_RESUME_INPUT`
+2. Put the transfer files on Drive for Colab, attach them as a Kaggle input,
+   or copy them to Runpod or local storage. In Section 11.2, set `CUSTOM_RESUME_INPUT`
    to the full path to `latest.pt` for `CUSTOM_MODE = "train"`, or to the
    directory of trial folders for `CUSTOM_MODE = "sweep"`.
 3. Use the same data, seed, model, loss, and training settings, including the
@@ -73,6 +72,16 @@ gi_experiments/
    restores optimizer and sampling state, and saves subsequent checkpoints in
    the destination's writable experiment folder. A sweep reuses matching trials
    and starts trials that have no matching checkpoint.
+
+On the same Drive folder or Runpod network volume, use the same settings and
+leave `CUSTOM_RESUME_INPUT = None` to resume in place. Save or download Kaggle
+outputs before ending the session. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
+[Runpod network volumes](https://docs.runpod.io/storage/network-volumes)
+
+Section 12 can export a ZIP with the reference dataset, saved checkpoints, and
+reports. Stop writers first, then run the cell with `CREATE_BACKUP = True`.
+Set `REFERENCE_INPUT` to that ZIP on the destination notebook. Restore fills in
+missing files while preserving existing files.
 
 For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
 from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
@@ -84,3 +93,29 @@ portable resume was added, first open it with the updated notebook on the
 original runtime with the same training settings. Transfer the new
 `latest.pt` it writes. The frozen baselines continue to use their original
 `best.pt` files in Section 8.
+
+## Use the runtime library in another notebook
+
+Install the wheel in that notebook's Python environment. The library has no
+required dependencies. PyTorch and Colab Drive are loaded when you use their
+respective adapters.
+
+```bash
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.2.0-py3-none-any.whl
+```
+
+```python
+from notebook_runtime import resolve_provider
+
+runtime = resolve_provider()
+compute = runtime.configure_torch()
+workspace = runtime.prepare().open_workspace("my_project")
+checkpoint_dir = workspace.output_dir("checkpoints")
+```
+
+The research notebook runs CUDA forward and backward checks with the selected
+training batch shapes before a sweep. If one fails, the error reports the GPU,
+PyTorch and CUDA versions, and the failing solve shape when available.
+
+Run the adapter suite from the repository root with
+`PYTHONPATH=src python -m unittest discover -s tests -v`.

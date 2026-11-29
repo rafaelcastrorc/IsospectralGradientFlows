@@ -1,0 +1,307 @@
+"""Behavioral contracts that matter when a notebook moves between hosts."""
+import hashlib
+import importlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import types
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile, ZipInfo
+
+from notebook_runtime import (ColabProvider, ComputeProvider, KaggleProvider, LocalProvider,
+                              RunpodProvider, StorageProvider, resolve_provider)
+from notebook_runtime.archives import restore_archive
+from notebook_runtime.dependencies import ensure_dependencies
+from notebook_runtime.torch_support import configure_torch
+
+
+class RuntimeContracts(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+        self.required = Path('datasets/frozen/data.pkl')
+
+    def archive(self, root=None, name='experiment.zip', extra=None):
+        root = root or self.root
+        root.mkdir(parents=True, exist_ok=True)
+        path = root / name
+        with ZipFile(path, 'w') as out:
+            out.writestr('experiment/' + self.required.as_posix(), b'frozen-data')
+            out.writestr('experiment/datasets/frozen/best.pt', b'frozen-weights')
+            for member, value in (extra or {}).items():
+                out.writestr('experiment/' + member, value)
+        return path
+
+    def open(self, provider, **options):
+        provider.prepare()
+        return provider.open_workspace('experiment', output_name='research_template',
+            required_reference=self.required, protected_reference_dirs=('datasets',), **options)
+
+    def test_both_contracts_are_abstract(self):
+        with self.assertRaises(TypeError):
+            ComputeProvider(None)
+        with self.assertRaises(TypeError):
+            StorageProvider(self.root)
+
+    def test_resolution_has_no_mount_or_write_side_effects(self):
+        target = self.root / 'not-created'
+        with patch('notebook_runtime.storage.importlib.import_module') as imports:
+            provider = resolve_provider('colab', mount_path=target)
+            imports.assert_not_called()
+        self.assertFalse(target.exists())
+        self.assertEqual(provider.name, 'colab')
+
+    def test_import_does_not_load_optional_libraries(self):
+        code = 'import notebook_runtime, sys; assert "torch" not in sys.modules; assert "google.colab.drive" not in sys.modules'
+        subprocess.run([sys.executable, '-c', code], check=True)
+
+    def test_explicit_provider_overrides_runtime_evidence(self):
+        with patch.dict(os.environ, {'RUNPOD_POD_ID': 'pod'}, clear=True):
+            self.assertEqual(resolve_provider('local', root=self.root).name, 'local')
+
+    def test_host_signals_and_priority(self):
+        for env, expected in [({'RUNPOD_POD_ID': 'pod', 'COLAB_RELEASE_TAG': 'tag'}, 'runpod'),
+                              ({'KAGGLE_KERNEL_RUN_TYPE': 'Interactive'}, 'kaggle'),
+                              ({'COLAB_RELEASE_TAG': 'tag'}, 'colab'), ({}, 'local')]:
+            with self.subTest(expected=expected), patch.dict(os.environ, env, clear=True), \
+                    patch('pathlib.Path.is_dir', return_value=False), patch('pathlib.Path.is_file', return_value=False):
+                self.assertEqual(resolve_provider().name, expected)
+
+    def test_custom_provider_instance_is_preserved(self):
+        provider = LocalProvider(root=self.root)
+        self.assertIs(resolve_provider(provider), provider)
+        with self.assertRaises(ValueError):
+            resolve_provider(provider, root=self.root)
+
+    def test_open_requires_explicit_preparation(self):
+        with self.assertRaisesRegex(RuntimeError, 'prepare'):
+            LocalProvider(root=self.root).open_workspace('experiment')
+
+    def test_local_archive_restore_and_existing_output_preservation(self):
+        self.archive(extra={'research_template/runs/latest.pt': b'old'})
+        provider = LocalProvider(root=self.root)
+        workspace = self.open(provider)
+        latest = workspace.output_dir('runs') / 'latest.pt'
+        latest.write_bytes(b'new')
+        repeated = self.open(provider, reference=self.root / 'experiment.zip')
+        self.assertEqual(latest.read_bytes(), b'new')
+        self.assertEqual(repeated.restoration.restored, 0)
+
+    def test_optional_references_still_restore_the_uploaded_baselines(self):
+        self.archive()
+        provider = LocalProvider(root=self.root).prepare()
+        workspace = provider.open_workspace('experiment', required_reference=None)
+        self.assertEqual((workspace.reference_root / 'datasets/frozen/best.pt').read_bytes(), b'frozen-weights')
+
+    def test_custom_dataset_discovers_extracted_baselines_under_any_kaggle_input_name(self):
+        inputs = self.root / 'inputs'
+        extracted = inputs / 'attachment'
+        dataset = extracted / self.required
+        dataset.parent.mkdir(parents=True)
+        dataset.write_bytes(b'frozen-data')
+        provider = KaggleProvider(input_root=inputs, output_root=self.root / 'output').prepare()
+        workspace = provider.open_workspace('experiment', optional_reference=self.required)
+        self.assertEqual(workspace.reference_root, extracted)
+
+    def test_local_project_directory_preserves_legacy_checkpoint_locations(self):
+        self.archive(extra={'research_template/runs/latest.pt': b'old'})
+        latest = self.root / 'runs/research_template/runs/latest.pt'
+        latest.parent.mkdir(parents=True)
+        latest.write_bytes(b'current checkpoint')
+        workspace = self.open(LocalProvider(root=self.root, project_directory='runs'))
+        self.assertEqual(workspace.output_dir('runs') / 'latest.pt', latest)
+        self.assertEqual(latest.read_bytes(), b'current checkpoint')
+
+    def test_custom_project_without_reference_input_can_start(self):
+        workspace = LocalProvider(root=self.root).prepare().open_workspace('experiment')
+        self.assertTrue(workspace.output_root.is_dir())
+
+    def test_colab_mounts_only_on_prepare_and_restores_runtime_upload(self):
+        uploads, mount = self.root / 'uploads', self.root / 'drive'
+        self.archive(uploads)
+        calls = []
+        def mount_drive(path):
+            calls.append(path)
+            (Path(path) / 'MyDrive').mkdir(parents=True)
+        drive = types.SimpleNamespace(mount=mount_drive)
+        provider = ColabProvider(mount_path=mount, upload_root=uploads)
+        with patch('notebook_runtime.storage.importlib.import_module', return_value=drive):
+            workspace = self.open(provider)
+        self.assertEqual(calls, [str(mount)])
+        self.assertEqual(workspace.output_root, mount / 'MyDrive/experiment/research_template')
+        self.assertEqual(workspace.storage.kind, 'google_drive')
+
+    def test_kaggle_reads_inputs_and_preserves_existing_output_layout(self):
+        inputs, outputs = self.root / 'inputs', self.root / 'working'
+        archive = self.archive(inputs / 'attached')
+        before = hashlib.sha256(archive.read_bytes()).hexdigest()
+        workspace = self.open(KaggleProvider(input_root=inputs, output_root=outputs))
+        self.assertEqual(workspace.output_root, outputs / 'research_template')
+        self.assertEqual(workspace.storage.kind, 'notebook_output')
+        self.assertIn('fresh session', workspace.storage.retention)
+        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), before)
+        self.assertEqual(list(inputs.rglob('*')), [inputs / 'attached', archive])
+
+    def test_kaggle_writable_root_cannot_be_in_inputs(self):
+        with self.assertRaises(ValueError):
+            KaggleProvider(input_root=self.root, output_root=self.root / 'bad')
+
+    def test_runpod_requires_volume_identity_and_real_mount(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, 'network volume'):
+                RunpodProvider(volume_path=self.root).prepare()
+        with patch.dict(os.environ, {'RUNPOD_VOLUME_ID': 'volume'}, clear=True), \
+                patch('notebook_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'overlay'}):
+            with self.assertRaisesRegex(RuntimeError, 'verified mounted'):
+                RunpodProvider(volume_path=self.root).prepare()
+
+    def test_runpod_success_checks_write_read_and_persists_volume_identity(self):
+        with patch.dict(os.environ, {'RUNPOD_VOLUME_ID': 'volume'}, clear=True), \
+                patch('notebook_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'nfs4'}):
+            provider = RunpodProvider(volume_path=self.root).prepare()
+            self.assertEqual(provider.storage.info.details['volume_id'], 'volume')
+            self.assertEqual(os.environ['PIP_CACHE_DIR'], str(self.root / '.cache/pip'))
+            self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_paths_cannot_escape_output_or_overlap_protected_reference(self):
+        self.archive()
+        provider = LocalProvider(root=self.root)
+        workspace = self.open(provider)
+        with self.assertRaises(ValueError):
+            workspace.output_dir('..', '..', 'elsewhere')
+        with self.assertRaises(ValueError):
+            provider.open_workspace('experiment', output_name='datasets',
+                required_reference=self.required, protected_reference_dirs=('datasets',))
+
+    def test_ambiguous_kaggle_reference_requires_explicit_choice(self):
+        inputs = self.root / 'input'
+        self.archive(inputs / 'one')
+        self.archive(inputs / 'two')
+        with self.assertRaisesRegex(ValueError, 'Multiple reference'):
+            self.open(KaggleProvider(input_root=inputs, output_root=self.root / 'output'))
+
+    def test_archive_traversal_and_symlinks_are_rejected(self):
+        for member in ('experiment/../../escape', '/absolute', 'other/file', 'experiment\\escape'):
+            with self.subTest(member=member):
+                archive = self.root / 'bad.zip'
+                with ZipFile(archive, 'w') as out:
+                    out.writestr(member, b'bad')
+                with self.assertRaises(ValueError):
+                    restore_archive(archive, self.root / 'project', project='experiment', writable_root=self.root)
+        with ZipFile(self.root / 'link.zip', 'w') as out:
+            info = ZipInfo('experiment/link')
+            info.external_attr = 0o120777 << 16
+            out.writestr(info, '../outside')
+        with self.assertRaisesRegex(ValueError, 'symlinks'):
+            restore_archive(self.root / 'link.zip', self.root / 'project', project='experiment', writable_root=self.root)
+
+    def test_existing_symlink_cannot_redirect_extraction_outside_project(self):
+        outside = self.root / 'outside'
+        outside.mkdir()
+        project = self.root / 'experiment'
+        project.mkdir()
+        (project / 'datasets').symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.open(LocalProvider(root=self.root), reference=self.archive())
+        self.assertFalse((outside / 'frozen').exists())
+
+    def test_backup_includes_separate_reference_and_current_output(self):
+        external = self.root / 'external'
+        (external / self.required).parent.mkdir(parents=True)
+        (external / self.required).write_bytes(b'reference')
+        provider = LocalProvider(root=self.root / 'working')
+        workspace = self.open(provider, reference=external)
+        (workspace.output_dir('runs') / 'latest.pt').write_bytes(b'checkpoint')
+        backup = workspace.export_backup()
+        with ZipFile(backup) as archive:
+            self.assertEqual(archive.read('experiment/' + self.required.as_posix()), b'reference')
+            self.assertEqual(archive.read('experiment/research_template/runs/latest.pt'), b'checkpoint')
+        self.assertEqual((external / self.required).read_bytes(), b'reference')
+
+    def test_kaggle_backups_do_not_include_prior_backups(self):
+        inputs, outputs = self.root / 'inputs', self.root / 'outputs'
+        self.archive(inputs / 'data')
+        workspace = self.open(KaggleProvider(input_root=inputs, output_root=outputs))
+        first, second = workspace.export_backup(), workspace.export_backup()
+        self.assertEqual(first.parent, outputs / 'experiment_backups')
+        with ZipFile(second) as archive:
+            self.assertFalse(any('experiment_backups' in name for name in archive.namelist()))
+
+    def test_scoped_backup_round_trip_preserves_progress_and_excludes_unrelated_files(self):
+        inputs, outputs = self.root / 'inputs', self.root / 'working'
+        source = self.archive(inputs / 'attached', extra={'old_experiments/result.csv': b'old'})
+        directories = ('datasets', 'research_template')
+        workspace = self.open(KaggleProvider(input_root=inputs, output_root=outputs),
+                              reference=source, archive_dirs=directories)
+        self.assertFalse((outputs / 'old_experiments').exists())
+        (outputs / 'notes.txt').write_bytes(b'unrelated')
+        (workspace.output_dir('runs') / 'latest.pt').write_bytes(b'checkpoint')
+        backup = workspace.export_backup()
+        with ZipFile(backup) as archive:
+            self.assertEqual(set(archive.namelist()), {
+                'experiment/datasets/frozen/data.pkl',
+                'experiment/datasets/frozen/best.pt',
+                'experiment/research_template/runs/latest.pt',
+            })
+        local = self.open(LocalProvider(root=self.root / 'local', project_directory='runs'),
+                          reference=backup, archive_dirs=directories)
+        self.assertEqual((local.output_dir('runs') / 'latest.pt').read_bytes(), b'checkpoint')
+
+    def test_cuda_preflight_receives_training_shapes_and_labels_runtime_errors(self):
+        cuda = types.SimpleNamespace(
+            is_available=lambda: True, current_device=lambda: 0,
+            get_device_properties=lambda index: types.SimpleNamespace(name='Tesla T4', total_memory=16 * 1024**3),
+            get_device_capability=lambda index: (7, 5),
+        )
+        torch = types.SimpleNamespace(
+            cuda=cuda, device=lambda name: types.SimpleNamespace(type=name),
+            backends=types.SimpleNamespace(cuda=types.SimpleNamespace(matmul=types.SimpleNamespace()),
+                                           cudnn=types.SimpleNamespace()),
+            version=types.SimpleNamespace(cuda='13.0'), __version__='2.14.1+cu130',
+        )
+        shapes = [(14, 48), (32, 32)]
+        with patch.dict(sys.modules, {'torch': torch}), \
+                patch('notebook_runtime.torch_support._cuda_operation_check') as check:
+            self.assertEqual(configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu['cuda_operation_check'],
+                             'passed')
+            self.assertEqual(check.call_args.args[2], shapes)
+            check.side_effect = RuntimeError('CUDA solve failed for batch size 14, matrix size 48.')
+            with self.assertRaisesRegex(RuntimeError, r'Tesla T4.*2\.14\.1.*batch size 14, matrix size 48'):
+                configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+
+    def test_session_record_does_not_include_environment_secrets(self):
+        provider = LocalProvider(root=self.root).prepare()
+        workspace = provider.open_workspace('experiment')
+        with patch.dict(os.environ, {'RUNPOD_API_KEY': 'do-not-record'}):
+            path = provider.record_session(workspace)
+        self.assertNotIn('do-not-record', path.read_text())
+        self.assertEqual(json.loads(path.read_text())['provider'], 'local')
+
+    def test_runpod_dependency_setup_never_installs_missing_torch(self):
+        with patch('notebook_runtime.dependencies.importlib.util.find_spec', return_value=None), \
+                patch('notebook_runtime.dependencies.subprocess.check_call') as install:
+            with self.assertRaisesRegex(RuntimeError, 'provider image'):
+                RunpodProvider().ensure_dependencies({'torch': 'torch'})
+            install.assert_not_called()
+
+    def test_numpy_abi_upgrade_groups_dependencies_and_requires_restart(self):
+        with patch('notebook_runtime.dependencies.importlib.util.find_spec', return_value=object()), \
+                patch('notebook_runtime.dependencies.importlib.metadata.version', return_value='1.26.4'), \
+                patch('notebook_runtime.dependencies.subprocess.check_call') as install, \
+                patch.dict(sys.modules, {'numpy': types.ModuleType('numpy')}):
+            with self.assertRaisesRegex(RuntimeError, 'Restart the kernel'):
+                ensure_dependencies({'numpy': 'numpy>=2'}, minimum_major_versions={'numpy': 2},
+                    upgrade_companions={'numpy': {'pandas': 'pandas>=2.2.2', 'scipy': 'scipy>=1.13'}})
+            args = install.call_args.args[0]
+            self.assertIn('numpy>=2', args)
+            self.assertIn('pandas>=2.2.2', args)
+            self.assertIn('scipy>=1.13', args)
+
+
+if __name__ == '__main__':
+    unittest.main()
