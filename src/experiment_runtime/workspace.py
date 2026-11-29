@@ -5,6 +5,8 @@ from pathlib import Path
 from .archives import RestoreResult, export_archive, pending_restore, restore_archive
 from .storage import StorageInfo, StorageLayout, contained, safe_name
 
+DEFAULT_OUTPUT_NAME = "experiments"
+
 
 def _relative(value: str | Path) -> Path:
     path = Path(value)
@@ -13,7 +15,9 @@ def _relative(value: str | Path) -> Path:
     return path
 
 
-def _output_root(output: Path, writable: Path, reference: Path, protected_dirs: tuple[Path, ...]) -> Path:
+def _output_root(
+    output: Path, writable: Path, reference: Path, protected_dirs: tuple[Path, ...]
+) -> Path:
     root = contained(output, writable)
     for relative in protected_dirs:
         protected = (reference / relative).resolve()
@@ -27,13 +31,16 @@ def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
     interrupted = pending_restore(layout.project_root)
     if interrupted is not None:
         if not interrupted.is_file():
-            raise FileNotFoundError(f"An interrupted restore needs {interrupted}. "
-                                    "Make it available again or set reference explicitly to the ZIP.")
+            raise FileNotFoundError(
+                f"An interrupted restore needs {interrupted}. "
+                "Make it available again or set reference explicitly to the ZIP."
+            )
         return interrupted
     # A restored project takes precedence over its original ZIP on subsequent runs.
     if marker is not None and (layout.project_root / marker).is_file():
         return layout.project_root
-    folders, archives = set(), set()
+    folders: set[Path] = set()
+    archives: set[Path] = set()
     for root in layout.input_roots:
         if not root.is_dir():
             continue
@@ -45,7 +52,9 @@ def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
                         folders.add(path.parents[len(marker.parts) - 1].resolve())
             else:
                 folders.update(path.resolve() for path in root.rglob(project) if path.is_dir())
-            archives.update(path.resolve() for path in root.rglob(f"{project}.zip") if path.is_file())
+            archives.update(
+                path.resolve() for path in root.rglob(f"{project}.zip") if path.is_file()
+            )
         else:
             folder, archive = root / project, root / f"{project}.zip"
             if folder.is_dir() and (marker is None or (folder / marker).is_file()):
@@ -62,13 +71,17 @@ def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
         if not required:
             return layout.project_root
         locations = ", ".join(map(str, layout.input_roots))
-        raise FileNotFoundError(f"Cannot find {project}.zip or {project}/{marker}. "
-                                f"Upload/attach the input under {locations}, or set reference explicitly.")
+        raise FileNotFoundError(
+            f"Cannot find {project}.zip or {project}/{marker}. "
+            f"Upload/attach the input under {locations}, or set reference explicitly."
+        )
     return candidates[0]
 
 
 @dataclass(frozen=True)
 class Workspace:
+    """A writable experiment workspace with resolved reference inputs."""
+
     project: str
     project_root: Path
     output_root: Path
@@ -81,13 +94,33 @@ class Workspace:
     archive_dirs: tuple[str, ...] = ()
 
     @classmethod
-    def open(cls, layout: StorageLayout, info: StorageInfo, project: str, *,
-             output_name: str = "experiments", reference: str | Path | None = None,
-             required_reference: str | Path | None = None,
-             optional_reference: str | Path | None = None,
-             protected_reference_dirs: tuple[str, ...] = (),
-             archive_dirs: tuple[str, ...] = ()) -> "Workspace":
-        """Open a workspace and locate a reference by its required or optional marker file."""
+    def open(
+        cls,
+        layout: StorageLayout,
+        info: StorageInfo,
+        project: str,
+        *,
+        output_name: str = DEFAULT_OUTPUT_NAME,
+        reference: str | Path | None = None,
+        required_reference: str | Path | None = None,
+        optional_reference: str | Path | None = None,
+        protected_reference_dirs: tuple[str, ...] = (),
+        archive_dirs: tuple[str, ...] = (),
+    ) -> "Workspace":
+        """Discover reference inputs and open the writable workspace.
+
+        Args:
+            layout: Provider's resolved storage locations and discovery settings.
+            info: Retention metadata from a prepared storage provider.
+            project: Project name used to discover input directories and ZIPs.
+            output_name: Directory for saved experiment outputs inside the workspace.
+            reference: Explicit reference directory or ZIP. None enables discovery.
+            required_reference: Relative file path that must exist in the reference.
+            optional_reference: Relative marker for discovery when a reference is optional.
+                Supply at most one of the two marker arguments.
+            protected_reference_dirs: Relative reference directories reserved for inputs.
+            archive_dirs: Top-level directories to restore and back up. Empty selects all.
+        """
         project, output_name = safe_name(project), safe_name(output_name)
         required = _relative(required_reference) if required_reference is not None else None
         if required is not None and optional_reference is not None:
@@ -105,19 +138,29 @@ class Workspace:
         _output_root(output_root, layout.writable_root, reference_root, protected)
         restoration = None
         if is_archive:
-            restoration = restore_archive(source, project_root, project=project,
-                writable_root=layout.writable_root, required_relative=required, directories=archive_dirs)
+            restoration = restore_archive(
+                source, project_root, project=project, writable_root=layout.writable_root,
+                required_relative=required, directories=archive_dirs,
+            )
         elif not source.is_dir() and (reference is not None or required is not None):
             raise FileNotFoundError(f"Reference folder does not exist: {source}")
         if required is not None and not (reference_root / required).is_file():
-            raise FileNotFoundError(f"Required reference file is missing: {reference_root / required}")
-        workspace = cls(project, project_root, output_root, reference_root,
-                        layout.backup_root, layout.writable_root, info, protected, restoration, archive_dirs)
+            raise FileNotFoundError(
+                f"Required reference file is missing: {reference_root / required}"
+            )
+        workspace = cls(
+            project, project_root, output_root, reference_root, layout.backup_root,
+            layout.writable_root, info, protected, restoration, archive_dirs,
+        )
         workspace.output_dir()
         return workspace
 
     def output_dir(self, *parts: str) -> Path:
-        """Create a directory within this workspace, excluding protected references."""
+        """Create a directory in the writable outputs.
+
+        Args:
+            *parts: Path components relative to the workspace output directory.
+        """
         root = _output_root(self.output_root, self.writable_root, self.reference_root,
                             self.protected_reference_dirs)
         path = contained(root.joinpath(*parts), root)
@@ -132,7 +175,10 @@ class Workspace:
                               protected_reference_dirs=self.protected_reference_dirs)
 
     def summary(self) -> str:
-        restored = (f"Archive: restored {self.restoration.restored} files; "
-                    f"kept {self.restoration.existing} existing files.\n") if self.restoration else ""
+        """Describe the inputs, saved outputs, and any completed restore."""
+        restored = ""
+        if self.restoration is not None:
+            restored = (f"Archive: restored {self.restoration.restored} files. "
+                        f"Kept {self.restoration.existing} existing files.\n")
         return (f"{restored}Reference inputs: {self.reference_root}\n"
                 f"Saved experiments: {self.output_root}\n{self.storage.retention}")
