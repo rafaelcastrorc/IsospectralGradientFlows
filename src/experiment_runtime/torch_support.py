@@ -57,6 +57,7 @@ class TorchContext:
 
     device: "torch.device"
     gpu: GPUInfo | None
+    linalg_fallback: str | None = None
 
 
 def _cuda_operation_check(
@@ -82,11 +83,6 @@ def _cuda_operation_check(
 
         # Different matrix and batch sizes can dispatch to different CUDA kernels.
         for batch_size, size in solve_shapes:
-            if any(isinstance(value, bool) or not isinstance(value, Integral) or value < 1
-                   for value in (batch_size, size)):
-                raise ValueError(
-                    f"CUDA solve shape must be positive integers: {(batch_size, size)}"
-                )
             try:
                 raw = torch.randn(batch_size, size, size, device=device, requires_grad=True)
                 skew = 0.01 * (raw - raw.transpose(-1, -2))
@@ -111,6 +107,7 @@ def configure_torch(
     allow_tf32: bool = False,
     cpu_threads: int = DEFAULT_CPU_THREADS,
     cuda_solve_shapes: Iterable[CudaSolveShape] = DEFAULT_CUDA_SOLVE_SHAPES,
+    previous_context: TorchContext | None = None,
 ) -> TorchContext:
     """Select CUDA, MPS, or CPU and configure PyTorch for the selected device.
 
@@ -120,6 +117,7 @@ def configure_torch(
         allow_tf32: Allow TF32 for CUDA matrix products and convolutions. Defaults to false.
         cpu_threads: Maximum CPU threads, capped by host capacity. Defaults to four.
         cuda_solve_shapes: Positive batch and matrix sizes to check. Defaults to two 8x8 matrices.
+        previous_context: Earlier setup in this session, used to retain its solver fallback.
     """
     import torch
 
@@ -140,6 +138,7 @@ def configure_torch(
         raise RuntimeError("CUDA is unavailable but a GPU is required. Select a GPU runtime "
                            "with a compatible CUDA-enabled PyTorch image.")
     gpu = None
+    fallback = None
     if device.type == "cuda":
         index = torch.cuda.current_device()
         properties = torch.cuda.get_device_properties(index)
@@ -159,22 +158,49 @@ def configure_torch(
                                    f"at least {requirement.min_memory_gib:g} GiB is required.")
         preferred_linalg = getattr(torch.backends.cuda, "preferred_linalg_library", None)
         linalg_backend = preferred_linalg().name.lower() if preferred_linalg is not None else None
-        # The default and MAGMA paths failed on sm_75 with this wheel, while cuSOLVER
-        # passed the same batched solve. Select it before preflight launches a kernel.
         affected_build = (
             capability == _TURING_CAPABILITY and torch.__version__ == _AFFECTED_TORCH_BUILD
         )
-        if preferred_linalg is not None and linalg_backend == "default" and affected_build:
-            linalg_backend = preferred_linalg("cusolver").name.lower()
+        if linalg_backend == "cusolver" and previous_context is not None:
+            # A provider may check a small probe first and the real batch shapes later.
+            fallback = previous_context.linalg_fallback
         run_preflight = requirement is not None or check_cuda
         if run_preflight:
+            shapes = tuple(cuda_solve_shapes)
+            for shape in shapes:
+                if len(shape) != 2 or any(isinstance(value, bool) or not isinstance(value, Integral)
+                                          or value < 1 for value in shape):
+                    raise ValueError(f"CUDA solve shape must contain two positive integers: {shape}")
+            if linalg_backend != "cusolver":
+                fallback = linalg_backend
+            if affected_build:
+                # On this T4 wheel the default and MAGMA kernels are already known to fail.
+                fallback = None
             try:
-                _cuda_operation_check(torch, device, cuda_solve_shapes)
+                if preferred_linalg is not None:
+                    try:
+                        linalg_backend = "cusolver"
+                        linalg_backend = preferred_linalg(linalg_backend).name.lower()
+                        _cuda_operation_check(torch, device, shapes)
+                    except RuntimeError as candidate_error:
+                        if fallback is None:
+                            raise
+                        linalg_backend = fallback
+                        try:
+                            linalg_backend = preferred_linalg(fallback).name.lower()
+                            _cuda_operation_check(torch, device, shapes)
+                        except RuntimeError as fallback_error:
+                            raise RuntimeError(f"cuSOLVER failed: {candidate_error}. "
+                                               f"Fallback {fallback} failed: {fallback_error}") from fallback_error
+                else:
+                    _cuda_operation_check(torch, device, shapes)
             except RuntimeError as exc:
                 raise RuntimeError(f"CUDA operation check failed on {properties.name} with "
                                    f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, and "
                                    f"linear algebra preference {linalg_backend or 'unavailable'}. "
                                    f"{exc}") from exc
+        elif preferred_linalg is not None and linalg_backend == "default" and affected_build:
+            linalg_backend = preferred_linalg("cusolver").name.lower()
         gpu = GPUInfo(
             name=properties.name,
             memory_gib=round(memory_gib, 2),
@@ -184,4 +210,4 @@ def configure_torch(
             cuda=torch.version.cuda,
             cuda_operation_check="passed" if run_preflight else "not_requested",
         )
-    return TorchContext(device, gpu)
+    return TorchContext(device, gpu, fallback)

@@ -90,6 +90,7 @@ class ComputeProvider(ABC):
             allow_tf32=allow_tf32,
             cpu_threads=cpu_threads,
             cuda_solve_shapes=cuda_solve_shapes,
+            previous_context=self.compute,
         )
         return self.compute
 

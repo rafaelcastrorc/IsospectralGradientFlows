@@ -8,7 +8,7 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.3.2-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.3.3-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel and archive where the notebook can find them.
 
@@ -64,6 +64,14 @@ batches under the optimizer's schedule. Run the training cell with internet
 access if the runtime needs to install Matplotlib.
 Resuming an older checkpoint starts the comparison at its saved update.
 
+Custom training defaults to `activation_checkpointing="auto"`. It checks free
+CUDA memory against an estimate for the largest configured batch and retries the
+same batch with activation checkpointing if CUDA runs out of memory before the
+optimizer update. Set `"activation_checkpointing": "on"` or
+`"activation_checkpointing": "off"` in `SWEEP_TRAINING_OVERRIDES` for a sweep
+or `CUSTOM_TRAINING_OVERRIDES` for a single run. All three policies keep saving
+`latest.pt` and `best.pt` on schedule.
+
 ## Save and resume across providers
 
 1. Wait for the source run to write `latest.pt`, then stop that training
@@ -97,8 +105,9 @@ For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
 from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
 file in Section 7.1. The reference dataset comes from the existing archive.
 
-Hardware and library versions are recorded with the run. Changing runtimes can
-affect floating-point results. To transfer a custom `latest.pt` created before
+Hardware, library versions, the CUDA solver preference, and activation
+checkpointing settings are recorded with the run. Changing runtimes can affect
+floating-point results. To transfer a custom `latest.pt` created before
 portable resume was added, first open it with the updated notebook on the
 original runtime with the same training settings. Transfer the new
 `latest.pt` it writes. The frozen baselines continue to use their original
@@ -112,7 +121,7 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.2-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.3-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
@@ -139,12 +148,11 @@ workspace = runtime.prepare().open_workspace("my_project")
 checkpoint_dir = workspace.output_dir("checkpoints")
 ```
 
-The research notebook runs CUDA forward and backward checks with the selected
-training batch shapes before a sweep. If one fails, the error reports the GPU,
-PyTorch and CUDA versions, the preferred linear algebra backend, and the
-failing solve shape when available. If PyTorch uses its default preference on
-an `sm_75` GPU with `2.14.1+cu130`, the runtime selects cuSOLVER before the
-check. This avoids the batched-solve failure reproduced on Colab's Tesla T4.
+When CUDA preflight is enabled, the runtime tests cuSOLVER first. If cuSOLVER
+fails, the runtime verifies the previous solver preference. The notebook checks
+forward and backward on the configured training batch shapes before custom
+training. On the `sm_75` build of PyTorch `2.14.1+cu130`, preflight uses
+cuSOLVER to avoid the batched-solve failure reproduced on Colab's Tesla T4.
 
 Run the adapter suite from the repository root with
 `PYTHONPATH=src python -m unittest discover -s tests -v`.

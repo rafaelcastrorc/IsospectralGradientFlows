@@ -460,11 +460,13 @@ assert "torch" not in sys.modules
             gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
             self.assertEqual(gpu['cuda_operation_check'], 'passed')
             self.assertEqual(gpu['linalg_backend'], 'cusolver')
-            self.assertEqual(check.call_args.args[2], shapes)
+            self.assertEqual(check.call_args.args[2], tuple(shapes))
             check.side_effect = RuntimeError('CUDA solve failed for batch size 14, matrix size 48.')
             message = r'Tesla T4.*2\.14\.1.*batch size 14, matrix size 48'
+            check.reset_mock()
             with self.assertRaisesRegex(RuntimeError, message):
                 configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+            self.assertEqual(check.call_count, 1)
 
             selected = "Magma"
             self.assertEqual(configure_torch().gpu['linalg_backend'], 'magma')
@@ -473,12 +475,34 @@ assert "torch" not in sys.modules
                 name='NVIDIA H200', total_memory=141 * 1024**3)
             cuda.get_device_capability = lambda index: (9, 0)
             check.side_effect = None
-            gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
-            self.assertEqual(gpu['linalg_backend'], 'default')
-            self.assertEqual(gpu['cuda_operation_check'], 'passed')
+            context = configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+            self.assertEqual(context.gpu['linalg_backend'], 'cusolver')
+            self.assertEqual(context.gpu['cuda_operation_check'], 'passed')
+            self.assertEqual(context.linalg_fallback, 'default')
+            check.side_effect = [RuntimeError('cuSOLVER backward failed'), None]
+            check.reset_mock()
+            context = configure_torch(check_cuda=True, cuda_solve_shapes=iter(shapes),
+                                      previous_context=context)
+            self.assertEqual(context.gpu['linalg_backend'], 'default')
+            self.assertEqual(selected, 'Default')
+            self.assertEqual([call.args[2] for call in check.call_args_list], [tuple(shapes)] * 2)
             cuda.get_device_capability = lambda index: (7, 5)
             torch.__version__ = "2.14.1+cu126"
             self.assertEqual(configure_torch().gpu['linalg_backend'], 'default')
+
+            def unavailable(backend: str | None = None) -> types.SimpleNamespace:
+                if backend == 'cusolver':
+                    raise RuntimeError('cuSOLVER is unavailable')
+                return preferred_linalg(backend)
+
+            selected = 'Magma'
+            torch.backends.cuda.preferred_linalg_library = unavailable
+            check.side_effect = [None]
+            check.reset_mock()
+            context = configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+            self.assertEqual(context.gpu['linalg_backend'], 'magma')
+            self.assertEqual(context.gpu['cuda_operation_check'], 'passed')
+            self.assertEqual(check.call_count, 1)
 
     def test_session_record_does_not_include_environment_secrets(self) -> None:
         provider = LocalProvider(root=self.root).prepare()
