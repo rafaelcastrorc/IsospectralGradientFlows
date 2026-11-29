@@ -1,12 +1,20 @@
-"""Shared notebook compute/storage adapters; safe to import before scientific packages."""
-from .providers import (ColabProvider, ComputeProvider, KaggleProvider, LocalProvider,
-                        RunpodProvider, detect_provider, resolve_provider)
-from .storage import (ColabStorage, KaggleStorage, LocalStorage, RunpodStorage,
-                      StorageInfo, StorageProvider)
-from .torch_support import GPURequirement, TorchContext
-from .workspace import Workspace
+"""Colab and Kaggle adapters for the shared experiment runtime."""
+import sys
 
-__version__ = "0.2.1"
+from experiment_runtime import (
+    ComputeProvider, GPURequirement, LocalProvider, LocalStorage, RunpodProvider,
+    RunpodStorage, StorageInfo, StorageProvider, TorchContext, Workspace,
+    __version__ as __version__,
+)
+from experiment_runtime import archives, dependencies, torch_support, workspace
+
+from .providers import ColabProvider, KaggleProvider, detect_provider, resolve_provider
+from .storage import ColabStorage, KaggleStorage
+
+# Keep the module paths used by earlier releases while sharing the same implementation.
+for _module in (archives, dependencies, torch_support, workspace):
+    sys.modules[f"{__name__}.{_module.__name__.rsplit('.', 1)[-1]}"] = _module
+del _module
 
 __all__ = ["ComputeProvider", "StorageProvider", "ColabProvider", "KaggleProvider",
            "RunpodProvider", "LocalProvider", "ColabStorage", "KaggleStorage",

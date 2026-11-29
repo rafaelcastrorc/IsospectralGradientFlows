@@ -8,7 +8,7 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.2.1-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.3.0-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel and archive where the notebook can find them.
 
@@ -96,15 +96,31 @@ original runtime with the same training settings. Transfer the new
 `latest.pt` it writes. The frozen baselines continue to use their original
 `best.pt` files in Section 8.
 
-## Use the runtime library in another notebook
+## Use the runtime library from Python
 
-Install the wheel in that notebook's Python environment. The library has no
-required dependencies. PyTorch and Colab Drive are loaded when you use their
-respective adapters.
+The wheel installs two import packages. `experiment_runtime` provides device
+selection, workspaces, backups, and local or Runpod storage for Python scripts.
+`notebook_runtime` adds Colab and Kaggle adapters and provider detection.
+The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.2.1-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.0-py3-none-any.whl
 ```
+
+For a standalone script, use an explicit provider.
+
+```python
+from experiment_runtime import LocalProvider
+
+runtime = LocalProvider(root="runs").prepare()
+device = runtime.configure_torch().device
+workspace = runtime.open_workspace("my_project")
+checkpoint_dir = workspace.output_dir("checkpoints")
+```
+
+On Runpod, use `RunpodProvider(volume_path="/workspace")` from the same
+package to keep the script's outputs on the attached network volume.
+In a notebook, use automatic provider detection.
 
 ```python
 from notebook_runtime import resolve_provider

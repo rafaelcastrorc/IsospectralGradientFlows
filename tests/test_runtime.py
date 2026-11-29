@@ -12,11 +12,10 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile, ZipInfo
 
-from notebook_runtime import (ColabProvider, ComputeProvider, KaggleProvider, LocalProvider,
-                              RunpodProvider, StorageProvider, resolve_provider)
-from notebook_runtime.archives import restore_archive
-from notebook_runtime.dependencies import ensure_dependencies
-from notebook_runtime.torch_support import configure_torch
+from experiment_runtime import ComputeProvider, LocalProvider, RunpodProvider, StorageProvider, configure_torch
+from experiment_runtime.archives import restore_archive
+from experiment_runtime.dependencies import ensure_dependencies
+from notebook_runtime import ColabProvider, KaggleProvider, resolve_provider
 
 
 class RuntimeContracts(unittest.TestCase):
@@ -59,6 +58,31 @@ class RuntimeContracts(unittest.TestCase):
     def test_import_does_not_load_optional_libraries(self):
         code = 'import notebook_runtime, sys; assert "torch" not in sys.modules; assert "google.colab.drive" not in sys.modules'
         subprocess.run([sys.executable, '-c', code], check=True)
+
+    def test_plain_python_entry_point_uses_shared_workspace_without_notebook_adapters(self):
+        script = """
+import sys
+from experiment_runtime import LocalProvider
+
+workspace = LocalProvider(root=sys.argv[1]).prepare().open_workspace("training")
+assert "notebook_runtime" not in sys.modules
+assert "IPython" not in sys.modules
+assert "torch" not in sys.modules
+(workspace.output_dir("checkpoints") / "saved.txt").write_text("checkpoint")
+"""
+        entry_point = self.root / 'train.py'
+        entry_point.write_text(script)
+        subprocess.run([sys.executable, str(entry_point), str(self.root)], check=True)
+        saved = self.root / 'training/experiments/checkpoints/saved.txt'
+        self.assertEqual(saved.read_text(), 'checkpoint')
+
+    def test_legacy_imports_use_the_shared_implementation(self):
+        from notebook_runtime import LocalProvider as OldLocalProvider, RunpodProvider as OldRunpodProvider
+        from notebook_runtime.archives import restore_archive as old_restore_archive
+
+        self.assertIs(OldLocalProvider, LocalProvider)
+        self.assertIs(OldRunpodProvider, RunpodProvider)
+        self.assertIs(old_restore_archive, restore_archive)
 
     def test_explicit_provider_overrides_runtime_evidence(self):
         with patch.dict(os.environ, {'RUNPOD_POD_ID': 'pod'}, clear=True):
@@ -196,17 +220,20 @@ class RuntimeContracts(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'network volume'):
                 RunpodProvider(volume_path=self.root).prepare()
         with patch.dict(os.environ, {'RUNPOD_VOLUME_ID': 'volume'}, clear=True), \
-                patch('notebook_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'overlay'}):
+                patch('experiment_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'overlay'}):
             with self.assertRaisesRegex(RuntimeError, 'verified mounted'):
                 RunpodProvider(volume_path=self.root).prepare()
 
     def test_runpod_success_checks_write_read_and_persists_volume_identity(self):
         with patch.dict(os.environ, {'RUNPOD_VOLUME_ID': 'volume'}, clear=True), \
-                patch('notebook_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'nfs4'}):
-            provider = RunpodProvider(volume_path=self.root).prepare()
+                patch('experiment_runtime.storage.mounted_filesystem', return_value={'mount': str(self.root), 'filesystem': 'nfs4'}):
+            provider = resolve_provider(volume_path=self.root).prepare()
+            self.assertIsInstance(provider, RunpodProvider)
             self.assertEqual(provider.storage.info.details['volume_id'], 'volume')
             self.assertEqual(os.environ['PIP_CACHE_DIR'], str(self.root / '.cache/pip'))
             self.assertEqual(list(self.root.iterdir()), [])
+            workspace = provider.open_workspace('gi_experiments', output_name='research_template')
+            self.assertEqual(workspace.output_root, self.root / 'gi_experiments/research_template')
 
     def test_paths_cannot_escape_output_or_overlap_protected_reference(self):
         self.archive()
@@ -356,7 +383,7 @@ class RuntimeContracts(unittest.TestCase):
         )
         shapes = [(14, 48), (32, 32)]
         with patch.dict(sys.modules, {'torch': torch}), \
-                patch('notebook_runtime.torch_support._cuda_operation_check') as check:
+                patch('experiment_runtime.torch_support._cuda_operation_check') as check:
             self.assertEqual(configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu['cuda_operation_check'],
                              'passed')
             self.assertEqual(check.call_args.args[2], shapes)
@@ -373,16 +400,16 @@ class RuntimeContracts(unittest.TestCase):
         self.assertEqual(json.loads(path.read_text())['provider'], 'local')
 
     def test_runpod_dependency_setup_never_installs_missing_torch(self):
-        with patch('notebook_runtime.dependencies.importlib.util.find_spec', return_value=None), \
-                patch('notebook_runtime.dependencies.subprocess.check_call') as install:
+        with patch('experiment_runtime.dependencies.importlib.util.find_spec', return_value=None), \
+                patch('experiment_runtime.dependencies.subprocess.check_call') as install:
             with self.assertRaisesRegex(RuntimeError, 'provider image'):
                 RunpodProvider().ensure_dependencies({'torch': 'torch'})
             install.assert_not_called()
 
     def test_numpy_abi_upgrade_groups_dependencies_and_requires_restart(self):
-        with patch('notebook_runtime.dependencies.importlib.util.find_spec', return_value=object()), \
-                patch('notebook_runtime.dependencies.importlib.metadata.version', return_value='1.26.4'), \
-                patch('notebook_runtime.dependencies.subprocess.check_call') as install, \
+        with patch('experiment_runtime.dependencies.importlib.util.find_spec', return_value=object()), \
+                patch('experiment_runtime.dependencies.importlib.metadata.version', return_value='1.26.4'), \
+                patch('experiment_runtime.dependencies.subprocess.check_call') as install, \
                 patch.dict(sys.modules, {'numpy': types.ModuleType('numpy')}):
             with self.assertRaisesRegex(RuntimeError, 'Restart the kernel'):
                 ensure_dependencies({'numpy': 'numpy>=2'}, minimum_major_versions={'numpy': 2},

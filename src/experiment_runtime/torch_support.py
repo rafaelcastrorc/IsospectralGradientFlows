@@ -61,8 +61,7 @@ def configure_torch(requirement: GPURequirement | None = None, *,
     """Select CUDA/MPS/CPU and enforce an optional GPU requirement.
 
     Pass (batch size, matrix size) pairs to check the solves used by a workload.
-    The default keeps the notebook's existing float32/disabled-TF32 behavior.
-    This does not change tensor dtype, training batches, AMP, or compilation.
+    TF32 is disabled by default.
     """
     import torch
 

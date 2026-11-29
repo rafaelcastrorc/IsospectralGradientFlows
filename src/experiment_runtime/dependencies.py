@@ -21,8 +21,7 @@ def ensure_dependencies(packages: Mapping[str, str], *,
     for module, requirement in packages.items():
         if importlib.util.find_spec(module) is None:
             if module in protected_packages:
-                raise RuntimeError(f"{module} must be supplied by the provider image. "
-                                   "For Runpod, choose an official CUDA-enabled PyTorch template.")
+                raise RuntimeError(f"{module} must be supplied by the provider image.")
             requirements[module] = requirement
     upgraded_modules = set()
     for module, minimum in (minimum_major_versions or {}).items():
@@ -46,9 +45,8 @@ def ensure_dependencies(packages: Mapping[str, str], *,
             subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet",
                                    *dict.fromkeys(requirements.values())])
         except subprocess.CalledProcessError as exc:
-            raise RuntimeError("Scientific dependency installation failed. If notebook Internet "
-                               "is disabled, enable it or supply compatible dependency wheels. "
-                               "The provider library itself installs offline.") from exc
+            raise RuntimeError("Scientific dependency installation failed. Check package index "
+                               "access or supply compatible dependency wheels.") from exc
     if loaded:
         raise RuntimeError("Upgraded already imported dependencies (" + ", ".join(loaded) +
                            "). Restart the kernel and rerun setup.")
