@@ -375,21 +375,51 @@ assert "torch" not in sys.modules
             get_device_properties=lambda index: types.SimpleNamespace(name='Tesla T4', total_memory=16 * 1024**3),
             get_device_capability=lambda index: (7, 5),
         )
+        selected = "Default"
+
+        def preferred_linalg(backend=None):
+            nonlocal selected
+            if backend is not None:
+                selected = backend.capitalize()
+            return types.SimpleNamespace(name=selected)
+
         torch = types.SimpleNamespace(
             cuda=cuda, device=lambda name: types.SimpleNamespace(type=name),
-            backends=types.SimpleNamespace(cuda=types.SimpleNamespace(matmul=types.SimpleNamespace()),
-                                           cudnn=types.SimpleNamespace()),
+            backends=types.SimpleNamespace(
+                cuda=types.SimpleNamespace(matmul=types.SimpleNamespace(),
+                                           preferred_linalg_library=preferred_linalg),
+                cudnn=types.SimpleNamespace(),
+            ),
             version=types.SimpleNamespace(cuda='13.0'), __version__='2.14.1+cu130',
         )
         shapes = [(14, 48), (32, 32)]
+
+        def check_backend(*args):
+            self.assertEqual(selected, "Cusolver")
+
         with patch.dict(sys.modules, {'torch': torch}), \
-                patch('experiment_runtime.torch_support._cuda_operation_check') as check:
-            self.assertEqual(configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu['cuda_operation_check'],
-                             'passed')
+                patch('experiment_runtime.torch_support._cuda_operation_check', side_effect=check_backend) as check:
+            gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
+            self.assertEqual(gpu['cuda_operation_check'], 'passed')
+            self.assertEqual(gpu['linalg_backend'], 'cusolver')
             self.assertEqual(check.call_args.args[2], shapes)
             check.side_effect = RuntimeError('CUDA solve failed for batch size 14, matrix size 48.')
             with self.assertRaisesRegex(RuntimeError, r'Tesla T4.*2\.14\.1.*batch size 14, matrix size 48'):
                 configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+
+            selected = "Magma"
+            self.assertEqual(configure_torch().gpu['linalg_backend'], 'magma')
+            selected = "Default"
+            cuda.get_device_properties = lambda index: types.SimpleNamespace(
+                name='NVIDIA H200', total_memory=141 * 1024**3)
+            cuda.get_device_capability = lambda index: (9, 0)
+            check.side_effect = None
+            gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
+            self.assertEqual(gpu['linalg_backend'], 'default')
+            self.assertEqual(gpu['cuda_operation_check'], 'passed')
+            cuda.get_device_capability = lambda index: (7, 5)
+            torch.__version__ = "2.14.1+cu126"
+            self.assertEqual(configure_torch().gpu['linalg_backend'], 'default')
 
     def test_session_record_does_not_include_environment_secrets(self):
         provider = LocalProvider(root=self.root).prepare()

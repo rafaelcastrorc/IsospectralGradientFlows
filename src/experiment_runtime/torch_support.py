@@ -79,6 +79,7 @@ def configure_torch(requirement: GPURequirement | None = None, *,
     if device.type == "cuda":
         index = torch.cuda.current_device()
         properties = torch.cuda.get_device_properties(index)
+        capability = torch.cuda.get_device_capability(index)
         memory_gib = properties.total_memory / 1024**3
         if requirement is not None:
             if requirement.name is not None and requirement.name.casefold() not in properties.name.casefold():
@@ -86,15 +87,22 @@ def configure_torch(requirement: GPURequirement | None = None, *,
             if memory_gib < requirement.min_memory_gib:
                 raise RuntimeError(f"{properties.name} exposes {memory_gib:.1f} GiB; "
                                    f"at least {requirement.min_memory_gib:g} GiB is required.")
+        preferred_linalg = getattr(torch.backends.cuda, "preferred_linalg_library", None)
+        linalg_backend = preferred_linalg().name.lower() if preferred_linalg is not None else None
+        # The default and MAGMA paths failed on sm_75 with this wheel, while cuSOLVER
+        # passed the same batched solve. Select it before preflight launches a kernel.
+        if linalg_backend == "default" and capability == (7, 5) and torch.__version__ == "2.14.1+cu130":
+            linalg_backend = preferred_linalg("cusolver").name.lower()
         if requirement is not None or check_cuda:
             try:
                 _cuda_operation_check(torch, device, cuda_solve_shapes)
             except RuntimeError as exc:
                 raise RuntimeError(f"CUDA operation check failed on {properties.name} with "
-                                   f"PyTorch {torch.__version__} and CUDA {torch.version.cuda}. "
+                                   f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, and "
+                                   f"linear algebra preference {linalg_backend or 'unavailable'}. "
                                    f"{exc}") from exc
         gpu = {"name": properties.name, "memory_gib": round(memory_gib, 2),
-               "compute_capability": list(torch.cuda.get_device_capability(index)),
+               "compute_capability": list(capability), "linalg_backend": linalg_backend,
                "torch": str(torch.__version__), "cuda": torch.version.cuda,
                "cuda_operation_check": "passed" if requirement is not None or check_cuda else "not_requested"}
     return TorchContext(device, gpu)

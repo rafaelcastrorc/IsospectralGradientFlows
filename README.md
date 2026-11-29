@@ -8,7 +8,7 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.3.0-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.3.1-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel and archive where the notebook can find them.
 
@@ -104,7 +104,7 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.0-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.1-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
@@ -133,7 +133,10 @@ checkpoint_dir = workspace.output_dir("checkpoints")
 
 The research notebook runs CUDA forward and backward checks with the selected
 training batch shapes before a sweep. If one fails, the error reports the GPU,
-PyTorch and CUDA versions, and the failing solve shape when available.
+PyTorch and CUDA versions, the preferred linear algebra backend, and the
+failing solve shape when available. If PyTorch uses its default preference on
+an `sm_75` GPU with `2.14.1+cu130`, the runtime selects cuSOLVER before the
+check. This avoids the batched-solve failure reproduced on Colab's Tesla T4.
 
 Run the adapter suite from the repository root with
 `PYTHONPATH=src python -m unittest discover -s tests -v`.
