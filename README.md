@@ -56,6 +56,14 @@ gi_experiments/
    `TEST` at the prompt to confirm. The ZIP contains the test split for
    reproducibility.
 
+During training, Section 11.3 saves `loss_curve.png` and `loss_curve.csv` in
+each trial directory when saving a checkpoint. The top panel compares a fixed
+training sample with the validation split at each validation check using the
+same objective and temperature. The lower panel shows the loss on training
+batches under the optimizer's schedule. Run the training cell with internet
+access if the runtime needs to install Matplotlib.
+Resuming an older checkpoint starts the comparison at its saved update.
+
 ## Save and resume across providers
 
 1. Wait for the source run to write `latest.pt`, then stop that training
