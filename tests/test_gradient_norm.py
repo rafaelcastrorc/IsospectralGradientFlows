@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 try:
     import torch
@@ -62,8 +63,13 @@ class GradientNormOverflow(unittest.TestCase):
         for device in devices:
             with self.subTest(device=device):
                 parameter = self.parameter([3e38, -3e38], device=device)
-                with clipping_context()():
+                with (patch.object(torch.linalg, "vector_norm", wraps=torch.linalg.vector_norm) as vector_norm,
+                      clipping_context()()):
                     norm = torch.nn.utils.clip_grad_norm_(parameter, 1., error_if_nonfinite=True)
+                fallback_inputs = [call.args[0] for call in vector_norm.call_args_list
+                                   if call.kwargs.get("dtype") == torch.float64]
+                self.assertEqual([value.device.type for value in fallback_inputs],
+                                 ["cuda" if device == "cuda" else "cpu"])
                 self.assertGreater(float(norm), torch.finfo(torch.float32).max)
                 expected = torch.tensor([math.sqrt(.5), -math.sqrt(.5)], device=device)
                 torch.testing.assert_close(parameter.grad, expected)
