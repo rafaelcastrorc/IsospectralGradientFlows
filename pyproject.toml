@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notebook-runtime"
+version = "0.3.3"
+description = "Compute and storage utilities for Python experiments and hosted notebooks"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+experiment_runtime = ["py.typed"]
+notebook_runtime = ["py.typed"]
