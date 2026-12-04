@@ -1,0 +1,13 @@
+method,level,scaling,clean_match,node_accuracy
+learned flow + recovery,1 swap,own radius,37.9,68.3
+learned flow + recovery,1 swap,radius of A,38.2,68.3
+learned flow + recovery,5%,own radius,3.3,35.6
+learned flow + recovery,5%,radius of A,3.1,35.9
+recovery only,1 swap,own radius,4.8,55.8
+recovery only,1 swap,radius of A,4.9,56.0
+recovery only,5%,own radius,0.0,20.7
+recovery only,5%,radius of A,0.0,20.7
+spectral score model,1 swap,own radius,55.4,89.2
+spectral score model,1 swap,radius of A,55.5,89.1
+spectral score model,5%,own radius,5.1,27.4
+spectral score model,5%,radius of A,5.0,27.2

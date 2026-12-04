@@ -1,0 +1,7 @@
+family,"numpy eigh, tol 1e-5",scipy eigh evr,scipy eigh evd,scipy eigh ev,torch eigh,"numpy eigh, jitter 1e-12","numpy eigh, tol 1e-4","numpy eigh, tol 1e-6"
+random,320,320,320,320,320,320,320,320
+regular,318,319,318,319,319,318,318,318
+sbm,320,320,320,320,320,320,320,320
+structured,6,8,6,7,8,10,6,6
+tree,307,309,307,304,308,305,307,307
+total,1271,1276,1271,1270,1275,1273,1271,1271
