@@ -3,7 +3,7 @@ import math
 import numpy as np
 import torch
 from .spectral import SpectralScoreNetwork, spectral_seed
-from ._reference import reference_score_loss
+from . import _reference as ref
 
 EPSILON = 0.25
 
@@ -53,7 +53,7 @@ class AnchorTrainingNetwork(SpectralScoreNetwork):
 def training_loss(output, batch, temperature):
     """One original objective/one NN pass per sampled original training batch."""
     if 'conditional_model' not in output:
-        return reference_score_loss(output, batch, temperature)
+        return ref.reference_score_loss(output, batch, temperature)
     model = output['conditional_model']
     a, b, t = (output[k] for k in ('A', 'B', 'T0'))
     count, n, _ = a.shape
@@ -67,7 +67,7 @@ def training_loss(output, batch, temperature):
         anchors = [(i, int(targets[k, i])) for i in rows]
         seeds.append(seeds_for_anchors(aa[k], bb[k], anchors))
     scores = scores_from_seeds(model, a, b, t, np.stack(seeds))
-    loss, metrics = reference_score_loss({'scores': scores}, batch, temperature)
+    loss, metrics = ref.reference_score_loss({'scores': scores}, batch, temperature)
     metrics['training_anchor_depth'] = counts.float().mean()
     metrics['training_unmarked_fraction'] = (counts == 0).float().mean()
     return (loss, metrics)

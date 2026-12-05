@@ -1,11 +1,22 @@
 """Shared exact verification and colour refinement."""
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from . import _reference as ref
+
+def permutation_matrix(p, n):
+    """Adapt Ronghan's index vector to main's permutation-matrix interface."""
+    if p is None:
+        return None
+    indices = np.asarray(p)
+    if (indices.shape != (n,) or not np.issubdtype(indices.dtype, np.integer)
+            or np.any(indices < 0) or np.any(indices >= n)):
+        return None
+    return np.eye(n, dtype=np.float32)[indices]
 
 def verify(a,b,p):
-    return p is not None and np.array_equal(np.sort(p),np.arange(len(a))) and np.array_equal(a,b[np.ix_(p,p)])
+    return ref.verify_permutation(a,b,permutation_matrix(p,len(a)))
 
-def round_scores(s):return linear_sum_assignment(-np.asarray(s))[1]
+def round_scores(s):return ref.round_scores(s).argmax(-1)
 
 def joint_blocks(a,b,anchors=()):
     n=len(a)

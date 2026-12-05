@@ -10,20 +10,28 @@ import threading
 import numpy as np
 import pandas as pd
 
-from .matching import verify
+from . import _reference as ref
+from .matching import permutation_matrix
 from .solvers import Result
 
 
 def implementation_identity():
     import hashlib
     root = Path(__file__).resolve().parent
-    return {p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
+    identity = {p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(root.rglob('*.py'))}
+    identity['canonical_main'] = ref.reference_identity()
+    return identity
 
 
-def metrics(case, result):
+def metrics(case, result, *, method='solver', seed=0, parameters=0):
     p, label = result.permutation, bool(case.get('label', True))
-    correct = verify(case['A_raw'], case['B_raw'], p)
+    canonical_case = dict(case)
+    canonical_case.setdefault('graph_id', case.get('graph_A', case['case_id']))
+    canonical_case.setdefault('name', case['case_id'])
+    row = ref.result_row(canonical_case, method, seed,
+        permutation_matrix(p, case['n']), result.seconds, parameters)
+    correct = row['correct']
     if result.status == 'ISO' and not correct:
         raise ValueError('Invalid ISO certificate.')
     if result.status == 'NONISO' and label:
@@ -31,25 +39,35 @@ def metrics(case, result):
     if correct and not label:
         raise ValueError('Negative pair has an isomorphism certificate.')
     node = None if not label else (0. if p is None else float(np.mean(p == np.asarray(case['P']).argmax(-1))))
-    residual = None if p is None else float(np.square(case['A_raw'] - case['B_raw'][np.ix_(p, p)]).sum())
-    return dict(case_id=case['case_id'], family=case['family'], n=case['n'], label=label,
+    # For the supported simple undirected binary graphs, each mismatched edge
+    # contributes two entries to the squared Frobenius residual.
+    residual = None if row['mismatched_edges'] is None else float(2 * row['mismatched_edges'])
+    row.update(label=label,
         unique=bool(case.get('unique', False)), status=result.status,
         exact_gi=bool(correct) if label else None, node_acc=node, raw_squared_residual=residual,
         seconds=result.seconds, permutation=None if p is None else p.tolist(), stats=result.stats)
+    return row
 
 
 def summary(rows):
     data = pd.DataFrame(rows)
     if data.empty:
         return data
+    # Accept older Ronghan row files while using main's metric/report functions.
+    for column, value in (('seed', 0), ('parameters', 0)):
+        if column not in data:
+            data[column] = value
+    if 'correct' not in data:
+        data['correct'] = data.exact_gi.fillna(False).astype(bool)
     output = []
-    for method, group in data.groupby('method', sort=False):
+    for (method, seed), group in data.groupby(['method', 'seed'], sort=False):
         pos, neg = group[group.label], group[~group.label]
         rigid = pos[pos.unique]
-        exact = pd.to_numeric(pos.exact_gi)
-        macro = pos.assign(exact_gi=exact).groupby(['family', 'n']).exact_gi.mean().mean()
-        output.append(dict(method=method, positive_pairs=len(pos), exact_gi=float(exact.mean()) if len(pos) else None,
-            exact_gi_count=int(exact.sum()), macro_exact_gi=float(macro) if len(pos) else None,
+        overall = ref.result_tables(pos)['overall'].iloc[0] if len(pos) else None
+        macro = ref.validation_score(pos) if len(pos) else None
+        output.append(dict(method=method, seed=int(seed), positive_pairs=len(pos),
+            exact_gi=float(overall['correct'] / overall['pairs']) if len(pos) else None,
+            exact_gi_count=int(overall['correct']) if len(pos) else 0, macro_exact_gi=macro,
             node_acc=float(pos.node_acc.mean()) if len(pos) else None,
             rigid_node_acc=float(rigid.node_acc.mean()) if len(rigid) else None,
             negative_pairs=len(neg), certified_negative_count=int((neg.status == 'NONISO').sum()),
@@ -76,18 +94,22 @@ class IsolatedSolver:
     def _start(self):
         self.messages = queue.Queue()
         env = dict(os.environ, PYTHONPATH=os.pathsep.join(str(p) for p in sys.path if p))
+        env['GI_REFERENCE_NOTEBOOK'] = str(ref.reference_source_path())
         for key in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
             env[key] = '1'
         self.process = subprocess.Popen([sys.executable, '-m', 'gi_methods.worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, bufsize=1, env=env)
-        threading.Thread(target=self._read, daemon=True).start()
-        self.process.stdin.write(json.dumps(self.config) + '\n')
-        self.process.stdin.flush()
-        message = self.messages.get(timeout=60.)
-        if not message.get('ready'):
+        try:
+            threading.Thread(target=self._read, daemon=True).start()
+            self.process.stdin.write(json.dumps(self.config) + '\n')
+            self.process.stdin.flush()
+            message = self.messages.get(timeout=60.)
+            if not message.get('ready'):
+                raise RuntimeError(message.get('error', 'Worker failed to start.'))
+        except BaseException:
             self.close()
-            raise RuntimeError(message.get('error', 'Worker failed to start.'))
+            raise
 
     def solve(self, A_raw, B_raw, T0=None):
         if self.process is None:
@@ -113,11 +135,18 @@ class IsolatedSolver:
 
     def close(self):
         if self.process is not None:
-            self.process.kill()
-            self.process.wait(timeout=5.)
-            self.process.stdin.close()
-            self.process.stdout.close()
-            self.process = None
+            process = self.process
+            try:
+                process.kill()
+                process.wait(timeout=5.)
+            finally:
+                self.process = None
+                try:
+                    process.stdin.close()
+                except BrokenPipeError:
+                    pass
+                finally:
+                    process.stdout.close()
 
     def __enter__(self):
         return self
@@ -138,7 +167,7 @@ def evaluate(solvers, cases, *, output=None):
     try:
         for method, solver in solvers.items():
             for case in cases:
-                row = dict(method=method, **metrics(case, solver.solve(case['A_raw'], case['B_raw'], case['T0'])))
+                row = metrics(case, solver.solve(case['A_raw'], case['B_raw'], case['T0']), method=method)
                 rows.append(row)
                 if handle:
                     handle.write(json.dumps(row) + '\n')

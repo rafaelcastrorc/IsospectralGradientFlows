@@ -26,6 +26,7 @@ def main():
         send({'error': f'{type(error).__name__}: {error}'})
         return
     for line in sys.stdin:
+        start = time.perf_counter()
         try:
             message = json.loads(line)
             a, b, t = (None if message[k] is None else np.asarray(message[k], dtype=np.float32) for k in ('A', 'B', 'T0'))

@@ -1,4 +1,4 @@
-from ._reference import LearnedFlowNetwork, _batch_inputs
+from . import _reference as ref
 import math
 import numpy as np
 import torch
@@ -25,12 +25,12 @@ class SpectralScoreNetwork(nn.Module):
 
     def __init__(self, width=32, depth=3, seed=0):
         super().__init__()
-        self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1)
+        self.recovery = ref.LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1)
         generator = torch.Generator().manual_seed(int(seed))
         self.recovery.weights[0] = nn.Parameter(torch.randn(7, width, 7, generator=generator) / math.sqrt(7 * 7))
 
     def forward(self, A, B, theta0):
-        A, B, theta, unbatched = _batch_inputs(A, B, theta0, self.recovery.biases[0].device, self.recovery.biases[0].dtype)
+        A, B, theta, unbatched = ref._batch_inputs(A, B, theta0, self.recovery.biases[0].device, self.recovery.biases[0].dtype)
         n = theta.shape[-1]
         with torch.no_grad():
             S = np.stack([spectral_seed(a, b) for a, b in zip(A.cpu().numpy(), B.cpu().numpy())])
