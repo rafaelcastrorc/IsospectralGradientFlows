@@ -1,0 +1,4 @@
+results/parts/
+results/placeholder_*
+__pycache__/
+.DS_Store
