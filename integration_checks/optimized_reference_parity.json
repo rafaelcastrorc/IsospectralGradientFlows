@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "scope": "CPU source-preservation check on new synthetic inputs; not a dataset accuracy or cross-device reproducibility claim",
+  "source_definitions_sha256": "bb48e18a358d3682dfaa200f987087008862cddd0182facdc1353d5b6ffde993",
+  "historical_sr_sha256": "2baa9b46a79280257749855de1df13c3493240594c94d8859e5a4f8936ffee4c",
+  "torch": "2.8.0+cpu",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "device": "cpu",
+  "threads": 1,
+  "inputs": {
+    "pairs": 3,
+    "n": 8,
+    "generator_seed": 241,
+    "random_edge_threshold": 0.55,
+    "permutation": [
+      5,
+      3,
+      1,
+      7,
+      0,
+      2,
+      6,
+      4
+    ],
+    "A_sha256": "13ab9229237b7f60b45a2a3fbbf4a21e0b9189c0155a9145b5cea65675225290",
+    "B_sha256": "070498e1149f802065bfcbab1fedda2ea3723069ca3ae9048e8b5c229c2c2663",
+    "T0_sha256": "74f34571fed505065662315a1b6ba5963a2c8be5ce86eabe7aa80bd248d98567",
+    "anchor_marker": {
+      "A_vertex": 0,
+      "B_vertex": 4,
+      "value": 0.25
+    }
+  },
+  "results": [
+    {
+      "model": "optimized_flow_sr",
+      "checkpoint_sha256": "236e3c223a5e35208e8a4473469e20f40de0c14fd93bd3d31eb265cd86a4c9c8",
+      "checkpoint_step": 7000,
+      "unconditioned": "bitwise_equal_to_completed_source",
+      "conditioned": "bitwise_equal_to_explicit_original_single_flow_calls",
+      "maximum_absolute_error": 0.0,
+      "parameters": 16225,
+      "raw_output_sha256": {
+        "scores": "6974ba61b9cdc40abda343b2216a85403999b4a6283323340b083316b12438c4",
+        "opposite_scores": "fc3c50016e0f7f6447e19eb3398db6facc1704ce37e7b211a05d3c4afeaab4d2"
+      },
+      "conditioned_output_sha256": {
+        "scores": "5fce1a43baa3c7eb2e5b91bca1b221594ed77458580e92cd22c00a44131bac97",
+        "opposite_scores": "741a740753ae8b6f3363087d5ae2f45622d8d0edaf532565f4af9583b3ac2bef"
+      }
+    },
+    {
+      "model": "optimized_flow_sre",
+      "checkpoint_sha256": "57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770",
+      "checkpoint_step": 29000,
+      "unconditioned": "bitwise_equal_to_completed_source",
+      "conditioned": "bitwise_equal_to_explicit_original_single_flow_calls",
+      "maximum_absolute_error": 0.0,
+      "parameters": 16225,
+      "raw_output_sha256": {
+        "scores": "0336894bf0d8edd8d086ccf0361dc099e3d6d2692426c59a88ff94c3e4c3ed85",
+        "theta": "0336894bf0d8edd8d086ccf0361dc099e3d6d2692426c59a88ff94c3e4c3ed85",
+        "opposite_scores": "52251ac7bd736078eb3a20d5f2e15884aa0ff5af5ecfbf8d9b4ef66d22506688",
+        "opposite_theta": "52251ac7bd736078eb3a20d5f2e15884aa0ff5af5ecfbf8d9b4ef66d22506688"
+      },
+      "conditioned_output_sha256": {
+        "scores": "c5d298d0840e60dcf6eae2e5a833a96f9243f0a6d3dc3542542b87696f2424fe",
+        "theta": "c5d298d0840e60dcf6eae2e5a833a96f9243f0a6d3dc3542542b87696f2424fe",
+        "opposite_scores": "c95800e41d141913964e9d0bc007dc6ffe7cb67bf7bd0a0f33d9bf50e02bca83",
+        "opposite_theta": "c95800e41d141913964e9d0bc007dc6ffe7cb67bf7bd0a0f33d9bf50e02bca83"
+      }
+    }
+  ]
+}

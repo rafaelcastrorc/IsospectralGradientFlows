@@ -1,0 +1,33 @@
+{
+  "purpose": "Implementation integration checks only; no held-out performance evaluation or new training",
+  "ronghan_commit": "87e1be1de749a2235b8cda38ea0edb3c4035da2d",
+  "main_commit": "adcf123244d2dba8d234d7cfa13d7b25eeb64776",
+  "unit_tests": {
+    "passed": 74,
+    "command": "PYTHONPATH=src python scripts/run_checks.py"
+  },
+  "backend_smoke": {
+    "methods": 23,
+    "fresh_positive_pairs": 3,
+    "fresh_negative_pairs": 1,
+    "errors": 0,
+    "timeouts": 0,
+    "report": "backend_sanity.json"
+  },
+  "portable_check": {
+    "status": "passed",
+    "wheel": "notebook_runtime-0.3.5-py3-none-any.whl",
+    "original_notebook_initialization": true,
+    "restored_assets_verified": true,
+    "both_completed_checkpoints_loaded": true
+  },
+  "source_parity_report": "optimized_reference_parity.json",
+  "original_preservation_report": "reference_identity.json",
+  "limits": [
+    "CPU validation environment",
+    "No comparison against held-out or transfer datasets",
+    "No evidence yet that paired-anchor flow improves the completed model",
+    "GitHub publication will be verified against the reviewed file hashes"
+  ],
+  "python": "3.12.16"
+}

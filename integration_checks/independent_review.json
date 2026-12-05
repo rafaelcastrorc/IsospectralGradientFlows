@@ -1,0 +1,43 @@
+{
+  "reviewer": "Independent agent /root/ronghan_independent_review",
+  "decision": "Approved for publication on feature/spectral-flow-opc-anchor; no blocking correctness issue found",
+  "scope": "Implementation and preservation; no new accuracy or GPU reproducibility claim",
+  "canonical_model_loss_ast_definitions_verified": 16,
+  "checkpoint_and_provenance_artifact_hashes_verified": 13,
+  "independent_focused_tests_passed": 23,
+  "fresh_canonical_decoder_scenarios_passed": 420,
+  "decoder_scenarios": [
+    "positive and negative pairs",
+    "paths, cycles, complete, empty, random and regular graphs",
+    "ties",
+    "successful first and second starts",
+    "nonfinite scores"
+  ],
+  "decoder_fields_verified": [
+    "success",
+    "chosen start",
+    "WL or anchor stage",
+    "actual anchor counts",
+    "certified witness"
+  ],
+  "contracts_verified": [
+    "exact SR/SRE architectures and final weights",
+    "SR separate and SRE concatenated inference",
+    "legacy decoder before additional search",
+    "original graphs drive flow and certification",
+    "ordered-anchor caching",
+    "one additional shared state cap",
+    "no planted labels in inference",
+    "distinct training cohort provenance",
+    "completed validation settings and artifact lock",
+    "disabled notebook defaults",
+    "0.3.5 wheel matches source",
+    "worker cleanup"
+  ],
+  "limitations": [
+    "paired-anchor variants were not trained with that conditioning",
+    "batch-one evaluation differs from historical batch16",
+    "cross-device accuracy was not established",
+    "remote publication still requires file identity verification"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "source_repository": "https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows",
+  "source_commit_prefix": "adcf123",
+  "source_notebook": "Learned_Isospectral_Flows_Research_Template.ipynb",
+  "source_notebook_sha256": "0df7613e5d29a9d3d1f150eacc3bceb4f8533c4be45bbdb3a6361a115d9bb665",
+  "protected_sections": "2 through 6",
+  "protected_cells": {
+    "5": "a5f7399e1fe6079574373c4636940f751917310fc1726313509ac5ed433bdc18",
+    "7": "ea3c0d95d19bf5881ca3db3797856ffc40e1085d7b94511123fbcbf1cc782b71",
+    "9": "0b3de9c179e8d3cc5676b4f212974646f5adcee501bf32a5f2b27fd6436825f2",
+    "10": "0c3853e2f4d8d845b9560a358474af6091e7abaa4386f872b46aa4d99a598acf",
+    "12": "a36c9554989d4e58f5af15d191baecade158924e04fc6bb6841ae950f8f5666b",
+    "14": "642c432f1eefd9eb28812083144bd0080481dcbb35fb21bacdfb5ab0d1675dd5",
+    "16": "f52038bb336a152d100604e17a378ebeaf0c1fe29088ae7816162472b96aa9c6",
+    "18": "35ab06294ebbcc08a465aa32cecb9a8c7dc1c177eb6636a501bda589dd26a512",
+    "19": "0f5833098fe88bd63660ca31c67070c599fd07cffb073899cb852a6bf7a9dc59",
+    "21": "d410699d7d4ff39887e6eac4fca935e1d7325a56bcb53207e9bf654b2186c7f9",
+    "23": "4a685ebe14b5c218b27c680f305818e2543ff65749a85ab9940a0ea69e6209a8",
+    "25": "7fdd291b596d62b66044379a8a78132e83c5d065907b1089916d05421f5fd722",
+    "26": "7de5437cc7c5aab50117865da1516d84a995f4a6e2d227ebf9c9c0a4c6abe86e"
+  },
+  "reference_archive_sha256": "1585c0b5d79418ec272e3ce93544fcc96b93e95672f2fbf5e2a0454220fc1d1d"
+}

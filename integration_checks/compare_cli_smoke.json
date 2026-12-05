@@ -1,0 +1,104 @@
+{
+  "purpose": "CPU CLI functional smoke check on two freshly generated graph pairs; not a model performance benchmark",
+  "cli_exit_code": 0,
+  "case_sizes": [
+    8,
+    9
+  ],
+  "methods": [
+    "spectral_nn",
+    "anchor_nn",
+    "optimized_flow_sr",
+    "optimized_flow_sre",
+    "optimized_flow_sr_deep32",
+    "optimized_flow_sre_deep32"
+  ],
+  "jsonl_rows": 12,
+  "csv_rows": 6,
+  "statuses": {
+    "spectral_nn": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    },
+    "anchor_nn": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    },
+    "optimized_flow_sr": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    },
+    "optimized_flow_sre": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    },
+    "optimized_flow_sr_deep32": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    },
+    "optimized_flow_sre_deep32": {
+      "ISO": 2,
+      "ERROR": 0,
+      "TIMEOUT": 0
+    }
+  },
+  "validation_cohort": {
+    "dataset_id": "fresh-cli-smoke-3040b56c91c4ed6f29f963ec015458b176559560aa995dabbcd24b7067abaa57",
+    "manifest_sha256": "6b145db00e15aa495382cf8ed8670146d51e3da9a6e0cc63de41759744ef6b56",
+    "cohort": "fresh_generated_cpu_cli_smoke_only",
+    "counts": {
+      "train": 0,
+      "validation": 2,
+      "test": 0
+    }
+  },
+  "evaluation_cohort": {
+    "split": "validation",
+    "dataset_id": "fresh-cli-smoke-3040b56c91c4ed6f29f963ec015458b176559560aa995dabbcd24b7067abaa57",
+    "manifest_sha256": "0817865b613d6e30b73b01e6c5bd7e2c8ccf019cac567fe090e7f50b204ebb5f"
+  },
+  "completion": {
+    "status": "completed",
+    "rows": 12,
+    "pairs_sha256": "ae683d709a8885602207f2f995a3694c62e1884eaa9a405615f463f578e05e04",
+    "summary_sha256": "6a454eda9f250831803d65c79bed45ffd2f936ce5b06a7c73ed0f91c8c464c62"
+  },
+  "stderr_bytes": 0,
+  "checkpoint_provenance": {
+    "spectral_nn": {
+      "sha256": "907d147ad659fb6694011a76764a2a4b67a441209f29e70ccd5aca2963e83de3",
+      "training_updates": 20000,
+      "training_dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27"
+    },
+    "anchor_nn": {
+      "sha256": "5bd0ed4cee6242780cc5b3de95a4431d1a374806dd951d5b528376fad02d38c3",
+      "training_updates": 20000,
+      "training_dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27"
+    },
+    "optimized_flow_sr": {
+      "sha256": "236e3c223a5e35208e8a4473469e20f40de0c14fd93bd3d31eb265cd86a4c9c8",
+      "training_updates": 40000,
+      "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a"
+    },
+    "optimized_flow_sre": {
+      "sha256": "57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770",
+      "training_updates": 40000,
+      "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a"
+    },
+    "optimized_flow_sr_deep32": {
+      "sha256": "236e3c223a5e35208e8a4473469e20f40de0c14fd93bd3d31eb265cd86a4c9c8",
+      "training_updates": 40000,
+      "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a"
+    },
+    "optimized_flow_sre_deep32": {
+      "sha256": "57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770",
+      "training_updates": 40000,
+      "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a"
+    }
+  }
+}
