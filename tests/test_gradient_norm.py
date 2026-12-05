@@ -1,10 +1,6 @@
-"""Regression tests for the notebook's scoped gradient-norm overflow repair."""
+"""Regression tests for the trainer's scoped gradient-norm overflow repair."""
 
-import ast
-from contextlib import contextmanager
-import json
 import math
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -15,20 +11,8 @@ except ImportError:
 
 
 def clipping_context():
-    notebook = Path(__file__).resolve().parents[1] / "Learned_Isospectral_Flows_Research_Template.ipynb"
-    cells = json.loads(notebook.read_text())["cells"]
-    for cell in cells:
-        source = "".join(cell["source"])
-        if "def _overflow_safe_gradient_clipping():" in source:
-            tree = ast.parse(source)
-            function = next(node for node in tree.body
-                            if isinstance(node, ast.FunctionDef)
-                            and node.name == "_overflow_safe_gradient_clipping")
-            namespace = dict(contextmanager=contextmanager, math=math, torch=torch)
-            exec(compile(ast.Module(body=[function], type_ignores=[]), str(notebook), "exec"),
-                 namespace)
-            return namespace[function.name]
-    raise AssertionError("Notebook is missing its gradient clipping repair")
+    from graph_matching.training import _overflow_safe_gradient_clipping
+    return _overflow_safe_gradient_clipping
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for gradient clipping tests")
