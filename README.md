@@ -58,12 +58,9 @@ training settings, and where the run came from. The hard-families rounds also ke
 the `settings.json` their training run wrote. The archive stores the reference
 dataset at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 
-On the CPU the spectral score networks score below the validation scores in
-their `round.json`: 90.06% instead of 92.38% on the reference dataset, and
-66.20% and 64.95% instead of 69.76% on the hard-families dataset. On pairs with
-repeated eigenvalues their spectral scores depend on the eigenvector basis the
-solver returns, so the score changes with the eigensolver. Section 8 lists the
-scores for both eigensolvers.
+On pairs with repeated eigenvalues the spectral score networks' scores depend on
+the eigenvector basis the solver returns, so their validation score can differ from
+the one in their `round.json`.
 
 ### Retrain the reference models
 
