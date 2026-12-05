@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "checkpoint_family": "optimized_single_network_spectral_flow",
+  "description": "Unmodified best.pt files selected by validation during two completed 40000-update runs.",
+  "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "train_bases": 6428,
+  "validation_pairs": 276,
+  "test_pairs": 1302,
+  "updates": 40000,
+  "seed": 0,
+  "dataset_manifest": {
+    "file": "original_dataset_manifest.json",
+    "sha256": "3893c9ef14be93eb5c3efb2e71e5ba57ea817f02888a9805c586f9d683c805ff"
+  },
+  "results_note": "Archived validation figures describe the original dataset and native decoder. They are not measurements on the expanded professor, molecular, or OPC datasets, nor results of the new deep-anchor adapter. No new evaluation was performed when creating this bundle.",
+  "models": {
+    "optimized_flow_sr": {
+      "method": "optimized_flow_sr",
+      "file": "optimized_flow_sr.pt",
+      "sha256": "236e3c223a5e35208e8a4473469e20f40de0c14fd93bd3d31eb265cd86a4c9c8",
+      "loss_name": "supervision_reconstruction",
+      "training_updates_completed": 40000,
+      "best_step": 7000,
+      "parameters": 16225,
+      "steps": 45,
+      "step_size": 0.25,
+      "loss_weights": {
+        "terminal_reconstruction": 1.0,
+        "terminal_supervision": 1.0
+      },
+      "orbit_supervision": false,
+      "training_starts": 1,
+      "sign_method": null,
+      "training_protocol": "single_start",
+      "inference_starts": 2,
+      "inference_forward_calls": 2,
+      "inference_batch_layout": "separate_forward_calls",
+      "native_decoder": "WL_Hungarian_anchor4",
+      "max_anchor_guesses_per_start": 4,
+      "checkpoint_selection": "original_start_plain_Hungarian_family_size_macro",
+      "spectral_features": {
+        "algorithm": "published_eigenvector_magnitude_seed_then_eigenspace_block_polar",
+        "cache": "once_per_forward_graph_pair; shared_by_steps_and_both_starts",
+        "channels": [
+          "sqrt(n)*S",
+          "positive_part(sqrt(n)*S)",
+          "negative_magnitude(sqrt(n)*S)"
+        ],
+        "eigenvalue_tolerance": 1e-07,
+        "grouping": "greedy_distance_from_first_eigenvalue_in_block",
+        "initialization": "preserve_all_original_weights; zero_three_new_input_columns",
+        "input": "same_spectral_radius_normalized_adjacencies_as_flow",
+        "labels_used": false,
+        "repeated_blocks": "independent_polar_with_identity_padding_outside_block",
+        "singleton_zero_coordinate_polar": 1,
+        "source_function_sha256": "2cebe911a03302bd2b920228b0c43fdbbb7307d2afa0c4cec6501cf35cb83f16",
+        "spectral_decoder_fallback": false,
+        "spectral_dtype": "float64"
+      },
+      "archived_validation": {
+        "scope": "Original 276-pair validation split; archived completed run, not an integration evaluation.",
+        "checkpoint_selection_macro": 0.8618750000000001,
+        "native_decoder_macro_exact_gi": 0.94,
+        "native_decoder_pooled_exact_gi": 0.9782608695652174,
+        "correct": 270,
+        "pairs": 276
+      },
+      "provenance": {
+        "experiment_id": "707459eb113df3c6a17b8b5c29672a188bd63196cddf8f0fc7cea6a0a63304ec",
+        "suite": "spectral_best_available_20261202_v1",
+        "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+        "training_data_fingerprint": "74d91c94b7aa1663c1e90c9f36365d7e48922148532aad78fcee71fd9040ad05",
+        "source_snapshot_sha256": "013194277646558ab0ff52d1848b1a2f71577a2dc9651c5679f65c770cbb1260",
+        "code_sha256": "4f6c708c26c423bcb735e2e27c422afe220705ab54706084b6d356dfccf06e94",
+        "completed_run_verified_at_utc": "2026-12-02T12:29:00.550129+00:00",
+        "artifacts": {
+          "protocol": {
+            "file": "optimized_flow_sr.protocol.json",
+            "sha256": "9cbbac4e70a9b3526acf601d98cc0d444d9273f04c0d9f873f504f20dec6688f"
+          },
+          "archived_result": {
+            "file": "optimized_flow_sr.archived_result.json",
+            "sha256": "15a504cafc46ac39a38693f6fb9903a0c960673ed7b4c23ed4d0e98b4de1d11f"
+          },
+          "settings": {
+            "file": "optimized_flow_sr.settings.json",
+            "sha256": "d5aaadbac3805cb9602e7e8a8fed89aa2d0c028e26fd23ac7435167e7e91215a"
+          },
+          "initial_settings": {
+            "file": "optimized_flow_sr.initial_settings.json",
+            "sha256": "d5aaadbac3805cb9602e7e8a8fed89aa2d0c028e26fd23ac7435167e7e91215a"
+          },
+          "completion_verified": {
+            "file": "optimized_flow_sr.completion_verified.json",
+            "sha256": "317ccf6ad25f5ca25f148d3a85631f12290f8e288c3a82867af6fe6ce22c3bc3"
+          }
+        }
+      }
+    },
+    "optimized_flow_sre": {
+      "method": "optimized_flow_sre",
+      "file": "optimized_flow_sre.pt",
+      "sha256": "57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770",
+      "loss_name": "supervision_reconstruction_entropy",
+      "training_updates_completed": 40000,
+      "best_step": 29000,
+      "parameters": 16225,
+      "steps": 45,
+      "step_size": 0.5,
+      "loss_weights": {
+        "terminal_entropy": 0.05,
+        "terminal_reconstruction": 1.0,
+        "terminal_supervision": 1.0
+      },
+      "orbit_supervision": false,
+      "training_starts": 2,
+      "sign_method": "B",
+      "training_protocol": "target_sign_supervised_two_start_shared_network",
+      "inference_starts": 2,
+      "inference_forward_calls": 1,
+      "inference_batch_layout": "concatenated_two_start_batch",
+      "native_decoder": "WL_Hungarian_anchor4",
+      "max_anchor_guesses_per_start": 4,
+      "checkpoint_selection": "native_inference_WL_Hungarian_anchor4_family_size_macro",
+      "spectral_features": {
+        "algorithm": "published_eigenvector_magnitude_seed_then_eigenspace_block_polar",
+        "cache": "once_per_forward_graph_pair; shared_by_steps_and_both_starts",
+        "channels": [
+          "sqrt(n)*S",
+          "positive_part(sqrt(n)*S)",
+          "negative_magnitude(sqrt(n)*S)"
+        ],
+        "eigenvalue_tolerance": 1e-07,
+        "grouping": "greedy_distance_from_first_eigenvalue_in_block",
+        "initialization": "preserve_all_original_weights; zero_three_new_input_columns",
+        "input": "same_spectral_radius_normalized_adjacencies_as_flow",
+        "labels_used": false,
+        "repeated_blocks": "independent_polar_with_identity_padding_outside_block",
+        "singleton_zero_coordinate_polar": 1,
+        "source_function_sha256": "2cebe911a03302bd2b920228b0c43fdbbb7307d2afa0c4cec6501cf35cb83f16",
+        "spectral_decoder_fallback": false,
+        "spectral_dtype": "float64"
+      },
+      "archived_validation": {
+        "scope": "Original 276-pair validation split; archived completed run, not an integration evaluation.",
+        "checkpoint_selection_macro": 0.976875,
+        "native_decoder_macro_exact_gi": 0.976875,
+        "native_decoder_pooled_exact_gi": 0.9891304347826086,
+        "correct": 273,
+        "pairs": 276
+      },
+      "provenance": {
+        "experiment_id": "fbfd886f17425bdde2075892f28f92d4219141162bd693c5d24ab6dc713ffeb0",
+        "suite": "spectral_best_per_loss_20261201_v1",
+        "training_dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+        "training_data_fingerprint": "74d91c94b7aa1663c1e90c9f36365d7e48922148532aad78fcee71fd9040ad05",
+        "source_snapshot_sha256": "aed761167d8772f4bd5b3b915757cff6b73ddc5b60c3256850c95767d24c1a99",
+        "code_sha256": "6bea329d99ab645a8aae2029ee5ee7e1d37e4a57f94344b09b1f91804e136521",
+        "completed_run_verified_at_utc": "2026-12-02T12:26:55.461500+00:00",
+        "artifacts": {
+          "protocol": {
+            "file": "optimized_flow_sre.protocol.json",
+            "sha256": "2859907a74e0213d86e0857af29d4282bcd6278fdb5b3be3b51bc17607c6d7e2"
+          },
+          "archived_result": {
+            "file": "optimized_flow_sre.archived_result.json",
+            "sha256": "330a027e52cc1fbdd71f766ddabf1af7d574e909ae1d9dd3bc0b79c93c9bc4b3"
+          },
+          "settings": {
+            "file": "optimized_flow_sre.settings.json",
+            "sha256": "8bf0965f19d1e4acfd4030b593c88896b60226953e9c1f6872c3dcd39adcc02a"
+          },
+          "initial_settings": {
+            "file": "optimized_flow_sre.initial_settings.json",
+            "sha256": "8bf0965f19d1e4acfd4030b593c88896b60226953e9c1f6872c3dcd39adcc02a"
+          },
+          "completion_verified": {
+            "file": "optimized_flow_sre.completion_verified.json",
+            "sha256": "237eda4e0d66f96ec708b5e5d9a954a7a896cca806d090366a267ec6111b082e"
+          }
+        }
+      }
+    }
+  }
+}

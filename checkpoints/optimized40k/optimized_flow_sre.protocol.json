@@ -1,0 +1,49 @@
+{
+  "activation_checkpointing": "off",
+  "code_sha256": "6bea329d99ab645a8aae2029ee5ee7e1d37e4a57f94344b09b1f91804e136521",
+  "config": {
+    "label": "Supervision + reconstruction + entropy",
+    "loss_weights": {
+      "terminal_entropy": 0.05,
+      "terminal_reconstruction": 1.0,
+      "terminal_supervision": 1.0
+    },
+    "step_size": 0.5,
+    "steps": 45
+  },
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "fresh_initialization": true,
+  "loss_name": "supervision_reconstruction_entropy",
+  "max_anchor_guesses_per_start": 4,
+  "native_inference_starts": 2,
+  "orbit_supervision": false,
+  "seed": 0,
+  "selection": "native_inference_WL_Hungarian_anchor4_family_size_macro",
+  "sign_method": "B",
+  "source_code_sha256": "950730d53ca41c7c9ae168adb4734806292fda06c58fce65098a6a5c63b9cb65",
+  "source_experiment_id": "46016b19c2e5f66eea3cb97c77008e468726157b7aae6c7b004d0d9141535305",
+  "source_selection_sha256": "5a4fd0797f6914a6c4dcb1b4ff6a33e3653f4e5f731411c0303fd995d628c560",
+  "source_test": "sign_b",
+  "spectral_features": {
+    "algorithm": "published_eigenvector_magnitude_seed_then_eigenspace_block_polar",
+    "cache": "once_per_forward_graph_pair; shared_by_steps_and_both_starts",
+    "channels": [
+      "sqrt(n)*S",
+      "positive_part(sqrt(n)*S)",
+      "negative_magnitude(sqrt(n)*S)"
+    ],
+    "eigenvalue_tolerance": 1e-07,
+    "grouping": "greedy_distance_from_first_eigenvalue_in_block",
+    "initialization": "preserve_all_original_weights; zero_three_new_input_columns",
+    "input": "same_spectral_radius_normalized_adjacencies_as_flow",
+    "labels_used": false,
+    "repeated_blocks": "independent_polar_with_identity_padding_outside_block",
+    "singleton_zero_coordinate_polar": 1,
+    "source_function_sha256": "2cebe911a03302bd2b920228b0c43fdbbb7307d2afa0c4cec6501cf35cb83f16",
+    "spectral_decoder_fallback": false,
+    "spectral_dtype": "float64"
+  },
+  "suite": "spectral_best_per_loss_20261201_v1",
+  "test": "spectral",
+  "updates": 40000
+}

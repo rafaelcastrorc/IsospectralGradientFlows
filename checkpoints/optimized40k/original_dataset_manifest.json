@@ -1,0 +1,480 @@
+{
+  "seed": 1701,
+  "canonical_backend": "nauty",
+  "exclusions": [
+    {
+      "split": "test",
+      "n": 16,
+      "name": "hypercube",
+      "reason": "isomorphic_to_reserved_graph"
+    }
+  ],
+  "truncations": [],
+  "counts": [
+    {
+      "split": "train",
+      "n": 16,
+      "family": "random",
+      "graphs": 400,
+      "asymmetric": 391
+    },
+    {
+      "split": "train",
+      "n": 16,
+      "family": "sbm",
+      "graphs": 400,
+      "asymmetric": 327
+    },
+    {
+      "split": "train",
+      "n": 16,
+      "family": "regular",
+      "graphs": 400,
+      "asymmetric": 321
+    },
+    {
+      "split": "train",
+      "n": 16,
+      "family": "tree",
+      "graphs": 400,
+      "asymmetric": 71
+    },
+    {
+      "split": "train",
+      "n": 16,
+      "family": "structured",
+      "graphs": 7,
+      "asymmetric": 0
+    },
+    {
+      "split": "train",
+      "n": 24,
+      "family": "random",
+      "graphs": 400,
+      "asymmetric": 400
+    },
+    {
+      "split": "train",
+      "n": 24,
+      "family": "sbm",
+      "graphs": 400,
+      "asymmetric": 390
+    },
+    {
+      "split": "train",
+      "n": 24,
+      "family": "regular",
+      "graphs": 400,
+      "asymmetric": 374
+    },
+    {
+      "split": "train",
+      "n": 24,
+      "family": "tree",
+      "graphs": 400,
+      "asymmetric": 40
+    },
+    {
+      "split": "train",
+      "n": 24,
+      "family": "structured",
+      "graphs": 7,
+      "asymmetric": 0
+    },
+    {
+      "split": "train",
+      "n": 32,
+      "family": "random",
+      "graphs": 400,
+      "asymmetric": 400
+    },
+    {
+      "split": "train",
+      "n": 32,
+      "family": "sbm",
+      "graphs": 400,
+      "asymmetric": 399
+    },
+    {
+      "split": "train",
+      "n": 32,
+      "family": "regular",
+      "graphs": 400,
+      "asymmetric": 381
+    },
+    {
+      "split": "train",
+      "n": 32,
+      "family": "tree",
+      "graphs": 400,
+      "asymmetric": 27
+    },
+    {
+      "split": "train",
+      "n": 32,
+      "family": "structured",
+      "graphs": 7,
+      "asymmetric": 0
+    },
+    {
+      "split": "train",
+      "n": 48,
+      "family": "random",
+      "graphs": 400,
+      "asymmetric": 400
+    },
+    {
+      "split": "train",
+      "n": 48,
+      "family": "sbm",
+      "graphs": 400,
+      "asymmetric": 400
+    },
+    {
+      "split": "train",
+      "n": 48,
+      "family": "regular",
+      "graphs": 400,
+      "asymmetric": 387
+    },
+    {
+      "split": "train",
+      "n": 48,
+      "family": "tree",
+      "graphs": 400,
+      "asymmetric": 10
+    },
+    {
+      "split": "train",
+      "n": 48,
+      "family": "structured",
+      "graphs": 7,
+      "asymmetric": 0
+    },
+    {
+      "split": "val",
+      "n": 16,
+      "family": "random",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 16,
+      "family": "sbm",
+      "graphs": 16,
+      "asymmetric": 14
+    },
+    {
+      "split": "val",
+      "n": 16,
+      "family": "regular",
+      "graphs": 16,
+      "asymmetric": 13
+    },
+    {
+      "split": "val",
+      "n": 16,
+      "family": "tree",
+      "graphs": 16,
+      "asymmetric": 5
+    },
+    {
+      "split": "val",
+      "n": 16,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    },
+    {
+      "split": "val",
+      "n": 24,
+      "family": "random",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 24,
+      "family": "sbm",
+      "graphs": 16,
+      "asymmetric": 15
+    },
+    {
+      "split": "val",
+      "n": 24,
+      "family": "regular",
+      "graphs": 16,
+      "asymmetric": 15
+    },
+    {
+      "split": "val",
+      "n": 24,
+      "family": "tree",
+      "graphs": 16,
+      "asymmetric": 1
+    },
+    {
+      "split": "val",
+      "n": 24,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    },
+    {
+      "split": "val",
+      "n": 32,
+      "family": "random",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 32,
+      "family": "sbm",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 32,
+      "family": "regular",
+      "graphs": 16,
+      "asymmetric": 14
+    },
+    {
+      "split": "val",
+      "n": 32,
+      "family": "tree",
+      "graphs": 16,
+      "asymmetric": 4
+    },
+    {
+      "split": "val",
+      "n": 32,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    },
+    {
+      "split": "val",
+      "n": 48,
+      "family": "random",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 48,
+      "family": "sbm",
+      "graphs": 16,
+      "asymmetric": 16
+    },
+    {
+      "split": "val",
+      "n": 48,
+      "family": "regular",
+      "graphs": 16,
+      "asymmetric": 15
+    },
+    {
+      "split": "val",
+      "n": 48,
+      "family": "tree",
+      "graphs": 16,
+      "asymmetric": 1
+    },
+    {
+      "split": "val",
+      "n": 48,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 16,
+      "family": "random",
+      "graphs": 64,
+      "asymmetric": 63
+    },
+    {
+      "split": "test",
+      "n": 16,
+      "family": "sbm",
+      "graphs": 64,
+      "asymmetric": 55
+    },
+    {
+      "split": "test",
+      "n": 16,
+      "family": "regular",
+      "graphs": 64,
+      "asymmetric": 54
+    },
+    {
+      "split": "test",
+      "n": 16,
+      "family": "tree",
+      "graphs": 64,
+      "asymmetric": 15
+    },
+    {
+      "split": "test",
+      "n": 16,
+      "family": "structured",
+      "graphs": 4,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 24,
+      "family": "random",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 24,
+      "family": "sbm",
+      "graphs": 64,
+      "asymmetric": 63
+    },
+    {
+      "split": "test",
+      "n": 24,
+      "family": "regular",
+      "graphs": 64,
+      "asymmetric": 62
+    },
+    {
+      "split": "test",
+      "n": 24,
+      "family": "tree",
+      "graphs": 64,
+      "asymmetric": 5
+    },
+    {
+      "split": "test",
+      "n": 24,
+      "family": "structured",
+      "graphs": 4,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 32,
+      "family": "random",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 32,
+      "family": "sbm",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 32,
+      "family": "regular",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 32,
+      "family": "tree",
+      "graphs": 64,
+      "asymmetric": 5
+    },
+    {
+      "split": "test",
+      "n": 32,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 48,
+      "family": "random",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 48,
+      "family": "sbm",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 48,
+      "family": "regular",
+      "graphs": 64,
+      "asymmetric": 63
+    },
+    {
+      "split": "test",
+      "n": 48,
+      "family": "tree",
+      "graphs": 64,
+      "asymmetric": 2
+    },
+    {
+      "split": "test",
+      "n": 48,
+      "family": "structured",
+      "graphs": 4,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 64,
+      "family": "random",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 64,
+      "family": "sbm",
+      "graphs": 64,
+      "asymmetric": 64
+    },
+    {
+      "split": "test",
+      "n": 64,
+      "family": "regular",
+      "graphs": 64,
+      "asymmetric": 63
+    },
+    {
+      "split": "test",
+      "n": 64,
+      "family": "tree",
+      "graphs": 64,
+      "asymmetric": 0
+    },
+    {
+      "split": "test",
+      "n": 64,
+      "family": "structured",
+      "graphs": 5,
+      "asymmetric": 0
+    }
+  ],
+  "split_counts": {
+    "train": 6428,
+    "val": 276,
+    "test": 1302
+  },
+  "split_hashes": {
+    "train": "7e81d6e0fe3337c65abb571682538e3fd7d049414f5c075690658be66f82e85f",
+    "val": "8f8944b663035f291dbf65a781f006c55aa353f25a2656d7f4b356ff0541ae61",
+    "test": "49c3affe936f085801d51e2a98fea1f7d8c7571adf984f022f295cbae9daee50"
+  }
+}
