@@ -25,11 +25,12 @@ else:
 # Portable fingerprints of the trainer, the reference losses and the reference models. Resuming
 # a run compares these values, so editing a function they cover starts new runs instead of
 # resuming existing ones. VERSION_4_TRAINING_IDENTITY is the trainer fingerprint that version 4
-# runs recorded; `fit` accepts it, so those runs resume under the version 5 trainer.
-TRAINING_IDENTITY = "763fca51659c609bbddf07678e8be15bd2b119c4e7c0c8f599c5ebd340343ec6"
+# runs recorded; `fit` accepts it, so a version 4 run resumes under the version 5 trainer when
+# its other fingerprints still match.
+TRAINING_IDENTITY = "2b759eddf679e2fd61d7ccd84afac43f5ce522fce4a888e820122e3bc293fbba"
 VERSION_4_TRAINING_IDENTITY = "7214c31e03448e3c02091e5b9fe1d4fd7d4a08676dd5c3553b6fe65881130519"
 REFERENCE_LOSS_IDENTITY = "d24cf486231c9fc4ffa2b3abf42c426a96e88ad4af34881ff2d552c905589c80"
-REFERENCE_MODEL_IDENTITY = "177caa6cfca715e71b7728d50b897f47e8e9eccec21fa8c57c0081938d2bf500"
+REFERENCE_MODEL_IDENTITY = "98fd63fa6d8f856911ea6d7a955cffd00cbede9bd5ca315edddbcf9aa141bf7b"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
@@ -72,7 +73,6 @@ class ExperimentIdentity(unittest.TestCase):
         for version in (1, 2, 3, 4, 5):
             self.assertTrue(_checkpoint_matches_run({"portable_resume": {"version": version}}, settings))
         self.assertFalse(_checkpoint_matches_run({"portable_resume": {"version": 6}}, settings))
-
 
     def test_reference_loss_identity_is_unchanged(self):
         identity = _fingerprint(reference_flow_loss, reference_score_loss, portable=True)

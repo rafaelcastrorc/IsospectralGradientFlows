@@ -53,7 +53,7 @@ class LearnedFlowNetwork(nn.Module):
     """
 
     def __init__(self, width=32, depth=3, activation="tanh", seed=0, input_channels=4):
-        """Draw the layer weights from `seed`; the last layer starts at 0.02 times the scale of the others.
+        """Draw the layer weights from `seed` at scale 1/sqrt(7 x input channels); the last layer's scale is multiplied by 0.02.
 
         Args:
             width: Channels of each hidden layer.

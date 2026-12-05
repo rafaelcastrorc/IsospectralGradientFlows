@@ -48,8 +48,8 @@ def _data_fingerprint(train_pools, validation_cases):
 _LIBRARY_ROOTS = {"torch", "numpy", "scipy", "networkx", "pandas", "pynauty", "IPython"}
 
 
-# "training" is removed here and again where attributes are filtered; the redundant
-# check stays because the trainer identity fingerprints this module's code.
+# Attributes that nn.Module.__init__ sets on every module, "training" among them; a
+# model's fingerprint leaves them out.
 _MODULE_INTERNALS = set(nn.Module().__dict__)
 
 

@@ -121,7 +121,7 @@ class Method(NamedTuple):
 NONLEARNED_METHODS = {
     "spectral": Method(spectral_match, "spectral_hungarian", on_device=True),
     # `spectral` returns None when the spectra differ, as they do for almost every noisy
-    # pair (Section 12); this variant matches every pair.
+    # pair (Section 12); this variant returns a permutation for every pair.
     "spectral_any_spectra": Method(partial(spectral_match, compare_spectra=False),
                                    "spectral_hungarian", on_device=True),
     "nauty": Method(nauty_match, "canonical_label", exact=True),
@@ -230,7 +230,8 @@ def evaluate_network_anchor_search(model, cases, *, name, anchor_states, seed=0)
     return evaluate_solver(
         partial(network_anchor_search_match, model, max_states=anchor_states), cases,
         name=f"{name}_anchor_search", seed=seed, inputs=("A_raw", "B_raw", "T0"),
-        parameters=sum(p.numel() for p in model.parameters()), timing="single_pair",
+        parameters=sum(p.numel() for p in model.parameters()),
+        timing=f"single_pair_{next(model.parameters()).device.type}",
     ).assign(recovery="anchor_search")
 
 

@@ -102,8 +102,8 @@ def check_retraining(names, reference_models, *, full_frozen_dataset):
     if unknown:
         raise ValueError(f"Unknown reference models: {unknown}. Choose from {list(reference_models)}.")
     if names and not full_frozen_dataset:
-        raise ValueError("Retrain reference models on a full frozen dataset: set QUICK_CHECK = False "
-                         "and DATA_SOURCE to 'reference' or 'hard_families'.")
+        raise ValueError("Retrain reference models on a full frozen dataset, not a quick check "
+                         "or a custom dataset.")
 
 
 def train_round(folder, model, loss_fn, train_pools, validation_cases, *, training, dataset_id,
@@ -124,7 +124,7 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
         dataset_id: Full identifier of the training dataset.
         device: Training device.
         run_root: Folder of the training runs; round k trains in its `round_<k>` folder.
-        seed: Initialization and sampling seed of the run.
+        seed: Seed passed to `fit`; build `model` from the same seed.
         runtime: The notebook runtime, which names the provider and checks CUDA.
         source: Description of the run, recorded with the round.
 

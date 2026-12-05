@@ -225,7 +225,9 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
         device: Training device.
         output_dir: Folder of the run folders; each run gets a folder named by its identity.
         name: Name shown in progress messages.
-        seed: Initialization and sampling seed.
+        seed: Seed of the batch sampling, the loss probe and the Python, NumPy and PyTorch
+            random states during training. The model arrives already initialized; build it
+            from the same seed.
         updates: Number of optimizer updates.
         learning_rate: Learning rate at the first update; it decays along a cosine.
         lr_min_fraction: Learning rate at the last update, as a fraction of the first.
@@ -239,8 +241,8 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
         log_every: Updates between training-loss log lines.
         evaluation_batch_size: Largest number of pairs per validation forward pass.
         optimizer: Optimizer to use instead of Adam at `learning_rate`.
-        resume_from: latest.pt, or a folder of run folders, to resume from; None resumes
-            from `output_dir` when it holds a matching run.
+        resume_from: A latest.pt, or a folder searched for latest.pt files, to resume from.
+            The runs already in `output_dir` are always considered.
         allow_new_trial: With a resume folder, start a run that has no matching checkpoint
             instead of raising; sweeps use this.
         report_loss_curve: Function called with the run folder, the training history and
@@ -291,7 +293,8 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
     )
     # Version 4 runs differ only in the columns of evaluation rows (no noise or
     # assignment-quality scores); training, validation accuracy and checkpoint selection are
-    # the same, so they resume.
+    # the same, so a version 4 run resumes when its model, loss, optimizer and data
+    # fingerprints still match.
     portable_v4 = {
         **portable_resume,
         "version": 4,

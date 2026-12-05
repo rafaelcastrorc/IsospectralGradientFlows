@@ -5,7 +5,7 @@ a learned flow. S has no parameters, so no training changes it. The correction n
 of the reference models refines S; its input channels are S, the starting matrix `T0`
 (each with its positive and negative parts), and a constant channel. The last layer of
 the correction network starts at 0.02 times the scale of the others, so before training
-the scores stay within about 1 % of S and round to the spectral answer.
+the scores stay within about 1% of S and round to the spectral answer.
 
 `AnchorSupervisedScoreNetwork` has the same architecture. During training, some
 pairs mark between one and ceil(log2 n) true correspondences (anchors) in their
@@ -24,12 +24,7 @@ from .flows import LearnedFlowNetwork, _batch_inputs
 
 
 class SpectralScoreNetwork(nn.Module):
-    """Correct spectral correspondence scores with the reference correction network.
-
-    The hard-families round 1 weights of both spectral networks were trained from another
-    initialization, whose first layer was drawn separately from `seed` at full scale, so
-    retraining them from this class does not repeat those runs.
-    """
+    """Correct spectral correspondence scores with the reference correction network."""
 
     def __init__(self, width=32, depth=3, seed=0):
         """Build the correction network with seven input channels.
@@ -37,12 +32,17 @@ class SpectralScoreNetwork(nn.Module):
         Args:
             width: Channels of each hidden layer.
             depth: Number of hidden layers.
-            seed: Initialization seed; the correction network uses 2 * seed + 1, as in
-                `ReferenceScoreNetwork`.
+            seed: Initialization seed. The correction network is first drawn with seed
+                2 * seed + 1, as in `ReferenceScoreNetwork`; its first layer is then
+                redrawn from `seed` with seven input channels. Every round of trained
+                weights of both spectral networks started from this initialization.
         """
         super().__init__()
+        self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1)
         # Seven input channels instead of the flow's four; see `refine_spectral_scores`.
-        self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1, input_channels=7)
+        generator = torch.Generator().manual_seed(int(seed))
+        self.recovery.weights[0] = nn.Parameter(
+            torch.randn(7, width, 7, generator=generator) / math.sqrt(7 * 7))
 
     def refine_spectral_scores(self, A, B, theta, spectral):
         """Refine given spectral scores.
@@ -128,5 +128,5 @@ def network_anchor_search_match(model, A, B, T0, *, max_states):
         return model.anchored_scores(a, b, theta, anchors).cpu().numpy()
 
     indices = anchor_search_permutation(A, B, scores, anchored_scores, max_states=max_states,
-                                        spectral_scores=spectral[0].cpu().numpy())
+                                        spectral_score_matrix=spectral[0].cpu().numpy())
     return permutation_matrix(indices)

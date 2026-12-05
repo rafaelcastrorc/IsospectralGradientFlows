@@ -201,7 +201,7 @@ def search_anchors(A, B, initial_scores, anchored_scores, *, max_states):
 
 
 def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_states,
-                              spectral_scores=None):
+                              spectral_score_matrix=None):
     """Try direct rounding, then color-constrained rounding, then the anchor search.
 
     Args:
@@ -210,7 +210,7 @@ def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_stat
         initial_scores: Correspondence scores without anchors.
         anchored_scores: Function from an anchor tuple to an n x n score matrix.
         max_states: Largest number of anchor lists the search may attempt.
-        spectral_scores: Spectral scores a network refined into `initial_scores`. Their
+        spectral_score_matrix: Spectral scores a network refined into `initial_scores`. Their
             rounding is tried when the network's rounding fails. None skips this step.
 
     Returns:
@@ -220,8 +220,8 @@ def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_stat
     rounded = best_assignment(initial_scores)
     if verify_indices(A, B, rounded):
         return rounded
-    if spectral_scores is not None:
-        candidate = best_assignment(spectral_scores)
+    if spectral_score_matrix is not None:
+        candidate = best_assignment(spectral_score_matrix)
         if verify_indices(A, B, candidate):
             return candidate
     candidate = assign_within_classes(initial_scores, joint_color_classes(A, B))

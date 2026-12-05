@@ -151,11 +151,11 @@ class PinnedPermutations(unittest.TestCase):
     vertices, and two NCI molecule pairs on which FAQ from the convex start depends on the
     floating-point summation order of its matrix products. `nauty` is pinned to its output
     when it was ported; `bliss`, `klus_sahai_32`, `klus_sahai_4096`, `grampa`, `faq_uniform`
-    and `faq_convex` to the outputs of the implementations they were ported from. The
-    methods built on `spectral_alignment` (`spectral`, `spectral_any_spectra`,
-    `spectral_normalized`, `spectral_scores`, `spectral_anchor_search`, `faq_spectral`) and
-    `faq_10_starts` are pinned to this package's outputs with the float64 PyTorch
-    eigensolver on the CPU: several of these pairs have repeated eigenvalues, so their
+    and `faq_convex` to the outputs of the implementations they were ported from.
+    `faq_10_starts` is pinned to this package's output. The methods built on
+    `spectral_alignment` (`spectral`, `spectral_any_spectra`, `spectral_normalized`,
+    `spectral_scores`, `spectral_anchor_search`, `faq_spectral`) are pinned to this
+    package's outputs with the float64 PyTorch eigensolver on the CPU: several of these pairs have repeated eigenvalues, so their
     scores depend on the basis the eigensolver returns. -1 marks a method that returned None.
     """
 
@@ -248,9 +248,9 @@ class AcceleratorScoring(unittest.TestCase):
         self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
 
     def test_network_anchor_search_starts_from_the_network_scores(self):
-        # The anchor search and the anchored training loss must compute the spectral scores
-        # on the model's device, as its forward pass does; on CUDA another solver gives
-        # other scores for pairs with repeated eigenvalues.
+        # The anchor search must compute the spectral scores on the model's device, as the
+        # forward pass does: on CUDA the CPU eigensolver gives other scores for pairs with
+        # repeated eigenvalues.
         case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=7)
         model = SpectralScoreNetwork(width=4, depth=2, seed=0).to(self.device).eval()
         with torch.no_grad():
@@ -272,8 +272,8 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "b33a6a9799cdc31ac8784ef233761267e086f21a3390e67f5ffe1fefe96b15cc"
-SPECTRAL_NETWORKS_IDENTITY = "b12b786ea40b3963ab20741750a9ba7a6188fcd866f5508fcead5da193c6da8f"
+COMPARISON_METHODS_IDENTITY = "bd3a0bcbc50d4198c18760b4a886d911688775a05f7156eeafffb742dba0f7d2"
+SPECTRAL_NETWORKS_IDENTITY = "4a71affe77bca89c0161f61b88c7cdd5854c53be59edf593fbd17cf4f8959818"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")

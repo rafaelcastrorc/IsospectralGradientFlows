@@ -6,7 +6,7 @@
   "validation_score": 0.6975961538461539,
   "sha256": "907d147ad659fb6694011a76764a2a4b67a441209f29e70ccd5aca2963e83de3",
   "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
-  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/spectral_nn.pt; trained from a first layer drawn separately from the seed, not from this package's initialization",
+  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/spectral_nn.pt",
   "training": {
     "updates": 20000,
     "learning_rate": 0.0003,

@@ -21,7 +21,8 @@ TOLERANCE = 1e-6
 
 
 # A plain class: the comparison identity fingerprints the solvers and everything they
-# reference, and it cannot encode the generated methods of a NamedTuple or dataclass.
+# reference, and it cannot encode the source-less __new__ of a NamedTuple or the
+# __dataclass_params__ of a dataclass.
 class SpectralFeatures:
     """Eigenvalues of one symmetric matrix and the vertex features of each eigenspace.
 

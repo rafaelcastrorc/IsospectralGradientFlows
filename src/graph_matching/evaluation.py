@@ -255,7 +255,8 @@ def result_tables(rows):
 
     "overall", "by_family", "by_size" and "by_family_size" give the correct pairs, the
     pairs, the percent correct, the mean time per pair and the parameter count; "macro"
-    gives the mean percent over (graph family, size) groups, the validation score.
+    gives macro_percent, the mean percent over (graph family, size) groups (100 times the
+    validation score), and family_size_cells, the number of groups.
     """
     if rows.empty:
         raise ValueError("No results to summarize.")
