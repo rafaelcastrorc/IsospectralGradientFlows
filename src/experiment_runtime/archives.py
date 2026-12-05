@@ -80,7 +80,7 @@ def restore_archive(
             member = PurePosixPath(item.filename)
             if not member.parts or member.parts[0] == "__MACOSX":
                 continue
-            if (member.is_absolute() or ".." in member.parts or "\\" in item.filename
+            if (member.is_absolute() or ".." in member.parts or "\\" in item.orig_filename
                     or member.parts[0] != project):
                 raise ValueError(f"Unexpected archive path: {item.filename}")
             if len(member.parts) > 1 and member.parts[1] == _PENDING_RESTORE:

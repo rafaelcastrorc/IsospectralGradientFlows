@@ -21,6 +21,14 @@ from notebook_runtime import ColabProvider, KaggleProvider, resolve_provider
 
 
 class RuntimeContracts(unittest.TestCase):
+    def symlink(self, link: Path, target: Path) -> None:
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except OSError as error:
+            if getattr(error, 'winerror', None) == 1314:
+                self.skipTest('Windows symlink privilege is unavailable.')
+            raise
+
     def setUp(self) -> None:
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -275,7 +283,7 @@ assert "torch" not in sys.modules
         project = self.root / 'experiment'
         protected = project / 'datasets'
         protected.mkdir(parents=True)
-        (project / 'research_template').symlink_to(protected, target_is_directory=True)
+        self.symlink(project / 'research_template', protected)
         archive = self.archive(extra={'research_template/runs/latest.pt': b'progress'})
 
         with self.assertRaisesRegex(ValueError, 'overlaps protected'):
@@ -295,7 +303,10 @@ assert "torch" not in sys.modules
             with self.subTest(member=member):
                 archive = self.root / 'bad.zip'
                 with ZipFile(archive, 'w') as out:
-                    out.writestr(member, b'bad')
+                    # Preserve malformed backslashes; Windows ZipInfo otherwise normalizes them.
+                    info = ZipInfo(member)
+                    info.filename = member
+                    out.writestr(info, b'bad')
                 with self.assertRaises(ValueError):
                     restore_archive(
                         archive, self.root / 'project',
@@ -332,7 +343,7 @@ assert "torch" not in sys.modules
         outside.mkdir()
         project = self.root / 'experiment'
         project.mkdir()
-        (project / 'datasets').symlink_to(outside, target_is_directory=True)
+        self.symlink(project / 'datasets', outside)
         with self.assertRaises(ValueError):
             self.open(LocalProvider(root=self.root), reference=self.archive())
         self.assertFalse((outside / 'frozen').exists())
@@ -343,7 +354,7 @@ assert "torch" not in sys.modules
         protected.mkdir(parents=True)
         output = project / 'research_template'
         output.mkdir()
-        (output / 'runs').symlink_to(protected, target_is_directory=True)
+        self.symlink(output / 'runs', protected)
         archive = self.archive(extra={'research_template/runs/latest.pt': b'progress'})
 
         with self.assertRaisesRegex(ValueError, 'symlinks cannot redirect'):
