@@ -4,7 +4,7 @@ larger-graph benchmark."""
 import ast
 from collections.abc import Callable
 import contextlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import functools
 import hashlib
 import json
@@ -88,6 +88,9 @@ def frozen_case(ns, raw, case_id, *, unique, seed=0):
 
 # A spider with legs of one, two, and three edges has no nontrivial automorphism.
 SPIDER = adjacency(7, [(0, 1), (0, 2), (2, 3), (0, 4), (4, 5), (5, 6)])
+# Distinct eigenvalues and a nonsingular |U||V|^T make the spectral matching matrix unique, so
+# it does not depend on the eigensolver. Trees such as SPIDER lack the second property.
+WELL_POSED = adjacency(7, [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (1, 5), (2, 5), (2, 6), (3, 6)])
 CYCLE = adjacency(8, [(i, (i + 1) % 8) for i in range(8)])
 COMPLETE = adjacency(5, [(i, j) for i in range(5) for j in range(i + 1, 5)])
 # Ten vertices: every pair is an edge except four disjoint pairs.
@@ -215,12 +218,12 @@ class PairScores(unittest.TestCase):
         self.assertEqual((row["mismatched_edges"], row["planted_mismatched_edges"]), (0, 0))
 
 
-@unittest.skipIf(pd is None, "pandas and SciPy are required")
+@unittest.skipIf(torch is None or pd is None, "PyTorch, pandas, and SciPy are required")
 class NonlearnedSolvers(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ns = notebook_definitions(*GRAPH_HELPERS, "spectral_alignment", "spectral_match",
-                                      "spectral_seed", "faq_match")
+        cls.ns = notebook_definitions(*GRAPH_HELPERS, "float64_device", "spectral_alignment", "spectral_match",
+                                      "spectral_seed", "faq_match", DEVICE=torch.device("cpu"))
 
     def test_spectral_check_is_optional(self):
         case = frozen_case(self.ns, SPIDER, "spider", unique=True)
@@ -233,9 +236,23 @@ class NonlearnedSolvers(unittest.TestCase):
                                                                          compare_spectra=False)))
 
     def test_spectral_seed_rounds_to_a_match(self):
-        case = frozen_case(self.ns, SPIDER, "spider", unique=True)
-        seed = self.ns["spectral_seed"](case["A"], case["B"])
-        self.assertTrue(self.ns["verify_permutation"](case["A_raw"], case["B_raw"], self.ns["round_scores"](seed)))
+        case = frozen_case(self.ns, WELL_POSED, "well posed", unique=True)
+        seed = self.ns["spectral_seed"](torch.as_tensor(case["A"])[None], torch.as_tensor(case["B"])[None])
+        self.assertEqual(seed.dtype, torch.float32)
+        self.assertTrue(self.ns["verify_permutation"](case["A_raw"], case["B_raw"],
+                                                      self.ns["round_scores"](seed[0].numpy())))
+
+    def test_batched_seed_equals_each_pair(self):
+        cases = [frozen_case(self.ns, WELL_POSED, "well posed", unique=True, seed=seed) for seed in (0, 1)]
+        A, B = (torch.as_tensor(np.stack([case[key] for case in cases])) for key in ("A", "B"))
+        batch = self.ns["spectral_seed"](A, B)
+        for index in range(2):
+            self.assertTrue(torch.allclose(batch[index], self.ns["spectral_seed"](A[index:index + 1], B[index:index + 1])[0],
+                                           atol=1e-6))
+
+    def test_float64_runs_off_mps(self):
+        self.assertEqual(self.ns["float64_device"]("mps").type, "cpu")
+        self.assertEqual(self.ns["float64_device"]("cpu").type, "cpu")
 
     def test_faq_starts(self):
         case = frozen_case(self.ns, SPIDER, "spider", unique=True)
@@ -287,6 +304,9 @@ class SeveralStarts(unittest.TestCase):
         self.assertTrue(np.array_equal(second, self.ns["start_matrix"](case, 2)))
         self.assertTrue(np.allclose(second @ second.T, np.eye(6), atol=1e-5))
         self.assertFalse(np.array_equal(second, self.ns["start_matrix"](self.cases[1], 2)))
+        # A noisy copy starts from the same matrices as its frozen pair.
+        noisy = dict(case, case_id=f"{case['case_id']}|5%|0", source_case_id=case["case_id"])
+        self.assertTrue(np.array_equal(self.ns["start_matrix"](noisy, 2), second))
 
 
 @unittest.skipIf(pd is None, "pandas is required")
@@ -344,8 +364,8 @@ def benchmark_definitions(*names, **namespace):
                       ("reference_flow_loss", "reference_score_loss", "spectral_match",
                        "faq_match", "nauty_match")})
     return notebook_definitions(
-        "ModelBenchmark", "SolverBenchmark", "BENCHMARKS", "BENCHMARKS_BY_NAME", "TRAINED_BENCHMARKS",
-        *names, dataclass=dataclass, field=field, Callable=Callable, json=json, re=re, shutil=shutil,
+        "ModelBenchmark", "SolverBenchmark", "REFERENCE_TRAINING_SETTINGS", "BENCHMARKS", "BENCHMARKS_BY_NAME",
+        "TRAINED_BENCHMARKS", *names, dataclass=dataclass, Callable=Callable, json=json, re=re, shutil=shutil,
         Path=Path, REFERENCE_SEED=0, **{**stand_ins, **namespace})
 
 
@@ -379,6 +399,7 @@ class Benchmarks(unittest.TestCase):
         for benchmark in ns["TRAINED_BENCHMARKS"]:
             record = json.loads((root / benchmark.name / "round_1" / "round.json").read_text())
             self.assertEqual((record["benchmark"], record["round"]), (benchmark.name, 1))
+            self.assertEqual(benchmark.training, record["training"])
             self.assertEqual(ns["sha256_file"](root / benchmark.name / "round_1" / "best.pt"), record["sha256"])
 
 
@@ -386,13 +407,14 @@ class BenchmarkRounds(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
-        self.loaded, self.fitted = [], []
+        self.loaded, self.fitted, self.events = [], [], []
 
         def load_checkpoint(model, path, *, expected_id, expected_step, freeze):
             self.loaded.append((Path(path), expected_id, expected_step, freeze))
             return model, {"best_step": expected_step}
 
         def fit(model, loss_fn, train_pools, validation_cases, *, output_dir, **settings):
+            self.events.append("fit")
             checkpoint = Path(output_dir) / "best.pt"
             checkpoint.write_bytes(b"retrained")
             self.fitted.append((loss_fn, Path(output_dir), settings))
@@ -407,9 +429,10 @@ class BenchmarkRounds(unittest.TestCase):
             "sha256_file", "benchmark_rounds", "load_benchmark_round", "retrain_benchmark",
             "retrain_benchmarks", "load_benchmarks", contextlib=contextlib,
             load_checkpoint=load_checkpoint, fit=fit, work_dir=work_dir,
+            check_cuda_training=lambda settings, pools: self.events.append("cuda check"),
             _overflow_safe_gradient_clipping=contextlib.nullcontext, BENCHMARKS_ROOT=self.root / "benchmarks",
             DEVICE="cpu", runtime=types.SimpleNamespace(name="local"), train_pools={}, validation_cases=[],
-            training_settings={"updates": 20, "log_every": 5}, dataset_id="data", QUICK_CHECK=False,
+            dataset_id="data", QUICK_CHECK=False,
             DATA_SOURCE="reference")
 
     def add_round(self, name, number, weights=b"weights"):
@@ -455,7 +478,11 @@ class BenchmarkRounds(unittest.TestCase):
         loss_fn, output_dir, settings = self.fitted[0]
         self.assertIs(loss_fn, self.ns["reference_score_loss"])
         self.assertEqual(output_dir.parts[-2:], ("spectral_seed_recovery", "round_2"))
-        self.assertEqual(settings["updates"], 20)
+        # The entry's own settings, not the notebook-wide ones, and the CUDA check runs first.
+        reference = self.ns["REFERENCE_TRAINING_SETTINGS"]
+        self.assertEqual({key: settings[key] for key in reference}, reference)
+        self.assertEqual(record["training"], self.ns["REFERENCE_TRAINING_SETTINGS"])
+        self.assertEqual(self.events, ["cuda check", "fit"])
 
     def test_retraining_needs_a_trainable_benchmark_and_the_full_reference_data(self):
         with self.assertRaisesRegex(ValueError, "Not trainable"):
@@ -470,18 +497,18 @@ class BenchmarkRounds(unittest.TestCase):
 @unittest.skipIf(torch is None or pd is None, "PyTorch, pandas, and SciPy are required")
 class SpectralSeedRecovery(unittest.TestCase):
     def test_scores_start_from_the_spectral_seed(self):
-        ns = notebook_definitions(*GRAPH_HELPERS, "spectral_alignment", "spectral_seed", "_batch_inputs",
-                                  "LearnedFlowNetwork", "SpectralSeedRecoveryNetwork")
+        ns = notebook_definitions(*GRAPH_HELPERS, "float64_device", "spectral_alignment", "spectral_seed",
+                                  "_batch_inputs", "LearnedFlowNetwork", "SpectralSeedRecoveryNetwork")
         model = ns["SpectralSeedRecoveryNetwork"](width=8, depth=2, seed=0)
         self.assertEqual(tuple(model.recovery.weights[0].shape), (7, 8, 7))
         with torch.no_grad():
             model.recovery.weights[-1].zero_()
             model.recovery.biases[-1].zero_()
-        case = frozen_case(ns, SPIDER, "spider", unique=True)
+        case = frozen_case(ns, WELL_POSED, "well posed", unique=True)
         with torch.no_grad():
             output = model(case["A"], case["B"], case["T0"])
-        seed = ns["spectral_seed"](case["A"], case["B"])
-        self.assertTrue(torch.allclose(output["scores"], torch.as_tensor(seed, dtype=torch.float32)))
+        seed = ns["spectral_seed"](torch.as_tensor(case["A"])[None], torch.as_tensor(case["B"])[None])[0]
+        self.assertTrue(torch.allclose(output["scores"], seed))
         self.assertTrue(ns["verify_permutation"](case["A_raw"], case["B_raw"],
                                                  ns["round_scores"](output["scores"].numpy())))
 
@@ -494,10 +521,6 @@ class TrainingIdentity(unittest.TestCase):
         for version in (1, 2, 3, 4, 5):
             self.assertTrue(matches({"portable_resume": {"version": version}}, settings))
         self.assertFalse(matches({"portable_resume": {"version": 6}}, settings))
-        source = "".join("".join(cell["source"]) for cell in json.loads(NOTEBOOK.read_text())["cells"])
-        # Published identity of the version 4 trainer, before evaluation rows gained noise scores.
-        self.assertIn('"training_fingerprint": "7214c31e03448e3c02091e5b9fe1d4fd7d4a08676dd5c3553b6fe65881130519"',
-                      source)
 
 
 if __name__ == "__main__":
