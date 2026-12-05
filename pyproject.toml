@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notebook-runtime"
-version = "0.3.4"
+version = "0.3.6"
 description = "Compute and storage utilities for Python experiments and hosted notebooks"
 requires-python = ">=3.10"
 readme = "README.md"
@@ -20,4 +20,4 @@ where = ["src"]
 experiment_runtime = ["py.typed"]
 notebook_runtime = ["py.typed"]
 
-gi_methods = ["_third_party/*LICENSE"]
+gi_methods = ["_third_party/*LICENSE", "_reference_notebook.json"]
