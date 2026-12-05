@@ -34,6 +34,8 @@ Run everything from this folder.
 | `.venv/bin/python harness/run_multistart.py --split test` | `results/multistart_test_rows.csv.gz` |
 | `.venv/bin/python harness/larger.py` | `data/larger_test_cases.pkl` (782 larger pairs) |
 | `sh harness/run_larger.sh` | `results/noise_larger_rows.csv`, `results/noise_larger_learned_flow_<level>.csv` |
+| `.venv/bin/python harness/run_noise.py --split <split> --methods "learned flow + recovery + FAQ" "recovery only + FAQ" "spectral score model + FAQ" "spectral matching + FAQ" --out results/noise_refinement_<split>_rows.csv` | `results/noise_refinement_<split>_rows.csv` |
+| `.venv/bin/python harness/check_faq_start.py` | `results/faq_start_validation.csv` |
 | `.venv/bin/python harness/check_scaling.py` | `results/noise_scaling_check_validation.csv` |
 | `.venv/bin/python harness/check_spectral_variants.py` | `results/spectral_model_eigensolver_variants*.csv` |
 
@@ -54,6 +56,11 @@ The notebook reads the saved results; set `RUN = True` in its first code cell to
 | `harness/run_multistart.py` | Trained models and Brockett flow with 1, 3 and 10 starts |
 | `harness/summarize.py`, `harness/figures.py` | Tables and figures used by the notebook |
 | `tests/check_harness.py` | Noise, metrics, parity with the template evaluation, larger pairs |
+| `tests/check_refinement.py` | FAQ started from model scores |
+
+## FAQ started from model scores
+
+`<method> + FAQ` runs a model once, turns its scores into a doubly stochastic matrix (Sinkhorn, temperature 2), averages it with the barycenter and runs FAQ once from there. Temperature and weight were chosen on validation with `check_faq_start.py`. `spectral matching + FAQ` uses no trained weights.
 
 ## Adding a method
 
