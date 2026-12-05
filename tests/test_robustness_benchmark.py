@@ -243,12 +243,16 @@ class NonlearnedSolvers(unittest.TestCase):
                                                       self.ns["round_scores"](seed[0].numpy())))
 
     def test_batched_seed_equals_each_pair(self):
-        cases = [frozen_case(self.ns, WELL_POSED, "well posed", unique=True, seed=seed) for seed in (0, 1)]
-        A, B = (torch.as_tensor(np.stack([case[key] for case in cases])) for key in ("A", "B"))
-        batch = self.ns["spectral_seed"](A, B)
-        for index in range(2):
-            self.assertTrue(torch.allclose(batch[index], self.ns["spectral_seed"](A[index:index + 1], B[index:index + 1])[0],
-                                           atol=1e-6))
+        # The cycle's repeated eigenvalues run the per-pair loop over equal-eigenvalue blocks at
+        # batch positions after the first.
+        for raw, name, unique in ((WELL_POSED, "well posed", True), (CYCLE, "cycle", False)):
+            with self.subTest(name):
+                cases = [frozen_case(self.ns, raw, name, unique=unique, seed=seed) for seed in (0, 1, 2)]
+                A, B = (torch.as_tensor(np.stack([case[key] for case in cases])) for key in ("A", "B"))
+                batch = self.ns["spectral_seed"](A, B)
+                for index in range(len(cases)):
+                    alone = self.ns["spectral_seed"](A[index:index + 1], B[index:index + 1])[0]
+                    self.assertTrue(torch.allclose(batch[index], alone, atol=1e-6))
 
     def test_float64_runs_off_mps(self):
         self.assertEqual(self.ns["float64_device"]("mps").type, "cpu")
