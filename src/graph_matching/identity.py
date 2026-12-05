@@ -50,7 +50,7 @@ _LIBRARY_ROOTS = {"torch", "numpy", "scipy", "networkx", "pandas", "pynauty", "I
 
 # "training" is removed here and again where attributes are filtered; the redundant
 # check stays because the trainer identity fingerprints this module's code.
-_MODULE_INTERNALS = set(nn.Module().__dict__) - {"training"}
+_MODULE_INTERNALS = set(nn.Module().__dict__)
 
 
 def _library_identity(module_name):
@@ -107,22 +107,25 @@ def _fingerprint(*objects, portable=False, model_class=None):
         data = value.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy()
         return [str(value.dtype), list(value.shape), hashlib.sha256(data.tobytes()).hexdigest()]
 
-    def global_names(code):
-        names = {instruction.argval for instruction in dis.get_instructions(code)
-                 if instruction.opname in ("LOAD_GLOBAL", "LOAD_NAME")}
-        for constant in code.co_consts:
-            if isinstance(constant, types.CodeType):
-                names.update(global_names(constant))
-        return names
+    def code_references(code, namespace):
+        """Global names a code object and its nested code load, and the attributes they read
+        from project modules.
 
-    def external_module_attributes(code, namespace):
-        values = {}
+        Args:
+            code: Code object of a function.
+            namespace: The function's globals, which resolve module names.
+
+        Returns:
+            The set of global names, and the attribute values keyed by "module.attribute".
+        """
+        names, attributes = set(), {}
         instructions = list(dis.get_instructions(code))
-        for i, instruction in enumerate(instructions[:-1]):
+        for i, instruction in enumerate(instructions):
             if instruction.opname not in ("LOAD_GLOBAL", "LOAD_NAME"):
                 continue
+            names.add(instruction.argval)
             module = namespace.get(instruction.argval)
-            if not isinstance(module, types.ModuleType):
+            if i + 1 == len(instructions) or not isinstance(module, types.ModuleType):
                 continue
             root = module.__name__.split(".")[0]
             if root in _LIBRARY_ROOTS or root in sys.stdlib_module_names:
@@ -131,11 +134,13 @@ def _fingerprint(*objects, portable=False, model_class=None):
             if next_instruction.opname in ("LOAD_ATTR", "LOAD_METHOD"):
                 name = next_instruction.argval
                 if name in vars(module):
-                    values[f"{instruction.argval}.{name}"] = vars(module)[name]
+                    attributes[f"{instruction.argval}.{name}"] = vars(module)[name]
         for constant in code.co_consts:
             if isinstance(constant, types.CodeType):
-                values.update(external_module_attributes(constant, namespace))
-        return values
+                nested_names, nested_attributes = code_references(constant, namespace)
+                names |= nested_names
+                attributes.update(nested_attributes)
+        return names, attributes
 
     def encode(value):
         if value is None or isinstance(value, (str, bool, int, float)):
@@ -210,7 +215,7 @@ def _fingerprint(*objects, portable=False, model_class=None):
                 return ["method", encode(value.__func__), encode(value.__self__)]
             if isinstance(value, nn.Module):
                 attributes = {k: v for k, v in vars(value).items()
-                              if k not in _MODULE_INTERNALS and k != "training"}
+                              if k not in _MODULE_INTERNALS}
                 hooks = {k: v for k, v in vars(value).items() if "hook" in k and v}
                 # A checkpoint written before a model stopped storing its flow path is verified
                 # against the class it was fingerprinted with (`model_class`).
@@ -231,14 +236,13 @@ def _fingerprint(*objects, portable=False, model_class=None):
                     module = root
                 return ["library", module, name, library_key(module)]
             if isinstance(value, types.FunctionType):
-                dependencies = {name: value.__globals__[name]
-                                for name in sorted(global_names(value.__code__))
+                names, attributes = code_references(value.__code__, value.__globals__)
+                dependencies = {name: value.__globals__[name] for name in sorted(names)
                                 if name in value.__globals__}
                 return ["function", value.__qualname__, source_key(value),
                         encode(value.__defaults__), encode(value.__kwdefaults__),
                         encode(tuple(cell.cell_contents for cell in value.__closure__ or ())),
-                        encode(dependencies),
-                        encode(external_module_attributes(value.__code__, value.__globals__))]
+                        encode(dependencies), encode(attributes)]
             if isinstance(value, type):
                 ignored = {"__dict__", "__weakref__", "__doc__", "__module__", "__annotations__"}
                 if portable:

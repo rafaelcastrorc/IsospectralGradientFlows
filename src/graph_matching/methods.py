@@ -24,7 +24,9 @@ from .solvers.anchor_search import spectral_anchor_search_match
 from .solvers.exact import bliss_match, nauty_match
 from .solvers.klus_sahai import klus_sahai_match
 from .solvers.quadratic_assignment import faq_match, grampa_match
-from .solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
+from .solvers.spectral import (
+    float64_device, normalized_spectral_match, spectral_match, spectral_scores_match,
+)
 
 
 class ReferenceModel(NamedTuple):
@@ -118,7 +120,8 @@ class Method(NamedTuple):
 # the paper's algorithm has no budget.
 NONLEARNED_METHODS = {
     "spectral": Method(spectral_match, "spectral_hungarian", on_device=True),
-    # The spectral heuristic rejects pairs whose spectra differ; noisy pairs always differ.
+    # `spectral` returns None when the spectra differ, as they do for almost every noisy
+    # pair (Section 12); this variant matches every pair.
     "spectral_any_spectra": Method(partial(spectral_match, compare_spectra=False),
                                    "spectral_hungarian", on_device=True),
     "nauty": Method(nauty_match, "canonical_label", exact=True),
@@ -175,7 +178,7 @@ METHOD_NAMES = {
 
 
 def evaluate_nonlearned(names, cases, *, anchor_states, device="cpu", seed=0):
-    """Evaluate the named nonlearned methods on isomorphic pairs, one pair at a time.
+    """Evaluate the named nonlearned methods, one pair at a time.
 
     Args:
         names: Keys of `NONLEARNED_METHODS`.
@@ -201,8 +204,11 @@ def evaluate_nonlearned(names, cases, *, anchor_states, device="cpu", seed=0):
             solve = partial(solve, max_states=anchor_states)
         if method.on_device:
             solve = partial(solve, device=device)
-        rows = evaluate_solver(solve, cases, name=name, seed=seed).assign(recovery=method.recovery)
-        # A noisy copy is isomorphic only if its planted permutation still maps A onto it.
+        timing = f"single_pair_{float64_device(device).type}" if method.on_device else "single_pair_cpu"
+        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing=timing).assign(
+            recovery=method.recovery)
+        # Check exact methods on the pairs the planted permutation still maps A onto. A noisy
+        # copy isomorphic to A only under another permutation is not checked.
         missed = rows["planted_mismatched_edges"].eq(0) & rows["mismatched_edges"].ne(0)
         if method.exact and missed.any():
             raise RuntimeError(f"{name} found no match for isomorphic pairs "
@@ -216,7 +222,7 @@ def evaluate_network_anchor_search(model, cases, *, name, anchor_states, seed=0)
 
     Args:
         model: A trained `SpectralScoreNetwork` in evaluation mode.
-        cases: Frozen isomorphic pairs.
+        cases: Frozen isomorphic pairs, or noisy copies of them.
         name: Name of the trained model; rows are named "<name>_anchor_search".
         anchor_states: State budget of the search (`ANCHOR_STATES`).
         seed: Training seed of the model, recorded in every row.
@@ -235,12 +241,12 @@ def anchor_search_networks(names):
 
 
 def evaluate_baselines(models, names, cases, *, device, seed, anchor_states, settings):
-    """Evaluate every baseline of a comparison on frozen isomorphic pairs.
+    """Evaluate every baseline of a comparison on frozen isomorphic pairs or their noisy copies.
 
     Args:
         models: Loaded reference models and fixed flows, keyed by their names.
         names: Keys of the nonlearned methods to evaluate (`BASELINE_METHODS`).
-        cases: Frozen isomorphic pairs.
+        cases: Frozen isomorphic pairs, or noisy copies of them.
         device: Device the models run on.
         seed: Seed of the reference checkpoints, recorded in every row.
         anchor_states: State budget of every anchor search (`ANCHOR_STATES`).

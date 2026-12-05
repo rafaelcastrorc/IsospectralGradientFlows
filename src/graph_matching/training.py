@@ -143,7 +143,8 @@ def _find_training_checkpoint(run_root, run_dir, settings, incoming, *, allow_ne
             if direct:
                 raise ValueError(
                     f"{path} does not match this model, loss, optimizer, data, or training settings. "
-                    "For a legacy checkpoint, open it on the original runtime to migrate it."
+                    "A latest.pt without a portable_resume record resumes only on the runtime "
+                    "that wrote it: resume it there once and transfer the latest.pt it then writes."
                 )
             continue
         if checkpoint.get("experiment_id") != _fingerprint(saved_settings.get("portable_resume", saved_settings)):
@@ -214,9 +215,43 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
 
     model(A, B, T0) may return a score tensor or a dict containing scores.
     loss_fn(output, batch, temperature) returns a scalar, or (scalar, metrics).
-    Construct the same initial model to resume. Pass latest.pt or its parent run tree.
-    Supply report_loss_curve to record fixed-temperature loss diagnostics on both splits.
-    Activation checkpointing can be automatic, enabled, or disabled on supported models.
+    Construct the same initial model to resume.
+
+    Args:
+        model: Freshly built model, or the same initial model when resuming.
+        loss_fn: Training objective.
+        train_pools: Training structures by graph size; batches draw pairs from them.
+        validation_cases: Frozen validation pairs that select the checkpoint.
+        device: Training device.
+        output_dir: Folder of the run folders; each run gets a folder named by its identity.
+        name: Name shown in progress messages.
+        seed: Initialization and sampling seed.
+        updates: Number of optimizer updates.
+        learning_rate: Learning rate at the first update; it decays along a cosine.
+        lr_min_fraction: Learning rate at the last update, as a fraction of the first.
+        batch_max: Largest number of pairs in a training batch.
+        batch_elements: Largest batch size times n squared, which bounds memory for large n.
+        temperature_start: Sinkhorn temperature at the first update.
+        temperature_end: Sinkhorn temperature at the last update.
+        gradient_clip: Largest gradient norm.
+        validate_every: Updates between validation checks.
+        checkpoint_every: Updates between saves of latest.pt.
+        log_every: Updates between training-loss log lines.
+        evaluation_batch_size: Largest number of pairs per validation forward pass.
+        optimizer: Optimizer to use instead of Adam at `learning_rate`.
+        resume_from: latest.pt, or a folder of run folders, to resume from; None resumes
+            from `output_dir` when it holds a matching run.
+        allow_new_trial: With a resume folder, start a run that has no matching checkpoint
+            instead of raising; sweeps use this.
+        report_loss_curve: Function called with the run folder, the training history and
+            the loss history at each checkpoint save, or None. Given one, the trainer also
+            measures the objective on a fixed training sample and on validation at each
+            validation check.
+        activation_checkpointing: "on" always uses activation checkpointing and "off"
+            never does. "auto" uses it off CUDA; on CUDA it uses it when free memory is
+            below the estimate for the largest batch, and retries a batch with it after an
+            out-of-memory error. Models without the option accept only "auto".
+        provider_name: Name of the runtime provider, recorded with the run.
     """
     device = torch.device(device)
     run_root = Path(output_dir)
@@ -254,8 +289,9 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
         training_fingerprint=_fingerprint(fit, sample_training_batch,
                                           evaluate_model, validation_score, portable=True),
     )
-    # Version 5 added noise and assignment-quality columns to evaluation rows. Training,
-    # validation accuracy, and checkpoint selection are unchanged, so version 4 runs resume.
+    # Version 4 runs differ only in the columns of evaluation rows (no noise or
+    # assignment-quality scores); training, validation accuracy and checkpoint selection are
+    # the same, so they resume.
     portable_v4 = {
         **portable_resume,
         "version": 4,

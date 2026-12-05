@@ -1,12 +1,12 @@
 {
-  "model": "learned_flow",
+  "model": "score_only",
   "round": 1,
-  "experiment_id": "35363363223f0cd31fec248f842039ce892645b945e38860ac145ab5a617d287",
-  "step": 16000,
-  "validation_score": 0.671875,
-  "sha256": "8b4a54aa1f07783cd89aed800eac84bea443976d6d5a7a856b0064e5fb9c142e",
+  "experiment_id": "19af3c98da663e606c9ad4f7f6b8c9e6c1d54aa87def094d84258c4eb7e8be53",
+  "step": 13000,
+  "validation_score": 0.5650000000000001,
+  "sha256": "0cfa13edc00254ca6df0f144dda780b49b22debd4bcc1dd48679344f44d702f7",
   "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
-  "source": "Original reference run, gi_experiments.zip",
+  "source": "Reference run, gi_experiments.zip",
   "training": {
     "updates": 20000,
     "learning_rate": 0.0003,

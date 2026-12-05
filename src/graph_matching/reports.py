@@ -63,7 +63,8 @@ def show_table(table, title):
 
 
 def method_display_name(method):
-    """Table label of a method; a new model's name is its own label."""
+    """Table label of a method: its `METHOD_NAMES` label, or the method key itself for a
+    model not listed there, such as one trained in Section 11."""
     return METHOD_NAMES.get(method, method)
 
 
@@ -174,8 +175,14 @@ def _pivot_by_method(table, columns, cell, heading, order=None):
     show_table(result.rename_axis(columns=None).reset_index().fillna("—"), heading)
 
 
-def show_robustness_results(tables, title, *, split):
-    """Show every summary by noise level, then the results by graph size and family."""
+def show_noise_results(tables, title, *, split):
+    """Show every summary by noise level, then the results by graph size and family.
+
+    Args:
+        tables: Summaries from `noise_tables`.
+        title: Title of the comparison.
+        split: "validation" or "test", shown in the heading.
+    """
     show_split_heading(title, split)
     levels = list(tables["noise"]["level"])
     show_table(tables["noise"].round(2).rename(columns={
@@ -194,7 +201,7 @@ def show_robustness_results(tables, title, *, split):
                      "No more mismatched vertex pairs than the planted relabeling", levels)
     _pivot_by_method(tables["quality"], "level", percent("edge_correctness"),
                      "Edges of A mapped onto edges of the observed B", levels)
-    _pivot_by_method(tables["quality"], "level", percent("node_accuracy"),
+    _pivot_by_method(tables["quality"], "level", percent("vertex_accuracy"),
                      "Vertices mapped as by the planted relabeling (asymmetric graphs)", levels)
     clean = sort_by_method(tables["by_size"][tables["by_size"]["level"] == levels[0]])
     timing = clean.assign(Method=clean["method"].map(method_display_name), ms=1000 * clean["mean_seconds"])
@@ -213,7 +220,13 @@ def show_robustness_results(tables, title, *, split):
 
 
 def show_start_sensitivity(tables, title, *, split):
-    """Show how each model's results depend on its starting matrix."""
+    """Show how each model's results depend on its starting matrix.
+
+    Args:
+        tables: Summaries from `start_sensitivity_tables`.
+        title: Title of the comparison.
+        split: "validation" or "test", shown in the heading.
+    """
     show_split_heading(title, split)
     levels = list(dict.fromkeys(tables["spread"]["level"]))
     per_start = tables["per_start"]

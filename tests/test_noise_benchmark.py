@@ -1,4 +1,5 @@
-"""Noisy pairs, several starting matrices per pair, and the rounds of trained weights."""
+"""The noise and larger-graph benchmark, several starting matrices per pair, and the rounds of
+trained weights."""
 import hashlib
 import json
 import math
@@ -31,7 +32,7 @@ else:
         adjacency_mismatches, is_permutation_matrix, round_scores, verify_permutation,
     )
     from graph_matching.reports import method_display_name, method_order
-    from graph_matching.robustness import (
+    from graph_matching.noise_benchmark import (
         edge_swap_count, evaluate_model_starts, make_noisy_cases, start_matrix,
         start_sensitivity_tables,
     )
@@ -39,7 +40,7 @@ else:
     from graph_matching.solvers.spectral import float64_device, spectral_match, spectral_scores
     from graph_matching.weight_rounds import load_round, model_folder, round_folders, train_round
 
-BENCHMARKS = Path(__file__).resolve().parents[1] / "benchmarks"
+TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
 
 
 def adjacency(n, edges):
@@ -148,43 +149,43 @@ class PairScores(unittest.TestCase):
 
     def test_planted_relabeling_on_noisy_pair(self):
         case = self.noisy(SPIDER, True)
-        row = result_row(case, "m", 0, case["P"], 0.0)
+        row = result_row(case, "m", 0, case["P"])
         self.assertTrue(row["correct"] and row["as_good_as_planted"])
         self.assertEqual(row["mismatched_edges"], row["planted_mismatched_edges"])
         self.assertEqual(row["planted_mismatched_edges"],
                          case["removed_edges"] + case["added_edges"])
-        self.assertEqual(row["node_accuracy"], 1.0)
+        self.assertEqual(row["vertex_accuracy"], 1.0)
         self.assertLess(row["edge_correctness"], 1.0)
 
     def test_exact_match_to_the_observed_graph_is_not_a_clean_match(self):
         case = self.noisy(SPIDER, True)
         identity = np.eye(7, dtype=np.float32)
-        row = result_row(dict(case, A_raw=case["B_raw"], P=identity), "m", 0, identity, 0.0)
+        row = result_row(dict(case, A_raw=case["B_raw"], P=identity), "m", 0, identity)
         self.assertEqual(row["mismatched_edges"], 0)
         self.assertFalse(row["correct"])
 
     def test_automorphism_counts_as_correct(self):
         case = self.noisy(CYCLE, False, "clean")
         rotation = np.eye(8, dtype=np.float32)[[(i + 1) % 8 for i in range(8)]]
-        row = result_row(case, "m", 0, case["P"] @ rotation, 0.0)
+        row = result_row(case, "m", 0, case["P"] @ rotation)
         self.assertTrue(row["correct"])
-        self.assertTrue(math.isnan(row["node_accuracy"]))
+        self.assertTrue(math.isnan(row["vertex_accuracy"]))
 
     def test_wrong_and_missing_permutations(self):
         case = self.noisy(SPIDER, True, "clean")
         order = case["P"].argmax(axis=1)
         wrong = np.eye(7, dtype=np.float32)[np.r_[order[1], order[0], order[2:]]]
-        row = result_row(case, "m", 0, wrong, 0.0)
+        row = result_row(case, "m", 0, wrong)
         self.assertFalse(row["correct"])
-        self.assertAlmostEqual(row["node_accuracy"], 5 / 7)
+        self.assertAlmostEqual(row["vertex_accuracy"], 5 / 7)
         for permutation in (None, np.ones((7, 7), dtype=np.float32)):
-            row = result_row(case, "m", 0, permutation, 0.0)
+            row = result_row(case, "m", 0, permutation)
             self.assertFalse(row["correct"] or row["as_good_as_planted"])
-            self.assertEqual((row["edge_correctness"], row["node_accuracy"]), (0.0, 0.0))
+            self.assertEqual((row["edge_correctness"], row["vertex_accuracy"]), (0.0, 0.0))
 
     def test_frozen_pair_scores_against_its_own_b(self):
         case = frozen_case(CYCLE, "cycle", unique=False)
-        row = result_row(case, "m", 0, case["P"], 0.0)
+        row = result_row(case, "m", 0, case["P"])
         self.assertTrue(row["correct"])
         self.assertEqual((row["mismatched_edges"], row["planted_mismatched_edges"]), (0, 0))
 
@@ -263,7 +264,7 @@ class SeveralStarts(unittest.TestCase):
                     for case in reversed(cases)]
             return pd.DataFrame(rows)
 
-        patcher = patch("graph_matching.robustness.evaluate_model_with_recovery",
+        patcher = patch("graph_matching.noise_benchmark.evaluate_model_with_recovery",
                         evaluate_model_with_recovery)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -343,7 +344,7 @@ class StartSensitivity(unittest.TestCase):
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
-class RepositoryRounds(unittest.TestCase):
+class MethodLabels(unittest.TestCase):
     def test_labels_and_order(self):
         self.assertEqual(method_display_name("faq_10_starts"),
                          "FAQ, uniform start and 9 random starts")
@@ -352,19 +353,29 @@ class RepositoryRounds(unittest.TestCase):
         self.assertEqual(sorted(methods, key=method_order),
                          ["learned_flow", "fixed_brockett", "nauty", "faq_uniform", "my model"])
 
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class RepositoryRounds(unittest.TestCase):
     def test_every_round_matches_its_record_and_model(self):
-        records = sorted(BENCHMARKS.glob("*/*/round_*/round.json"))
-        self.assertEqual(len(records), 7)
+        first_rounds = {
+            "9624d142d7f6d6f3f1ba5aff": ("learned_flow", "score_only", "spectral_score_network"),
+            "9acf8ebd677608dde3fd9517": ("learned_flow", "score_only", "spectral_score_network",
+                                         "anchor_supervised_network"),
+        }
+        for dataset, names in first_rounds.items():
+            for name in names:
+                self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
+        records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))
         for path in records:
             record = json.loads(path.read_text())
             dataset, name, folder = path.parts[-4:-1]
-            with self.subTest(round=str(path.parent.relative_to(BENCHMARKS))):
+            with self.subTest(round=str(path.parent.relative_to(TRAINED_WEIGHTS))):
                 self.assertEqual((record["model"], f"round_{record['round']}"), (name, folder))
                 self.assertTrue(record["dataset_id"].startswith(dataset))
                 self.assertEqual(record["training"], REFERENCE_MODELS[name].training)
                 self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
 
-    def test_every_reference_model_is_trained_with_the_recorded_settings(self):
+    def test_every_reference_model_uses_the_reference_training_settings(self):
         for reference in REFERENCE_MODELS.values():
             self.assertEqual(reference.training, REFERENCE_TRAINING_SETTINGS)
 
@@ -418,6 +429,27 @@ class WeightRounds(unittest.TestCase):
         (folder / "best.pt").write_bytes(b"changed")
         with self.assertRaisesRegex(ValueError, "differ from their round record"):
             load_round(None, folder, dataset_id=self.DATASET, device="cpu")
+
+    def test_latest_round_of_each_model_is_loaded(self):
+        for number in (1, 2, 10):
+            self.add_round(number)
+        built = []
+        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}")
+        models, checkpoints, missing = weight_rounds.load_latest_rounds(
+            {"score_only": reference, "learned_flow": reference}, self.root, self.DATASET,
+            seed=3, device="cpu")
+        self.assertEqual(models, {"score_only": "model 3"})
+        self.assertEqual(checkpoints, {"score_only": {"best_step": 1000, "round": 10}})
+        self.assertEqual(missing, ["learned_flow"])
+        self.assertEqual(built, [3])
+
+    def test_retraining_needs_known_models_and_a_full_frozen_dataset(self):
+        with self.assertRaisesRegex(ValueError, "Unknown reference models"):
+            weight_rounds.check_retraining(("faq_uniform",), REFERENCE_MODELS, full_frozen_dataset=True)
+        with self.assertRaisesRegex(ValueError, "full frozen dataset"):
+            weight_rounds.check_retraining(("score_only",), REFERENCE_MODELS, full_frozen_dataset=False)
+        weight_rounds.check_retraining((), REFERENCE_MODELS, full_frozen_dataset=False)
+        weight_rounds.check_retraining(("score_only",), REFERENCE_MODELS, full_frozen_dataset=True)
 
     def test_rounds_of_another_dataset_are_rejected(self):
         folder = self.add_round(1, dataset_id="f" * 64)

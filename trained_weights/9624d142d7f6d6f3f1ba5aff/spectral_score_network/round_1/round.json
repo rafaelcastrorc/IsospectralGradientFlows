@@ -6,7 +6,7 @@
   "validation_score": 0.9237500000000001,
   "sha256": "33008d60f73f228a1ab35d54b50be5e506eec1768cfd563fae340edce23fde01",
   "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
-  "source": "Run on the oscar/spectral-model branch",
+  "source": "Run on the oscar/spectral-model branch, commit a09e1b1cd6eb, spectral_score_best.pt",
   "training": {
     "updates": 20000,
     "learning_rate": 0.0003,

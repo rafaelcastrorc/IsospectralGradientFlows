@@ -17,10 +17,11 @@ for every anchor search in a comparison (its `ANCHOR_STATES` setting).
 import math
 
 import numpy as np
+import torch
 
 from ..graphs import normalize_adjacency
 from ..permutations import best_assignment, permutation_matrix, verify_indices
-from .spectral import anchored_spectral_scores, pair_spectral_scores
+from .spectral import anchored_spectral_scores, spectral_scores
 
 # The search shape of the implementation this module was ported from, which the spectral
 # score networks were evaluated with: the two best vertices of B for the first anchor,
@@ -200,7 +201,7 @@ def search_anchors(A, B, initial_scores, anchored_scores, *, max_states):
 
 
 def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_states,
-                              seed_scores=None):
+                              spectral_scores=None):
     """Try direct rounding, then color-constrained rounding, then the anchor search.
 
     Args:
@@ -209,7 +210,7 @@ def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_stat
         initial_scores: Correspondence scores without anchors.
         anchored_scores: Function from an anchor tuple to an n x n score matrix.
         max_states: Largest number of anchor lists the search may attempt.
-        seed_scores: Spectral scores a network refined into `initial_scores`. Their
+        spectral_scores: Spectral scores a network refined into `initial_scores`. Their
             rounding is tried when the network's rounding fails. None skips this step.
 
     Returns:
@@ -219,8 +220,8 @@ def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_stat
     rounded = best_assignment(initial_scores)
     if verify_indices(A, B, rounded):
         return rounded
-    if seed_scores is not None:
-        candidate = best_assignment(seed_scores)
+    if spectral_scores is not None:
+        candidate = best_assignment(spectral_scores)
         if verify_indices(A, B, candidate):
             return candidate
     candidate = assign_within_classes(initial_scores, joint_color_classes(A, B))
@@ -241,8 +242,11 @@ def spectral_anchor_search_match(A, B, *, max_states):
     Returns:
         A permutation matrix; it fails verification when the search finds no match.
     """
-    a, b = normalize_adjacency(A), normalize_adjacency(B)
-    indices = anchor_search_permutation(
-        A, B, pair_spectral_scores(a, b), lambda anchors: anchored_spectral_scores(a, b, anchors),
-        max_states=max_states)
+    a, b = (torch.as_tensor(normalize_adjacency(M), dtype=torch.float64)[None] for M in (A, B))
+
+    def anchored_scores(anchors):
+        return anchored_spectral_scores(a, b, [anchors])[0].numpy()
+
+    indices = anchor_search_permutation(A, B, spectral_scores(a, b)[0].numpy(), anchored_scores,
+                                        max_states=max_states)
     return permutation_matrix(indices)

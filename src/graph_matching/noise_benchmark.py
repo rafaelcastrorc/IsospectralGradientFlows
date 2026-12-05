@@ -138,11 +138,15 @@ def evaluate_model_starts(model, cases, device, *, name, seed=0, starts=1, **set
     ], ignore_index=True)
 
 
-def robustness_tables(rows):
-    """Summaries of a robustness comparison, separately for every noise level.
+def noise_tables(rows):
+    """Summaries of a noise and larger-graph comparison, separately for every noise level.
 
-    Each level gets the `result_tables` summaries with a "level" column. "quality"
-    averages the other scores of `result_row`, and "noise" describes the noisy pairs.
+    Each level gets the `result_tables` summaries with a "level" column. "quality" has the
+    mean as_good_as_planted, edge_correctness and vertex_accuracy of each method, seed and
+    level; "noise" has the pair count and the mean edges removed and added at each level.
+
+    Args:
+        rows: Per-pair result rows with the columns that `label_noisy_rows` adds.
     """
     tables = defaultdict(list)
     for level in dict.fromkeys(rows["level"]):
@@ -151,7 +155,7 @@ def robustness_tables(rows):
     tables = {name: pd.concat(parts, ignore_index=True) for name, parts in tables.items()}
     tables["quality"] = rows.groupby(["method", "seed", "level"], as_index=False, sort=False).agg(
         pairs=("case_id", "size"), as_good_as_planted=("as_good_as_planted", "mean"),
-        edge_correctness=("edge_correctness", "mean"), node_accuracy=("node_accuracy", "mean"))
+        edge_correctness=("edge_correctness", "mean"), vertex_accuracy=("vertex_accuracy", "mean"))
     tables["noise"] = rows.drop_duplicates("case_id").groupby(
         "level", as_index=False, sort=False).agg(
         pairs=("case_id", "size"), removed_edges=("removed_edges", "mean"),
@@ -223,8 +227,8 @@ def comparison_tables(rows, evaluation):
     Args:
         rows: Per-pair result rows of the comparison.
         evaluation: The comparison's evaluation context. Its "start_sensitivity" or
-            "robustness" entry selects the starting-matrix or the noise and size summaries.
+            "noise_benchmark" entry selects the starting-matrix or the noise and size summaries.
     """
     if "start_sensitivity" in evaluation:
         return start_sensitivity_tables(rows, evaluation["start_sensitivity"]["start_budgets"])
-    return robustness_tables(rows) if "robustness" in evaluation else result_tables(rows)
+    return noise_tables(rows) if "noise_benchmark" in evaluation else result_tables(rows)

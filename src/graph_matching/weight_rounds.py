@@ -4,7 +4,8 @@ The weights of a model trained on one dataset live in
 `<root>/<dataset id prefix>/<model name>/round_<k>/`. Each round holds `best.pt` and
 `round.json`, which records the experiment identifier, the selected update, the
 validation score, the SHA-256 hash of the weights, the dataset, and the training
-settings. Retraining adds a round; earlier rounds never change.
+settings; other files of a round, such as a training run's settings.json, are kept as
+records. Retraining adds a round; earlier rounds never change.
 """
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ def model_folder(root, dataset_id, name):
     """Folder of one model's rounds for one dataset.
 
     Args:
-        root: The repository's `benchmarks` folder.
+        root: The repository's `trained_weights` folder.
         dataset_id: Full identifier of the dataset the model is trained on.
         name: Key of the model in `REFERENCE_MODELS`.
     """
@@ -58,6 +59,51 @@ def load_round(model, folder, *, dataset_id, device):
     model, metadata = load_checkpoint(model, path, expected_id=record["experiment_id"],
                                       expected_step=record["step"], freeze=True, device=device)
     return model, {**metadata, "round": record["round"]}
+
+
+def load_latest_rounds(reference_models, root, dataset_id, *, seed, device):
+    """Load and freeze the latest round of every model trained on one dataset.
+
+    Args:
+        reference_models: `REFERENCE_MODELS`, or a subset of it.
+        root: The repository's `trained_weights` folder.
+        dataset_id: Identifier of the dataset in use.
+        seed: Initialization seed of the freshly built models the weights load into.
+        device: Device that runs the loaded models.
+
+    Returns:
+        The loaded models and their `load_round` metadata, both keyed by name, and the
+        names of the models with no round for this dataset.
+    """
+    models, checkpoints, missing = {}, {}, []
+    for name, entry in reference_models.items():
+        rounds = round_folders(model_folder(root, dataset_id, name))
+        if not rounds:
+            missing.append(name)
+            continue
+        models[name], checkpoints[name] = load_round(entry.build(seed=seed), rounds[-1],
+                                                     dataset_id=dataset_id, device=device)
+    return models, checkpoints, missing
+
+
+def check_retraining(names, reference_models, *, full_frozen_dataset):
+    """Refuse to retrain unknown models, or to add rounds trained on partial or custom data.
+
+    A round is selected on its dataset's validation pairs and stored under that dataset,
+    so it must be trained on a complete frozen dataset.
+
+    Args:
+        names: Names of the models to retrain.
+        reference_models: `REFERENCE_MODELS`.
+        full_frozen_dataset: Whether the selected data is a complete frozen dataset (not
+            a quick check and not a custom dataset).
+    """
+    unknown = [name for name in names if name not in reference_models]
+    if unknown:
+        raise ValueError(f"Unknown reference models: {unknown}. Choose from {list(reference_models)}.")
+    if names and not full_frozen_dataset:
+        raise ValueError("Retrain reference models on a full frozen dataset: set QUICK_CHECK = False "
+                         "and DATA_SOURCE to 'reference' or 'hard_families'.")
 
 
 def train_round(folder, model, loss_fn, train_pools, validation_cases, *, training, dataset_id,

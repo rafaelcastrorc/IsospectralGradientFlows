@@ -1,0 +1,47 @@
+{
+  "source": {
+    "repository": "rafaelcastrorc/P1_Isospectral_Gradient_Flows",
+    "branch": "ronghan/opc-anchor",
+    "commit": "87e1be1de749a2235b8cda38ea0edb3c4035da2d",
+    "archive": "gi_integrated_assets.zip"
+  },
+  "source_file": "weights/common20k/spectral_nn.pt",
+  "source_sha256": "907d147ad659fb6694011a76764a2a4b67a441209f29e70ccd5aca2963e83de3",
+  "source_name": "spectral_nn",
+  "seed": 0,
+  "best_step": 16000,
+  "best_validation": 0.6975961538461539,
+  "protocol": {
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "arm": "mixed",
+    "model": "oscar",
+    "seed": 0,
+    "smoke": false,
+    "settings": {
+      "updates": 20000,
+      "learning_rate": 0.0003,
+      "lr_min_fraction": 0.05,
+      "batch_max": 32,
+      "batch_elements": 32768,
+      "temperature_start": 0.5,
+      "temperature_end": 0.1,
+      "gradient_clip": 1.0,
+      "validate_every": 1000,
+      "checkpoint_every": 250,
+      "log_every": 50,
+      "evaluation_batch_size": 16
+    },
+    "train_script_sha256": "3ee4665204b3ef7fca8961465f9d3f667114c28a6cb5150c003a7f3b0ad12f8f",
+    "shared_model_driver_sha256": "0e288336a0f446709131217068116c1bac9455d539bd37ca064f5abffcfe5433",
+    "data_fingerprint": "7b38fc5d33b6620be2d2f233f23651e18d2b23c5744cea993f11116a74b7aea0",
+    "model_initial_fingerprint": "9c84365dcaa34f39ffc9c6cdf2bbdc7cd46b14e783883ece8379fe5febabcf24",
+    "parameters": 16225,
+    "train_bases": 6481,
+    "validation_pairs": 292,
+    "selection": "Original plain-Hungarian family-size macro exactGI; step0 eligible; earliest tie.",
+    "initialization": "Same seed-based initialization; no warm start.",
+    "loss": "Existing per-model objective and exact nonrigid CE mask unchanged.",
+    "sampling": "Original uniform size and balanced family sampler; exposure in dataset manifest.",
+    "heldout": "Neither heldout.pkl, ood.pkl nor combined data.pkl is read by training."
+  }
+}

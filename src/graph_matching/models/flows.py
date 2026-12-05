@@ -1,7 +1,8 @@
 """Learned and fixed Cayley flows, including the reference architectures.
 
 `ReferenceLearnedFlow` and `ReferenceScoreNetwork` produced the saved reference
-checkpoints; keep their implementation unchanged and define new models separately.
+checkpoints. Their identities pin this source: editing it starts unfinished runs of
+these models again, so define new models separately.
 """
 import math
 import operator
@@ -47,12 +48,18 @@ class LearnedFlowNetwork(nn.Module):
     """Predict an n x n correction matrix from both adjacency matrices,
     the current orthogonal matrix, and the normalized flow step.
 
-    This architecture is also used for the second neural network,
-    which corrects the final orthogonal matrix.
+    The same architecture is the correction network of `ReferenceLearnedFlow` and
+    `ReferenceScoreNetwork`, and, with seven input channels, of the spectral score networks.
     """
 
     def __init__(self, width=32, depth=3, activation="tanh", seed=0, input_channels=4):
-        """Args:
+        """Draw the layer weights from `seed`; the last layer starts at 0.02 times the scale of the others.
+
+        Args:
+            width: Channels of each hidden layer.
+            depth: Number of hidden layers.
+            activation: "tanh" or a callable applied between layers, such as torch.relu.
+            seed: Seed of the CPU generator that draws the weights.
             input_channels: Feature channels of each vertex pair that `layers` receives.
                 `forward` builds four from theta; other models build their own.
         """

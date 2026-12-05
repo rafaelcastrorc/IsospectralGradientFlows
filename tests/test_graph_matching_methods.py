@@ -145,16 +145,18 @@ FIXTURE = Path(__file__).parent / "data" / "method_permutations.npz"
 
 @unittest.skipIf(torch is None, "PyTorch is required for the matching methods")
 class PinnedPermutations(unittest.TestCase):
-    """Each method's permutation on frozen pairs, as its original implementation returned it.
+    """Each method's permutation on frozen pairs; any change in an output fails the test.
 
     The pairs are the smallest validation pair of each hard-families graph family up to 36
     vertices, and two NCI molecule pairs on which FAQ from the convex start depends on the
-    floating-point summation order of its matrix products. `nauty` and the FAQ methods
-    without spectral scores are pinned to the outputs of the implementations they were
-    ported from. The methods built on eigenvectors are pinned to the outputs of the float64
-    PyTorch eigensolver on the CPU: several of these pairs have repeated eigenvalues, so
-    their scores depend on the basis the eigensolver returns. -1 marks a method that
-    returned None.
+    floating-point summation order of its matrix products. `nauty` is pinned to its output
+    when it was ported; `bliss`, `klus_sahai_32`, `klus_sahai_4096`, `grampa`, `faq_uniform`
+    and `faq_convex` to the outputs of the implementations they were ported from. The
+    methods built on `spectral_alignment` (`spectral`, `spectral_any_spectra`,
+    `spectral_normalized`, `spectral_scores`, `spectral_anchor_search`, `faq_spectral`) and
+    `faq_10_starts` are pinned to this package's outputs with the float64 PyTorch
+    eigensolver on the CPU: several of these pairs have repeated eigenvalues, so their
+    scores depend on the basis the eigensolver returns. -1 marks a method that returned None.
     """
 
     def test_every_method_returns_its_pinned_permutation(self):
@@ -181,7 +183,7 @@ class ReferenceModels(unittest.TestCase):
         REFERENCE_MODELS["learned_flow"].build(seed=0)(*(cls.batch[k] for k in ("A", "B", "T0")))
 
     def test_every_reference_model_trains_with_its_own_loss(self):
-        # Section 11 trains these from a seed; each loss must reach the model's weights.
+        # Sections 8 and 11 train these from a seed; each loss must reach the model's weights.
         batch = self.batch
         for name, reference in REFERENCE_MODELS.items():
             with self.subTest(model=name):
@@ -245,13 +247,33 @@ class AcceleratorScoring(unittest.TestCase):
                                                   max_states=32)
         self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
 
+    def test_network_anchor_search_starts_from_the_network_scores(self):
+        # The anchor search and the anchored training loss must compute the spectral scores
+        # on the model's device, as its forward pass does; on CUDA another solver gives
+        # other scores for pairs with repeated eigenvalues.
+        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=7)
+        model = SpectralScoreNetwork(width=4, depth=2, seed=0).to(self.device).eval()
+        with torch.no_grad():
+            expected = model(*(torch.as_tensor(case[key], device=self.device)
+                               for key in ("A", "B", "T0")))["scores"].cpu().numpy()
+        seen = {}
+
+        def capture(A, B, initial_scores, anchored_scores, **settings):
+            seen["initial"], seen["anchored"] = initial_scores, anchored_scores(())
+            return np.arange(len(A))
+
+        with patch("graph_matching.models.spectral_scores.anchor_search_permutation", capture):
+            network_anchor_search_match(model, case["A_raw"], case["B_raw"], case["T0"], max_states=1)
+        np.testing.assert_array_equal(seen["initial"], expected)
+        np.testing.assert_array_equal(seen["anchored"], expected)
+
 
 # Portable fingerprints of the code the comparison and the trainer identify. A saved
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "a715c332f925eb4fab8d1b867cf08246de5f6c9826be1db3174c1a97bd48afda"
-SPECTRAL_NETWORKS_IDENTITY = "5fca909e13d65802a5aa2b1a0047b171e06ac4d7b2eafbd78ff72b51c54c8944"
+COMPARISON_METHODS_IDENTITY = "b33a6a9799cdc31ac8784ef233761267e086f21a3390e67f5ffe1fefe96b15cc"
+SPECTRAL_NETWORKS_IDENTITY = "b12b786ea40b3963ab20741750a9ba7a6188fcd866f5508fcead5da193c6da8f"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")

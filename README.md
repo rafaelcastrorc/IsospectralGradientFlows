@@ -2,29 +2,29 @@
 
 ## Evaluate the baselines using saved weights
 
-The trained reference models keep their weights in the [`benchmarks`](benchmarks)
+The trained reference models keep their weights in the [`trained_weights`](trained_weights)
 folder, one round per training run. The archive contains the reference dataset
-and the original run files and recorded comparisons. The notebook loads the
+and the reference run's files and recorded comparisons. The notebook loads the
 latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
    and get the [runtime library wheel](dist/notebook_runtime-0.4.1-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel, the `benchmarks` folder, and the archive where the notebook
+2. Put the wheel, the `trained_weights` folder, and the archive where the notebook
    can find them.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
-   | Colab | Upload the wheel through the Files pane. Put the `benchmarks` folder in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
-   | Kaggle | Attach the wheel, the `benchmarks` folder, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
-   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `benchmarks` folder, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
-   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `benchmarks/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+   | Colab | Upload the wheel through the Files pane. Put the `trained_weights` folder in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel, the `trained_weights` folder, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights` folder, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
+   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
 
    Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
    `LIBRARY_WHEEL` to point to a wheel in a different location. Use
    `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder,
-   and `BENCHMARKS_INPUT` for a `benchmarks` folder in a different location.
+   and `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location.
 
 3. For the reference comparison, use the defaults in the first cell of
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
@@ -36,7 +36,7 @@ tables. [Download the experiment archive](gi_experiments.zip).
 The weights of each model are stored by dataset, with one subfolder per round:
 
 ```text
-benchmarks/
+trained_weights/
 ├── 9624d142d7f6d6f3f1ba5aff/        reference dataset
 │   ├── learned_flow/round_1/
 │   │   ├── best.pt
@@ -50,17 +50,20 @@ benchmarks/
     └── anchor_supervised_network/round_1/
 ```
 
-On the reference dataset, round 1 holds the original learned-flow (update
-16,000), recovery-only (update 13,000), and spectral score network (update
-6,000) weights. `round.json` records the experiment identifier, the selected
+On the reference dataset, round 1 holds the reference run's learned-flow (update
+16,000) and recovery-only (update 13,000) weights, and the spectral score network
+weights of a separate run (update 6,000). `round.json` records the experiment identifier, the selected
 update, the validation score, the SHA-256 hash of `best.pt`, the dataset, the
-training settings, and where the run came from. The archive stores the reference
+training settings, and where the run came from. The hard-families rounds also keep
+the `settings.json` their training run wrote. The archive stores the reference
 dataset at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 
-The spectral score networks score slightly below their recorded validation
-scores: the spectral scores they start from now come from the PyTorch
-eigensolver, and on pairs with repeated eigenvalues the scores depend on the
-basis the eigensolver returns. Section 8 shows the recorded and measured scores.
+On the CPU the spectral score networks score below the validation scores in
+their `round.json`: 90.06% instead of 92.38% on the reference dataset, and
+66.20% and 64.95% instead of 69.76% on the hard-families dataset. On pairs with
+repeated eigenvalues their spectral scores depend on the eigenvector basis the
+solver returns, so the score changes with the eigensolver. Section 8 lists the
+scores for both eigensolvers.
 
 ### Retrain the reference models
 
@@ -75,8 +78,8 @@ next round for the selected dataset. Earlier rounds stay unchanged, and every
 later section uses the new round. If training is interrupted, run Section 8
 again to resume it.
 
-The `benchmarks` folder must be writable. On Kaggle, copy it to
-`/kaggle/working` and set `BENCHMARKS_INPUT`. On Colab, keep it in **My Drive**
+The `trained_weights` folder must be writable. On Kaggle, copy it to
+`/kaggle/working` and set `TRAINED_WEIGHTS_INPUT`. On Colab, keep it in **My Drive**
 so new rounds outlast the session. Commit the new round folders to share them.
 
 ## Evaluate on the hard-families dataset and the transfer pairs
@@ -87,7 +90,7 @@ CFI and Latin square graphs (6,481 training structures, 292 validation pairs,
 1,318 test pairs). Four models were trained on it with the same trainer and
 settings: the learned flow, recovery only, the spectral score network and the
 anchor-supervised network. Their weights are in
-`benchmarks/9acf8ebd677608dde3fd9517/`.
+`trained_weights/9acf8ebd677608dde3fd9517/`.
 
 [`gi_transfer_pairs.zip`](gi_transfer_pairs.zip) holds three pair sets that no
 model trains on: larger hard graphs and molecules, NCI molecule pairs, and
@@ -151,11 +154,10 @@ graph size, and family. The per-pair rows are saved with every comparison.
 
 1. Select or load a model in Section 11.3. To compare only the baselines, leave
    `CUSTOM_MODE = "skip"`.
-2. In Section 12.1, set `RUN_ROBUSTNESS_VALIDATION = True` and run Section 12.2
+2. In Section 12.1, set `RUN_NOISE_VALIDATION = True` and run Section 12.2
    for the validation comparison.
-3. For final reporting, set `EVALUATE_ROBUSTNESS_TEST = True` in Section 12.4
-   and type `TEST` at the prompt. Section 12.3 will show the recorded test
-   results of the baselines once a full run is recorded.
+3. For final reporting, set `EVALUATE_NOISE_TEST = True` in Section 12.4
+   and type `TEST` at the prompt.
 
 Section 12.5 is a separate benchmark of how each model depends on its starting
 matrix. Set `RUN_START_SENSITIVITY = True` in Section 12.1 to run it on the
@@ -163,8 +165,8 @@ validation split. Each model runs from its frozen `T0` and from seeded Haar
 matrices, up to the largest of `START_BUDGETS`. The report shows the accuracy
 from each start, and its mean, minimum, and maximum. On clean pairs it shows
 restarts that stop at the first start that maps `A` exactly onto `B`. At every
-noise level it shows the start with the fewest mismatched vertex pairs against
-the total time. How often some start is correct needs the planted relabeling,
+noise level it keeps, for each pair, the start with the fewest mismatched vertex
+pairs, and shows that start's accuracy and the total time of all starts. How often some start is correct needs the planted relabeling,
 so it appears only as a labeled diagnostic.
 
 To evaluate a custom dataset, select it in Section 7.1. The noisy copies and

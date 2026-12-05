@@ -66,7 +66,8 @@ def spectral_match(A, B, tolerance=1e-7, compare_spectra=True, device="cpu"):
         B: Binary adjacency matrix of the second graph.
         tolerance: Relative tolerance for equal spectra and for repeated eigenvalues.
         compare_spectra: Return None when the spectra of A and B differ, which rules out an
-            exact match. Noisy pairs differ by construction, so their baseline skips the check.
+            exact match. `spectral_any_spectra` skips the check, because a noisy copy almost
+            always has a different spectrum.
         device: Evaluation device; MPS runs on the CPU.
     """
     if np.shape(A) != np.shape(B):
@@ -145,23 +146,27 @@ def spectral_scores_match(A, B, device="cpu"):
 
 
 def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):
-    """Spectral scores after marking vertex pairs assumed to correspond.
+    """`spectral_scores` of a batch after marking vertex pairs assumed to correspond.
 
-    The k-th anchor (i, j) adds k * marker_weight to diagonal entry i of A and
-    diagonal entry j of B, which separates those vertices from the others in both
-    spectra.
+    The k-th anchor (i, j) of a pair adds k * marker_weight to diagonal entry i of its A
+    and diagonal entry j of its B, which separates those vertices from the others in both
+    spectra. The marking and the scores are computed in float64 on the device of A, or on
+    the CPU for MPS, like the unmarked scores, and returned with the device and dtype of A.
 
     Args:
-        A: Normalized adjacency matrix of the first graph.
-        B: Normalized adjacency matrix of the second graph.
-        anchors: Sequence of (vertex of A, vertex of B) pairs, in the order they were chosen.
+        A: Normalized adjacency matrices of the first graphs, [batch, n, n].
+        B: Normalized adjacency matrices of the second graphs, [batch, n, n].
+        anchors: For each pair, its (vertex of A, vertex of B) anchors in the order they
+            were chosen; a pair may have none.
         marker_weight: Diagonal increment per anchor position. Part of the method, not a
             tuning knob: the anchor-supervised network was trained on scores marked
             with 0.25, so another value changes what its inputs mean.
     """
-    marked_a = np.asarray(A, dtype=np.float64).copy()
-    marked_b = np.asarray(B, dtype=np.float64).copy()
-    for position, (i, j) in enumerate(anchors, 1):
-        marked_a[i, i] += marker_weight * position
-        marked_b[j, j] += marker_weight * position
-    return pair_spectral_scores(marked_a, marked_b)
+    device = float64_device(A.device)
+    # Move before casting: MPS cannot hold float64.
+    marked_a, marked_b = (M.detach().to(device).double().clone() for M in (A, B))
+    for k, pair_anchors in enumerate(anchors):
+        for position, (i, j) in enumerate(pair_anchors, 1):
+            marked_a[k, i, i] += marker_weight * position
+            marked_b[k, j, j] += marker_weight * position
+    return spectral_scores(marked_a, marked_b).to(A.device, A.dtype)

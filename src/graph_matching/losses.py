@@ -1,7 +1,6 @@
 """Trajectory and soft-assignment losses, and the reference objectives."""
 import math
 
-import numpy as np
 import torch
 
 from .models.flows import _positive_integer
@@ -75,7 +74,7 @@ def assignment_losses(scores, batch, temperature, iterations=50):
 
 
 def reference_flow_loss(output, batch, temperature):
-    """Original joint objective for the flow and its second network."""
+    """Joint objective of `ReferenceLearnedFlow`: the path losses plus the terminal losses, terminal entropy weighted 0.05."""
     parts = {**path_losses(output["path"], batch),
              **assignment_losses(output["scores"], batch, temperature)}
     loss = (parts["path_reconstruction"] + parts["path_nonnegative"]
@@ -85,7 +84,8 @@ def reference_flow_loss(output, batch, temperature):
 
 
 def reference_score_loss(output, batch, temperature):
-    """Original terminal objective for the scoring-only network."""
+    """Terminal objective of the score networks (score_only and the spectral score networks):
+    Sinkhorn reconstruction, 0.05 times the entropy, and supervision."""
     parts = {name: batch["A"].new_zeros(()) for name in
              ("path_reconstruction", "path_nonnegative", "path_supervision")}
     parts.update(assignment_losses(output["scores"], batch, temperature))
@@ -117,14 +117,11 @@ def make_anchor_supervised_loss(model, unmarked_probability=0.5):
         depths = torch.randint(1, math.ceil(math.log2(n)) + 1, (count,))
         depths = torch.where(torch.rand(count) < unmarked_probability, 0, depths)
         planted = batch["P"].detach().argmax(-1).cpu().numpy()
-        graphs_a, graphs_b = A.detach().cpu().numpy(), B.detach().cpu().numpy()
-        seeds = []
+        anchors = []
         for k, depth in enumerate(depths.tolist()):
             rows = torch.randperm(n)[:depth].tolist()
-            anchors = [(i, int(planted[k, i])) for i in rows]
-            seeds.append(anchored_spectral_scores(graphs_a[k], graphs_b[k], anchors))
-        seeds = torch.as_tensor(np.stack(seeds), dtype=A.dtype, device=A.device)
-        scores = model.scores_from_seeds(A, B, T0, seeds)
+            anchors.append([(i, int(planted[k, i])) for i in rows])
+        scores = model.refine_spectral_scores(A, B, T0, anchored_spectral_scores(A, B, anchors))
         loss, metrics = reference_score_loss({"scores": scores}, batch, temperature)
         metrics["training_anchor_depth"] = depths.float().mean()
         metrics["training_unmarked_fraction"] = (depths == 0).float().mean()
