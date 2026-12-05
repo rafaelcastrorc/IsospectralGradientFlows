@@ -1,9 +1,5 @@
-.deps/
 __pycache__/
 *.pyc
 build/
 *.egg-info/
 runs/
-data/
-weights/
-tools/nauty/

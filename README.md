@@ -1,12 +1,38 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
-## Ronghan methods integrated into the main architecture
+## Existing baseline comparison
 
-Section 11.6 of the existing research notebook adds Ronghan’s spectral and anchor methods, paired-anchor search, and molecular/OPC transfer evaluation. The original notebook remains the source for model, loss, training, and shared evaluation definitions; the additions use those definitions through a thin adapter.
+Ronghan's methods from [`ronghan/opc-anchor`](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/tree/ronghan/opc-anchor)
+are part of the research notebook's ordinary baseline comparison. Section 8 loads
+them, Section 10 evaluates them, and every new model in Section 11 is compared
+with them in the same validation and final-test tables. With all supplied weights,
+the comparison contains 22 baselines. There is no separate training workflow.
 
-Start with [RONGHAN_INTEGRATION.md](RONGHAN_INTEGRATION.md). Restore the supplied additional data and common20k weights with `python scripts/restore_assets.py`. Then run the same notebook, using the 0.3.6 wheel from this branch. Section 11.6 defaults to `INTEGRATED_MODE = "skip"`.
+Alongside the original archive and current runtime wheel, provide
+[`ronghan_baselines.zip`](ronghan_baselines.zip). This 305 KB archive contains only
+the four unchanged common20k checkpoints and their training provenance. Put it
+beside the notebook, in the runtime's input directory, or set
+`RONGHAN_BASELINE_INPUT` in Section 7.1 to its ZIP or extracted directory.
+The notebook checks its checksum and each checkpoint before loading. Restored
+weights use the existing workspace and are included in portable backups.
 
-This branch is based on `main` (`adcf123`) and ports `ronghan/opc-anchor` (`87e1be1`). It does not include the subsequent optimized spectral networks, their checkpoints, or the previous spectral-flow integration notebook. The original baseline archive and existing experiments remain available below.
+The additions are spectral/anchor networks, bounded anchor searches, spectral
+heuristics, Klus, GRAMPA, FAQ variants and Bliss. They reuse main's model building
+blocks, evaluator and reports. Main's Nauty and fixed-flow baselines remain the
+existing implementations. `igraph` for Bliss is the only new scientific dependency.
+
+The original reference networks and Ronghan's common20k networks remain separately
+labelled: their training cohorts differ. Every reported comparison runs them on
+the same selected validation or test pairs. Search defaults are 32 anchor states
+and 10 seconds per pair; the two Klus variants retain their 32/4,096-state limits.
+Errors and timeouts remain in the accuracy denominator. Reports identify the
+recovery and timing protocol because batched network timing and per-pair search
+timing have different meanings. Changed weights, code or settings invalidate
+cached baseline results.
+
+The integration is based on main `adcf123` and Ronghan `87e1be1`. It does not add
+the later optimized spectral SR/SRE networks or their checkpoints. Rebuild the
+distributed wheel with `python scripts/build_wheel.py` after source changes.
 
 
 ## Evaluate the baselines using saved weights
@@ -17,9 +43,9 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.3.6-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.3.7-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel and archive where the notebook can find them.
+2. Put the wheel, original archive and `ronghan_baselines.zip` where the notebook can find them.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
@@ -130,7 +156,7 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.6-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.7-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

@@ -4,14 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notebook-runtime"
-version = "0.3.6"
+version = "0.3.7"
 description = "Compute and storage utilities for Python experiments and hosted notebooks"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
-
-[project.optional-dependencies]
-graphs = ["torch>=2", "numpy>=2", "scipy>=1.13", "pandas>=2.2.2", "networkx>=3", "igraph==1.0.0", "rdkit==2025.9.3", "zstandard==0.25.0", "pynauty>=2.8.8; platform_system != 'Windows'"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
