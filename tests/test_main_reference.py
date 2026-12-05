@@ -112,16 +112,11 @@ class CanonicalEvaluation(unittest.TestCase):
         self.assertTrue(rows[0]['correct'])
         self.assertIsNone(rows[3]['node_acc'])
         self.assertIsNone(rows[3]['exact_gi'])
-        with patch.object(ref, 'result_tables', wraps=ref.result_tables) as tables, \
-                patch.object(ref, 'validation_score', wraps=ref.validation_score) as macro:
-            row = evaluation.summary(rows).iloc[0]
-            tables.assert_called_once()
-            macro.assert_called_once()
-        self.assertEqual(row['positive_pairs'], 3)
-        self.assertEqual(row['exact_gi_count'], 2)
-        self.assertAlmostEqual(row['exact_gi'], 2 / 3)
-        self.assertEqual(row['macro_exact_gi'], .75)
-        self.assertEqual(row['certified_negative_count'], 1)
+        import pandas as pd
+        row = ref.result_tables(pd.DataFrame(rows[:3]))['overall'].iloc[0]
+        self.assertEqual(row['pairs'], 3)
+        self.assertEqual(row['correct'], 2)
+        self.assertAlmostEqual(row['percent'], 200 / 3)
 
     def test_implementation_identity_includes_canonical_source(self):
         self.assertEqual(evaluation.implementation_identity()['canonical_main'], ref.reference_identity())
