@@ -1,0 +1,2 @@
+family,n,edges,seed,pair_sha256,budget_s,nauty_status,nauty_seconds_or_limit,flow_status,flow_seconds,flow_edge_mismatches
+rook_shrikhande,128,384,7301,396a12f66335f09b8beefabe2a0ff6ae88390f70bebca4ee00adb579f4735ffa,60.0,timeout,60.0,,,

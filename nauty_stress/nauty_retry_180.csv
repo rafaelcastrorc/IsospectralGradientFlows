@@ -1,0 +1,5 @@
+family,n,edges,seed,pair_sha256,budget_s,nauty_status,nauty_seconds_or_limit,flow_status,flow_seconds,flow_edge_mismatches,nauty_device,flow_device,flow_gpu,flow_warmup
+rook_shrikhande,128,384,7301,396a12f66335f09b8beefabe2a0ff6ae88390f70bebca4ee00adb579f4735ffa,180.0,timeout,180.0,,,,cpu,,,
+rook_shrikhande,128,384,7302,dd982a5c6adfa6841a59914c5e762581dfa9c9ce25f43e658d944b8ee543f4ca,180.0,timeout,180.0,,,,cpu,,,
+mz_aug2,384,608,7301,88856c8a81274871f97d33b6d95c6abcb63bd4075a45d15040a46d81d9868c67,180.0,verified,92.2790081589992,,,,cpu,,,
+mz_aug2,384,608,7302,2cbc61ae0c465197044b839c61aa729a2b3b71ffc62c48ed3e9518da38507cf1,180.0,verified,92.75642477199835,,,,cpu,,,

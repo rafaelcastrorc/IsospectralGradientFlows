@@ -1,0 +1,2 @@
+family,n,edges,seed,pair_sha256,budget_s,nauty_status,nauty_seconds_or_limit,flow_status,flow_seconds,flow_edge_mismatches
+mz_aug2,384,608,7301,88856c8a81274871f97d33b6d95c6abcb63bd4075a45d15040a46d81d9868c67,60.0,timeout,60.0,,,

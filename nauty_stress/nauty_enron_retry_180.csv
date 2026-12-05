@@ -1,0 +1,3 @@
+dataset,n,edges,seed,pair_sha256,budget_s,nauty_status,nauty_seconds_or_limit,input_seconds,label_a_seconds,label_b_seconds,verify_seconds,nodes_a,nodes_b,peak_rss_a_kib,peak_rss_b_kib,nauty_device,backend,error
+enron,10000,101473,7301,0d52bef69e333831ab6e82535433cddb76e0178ad42e42197d9763ab82af7ac9,180.0,verified,160.40542219200142,0.13234074000138207,88.539596977,71.756917303,0.051280619998578914,3554132,3655957,9324,9204,cpu,sparsenauty,
+enron,36692,183831,7301,ec619edef97467b4acb0c3f05e74a94816dd95433edbbdd9eddba3025dd83e0d,180.0,timeout,180.0,0.31049983500270173,,,,,,,,cpu,sparsenauty,

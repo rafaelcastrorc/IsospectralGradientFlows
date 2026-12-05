@@ -1,0 +1,6 @@
+family,n,edges,seed,pair_sha256,budget_s,nauty_status,nauty_seconds_or_limit,nauty_device
+shrikhande_only,128,384,7301,89282a3309a66d191ec98dcb51cb7fc7cafb7347ceef54f0a96aaf0989907022,10.0,timeout,10.0,cpu
+rook_shrikhande_cone,129,512,7301,e92ebd8e43d340c75b2bfd0914e1e410a8c5d82d75a8048dd38184ae9f3d475c,20.0,timeout,20.0,cpu
+mz_aug2,576,912,7301,9a7039af4a86a2ace5307f6049b56358bc534753f90a2364e619ed0bf374e36b,45.0,timeout,45.0,cpu
+rook_only,128,384,7301,23fc8c0c7aa2057fddd919447289b21e75316f5d41c8e041967de8988b5b19ff,10.0,verified,0.005821827999170637,cpu
+random_cubic,576,864,7301,cf6ebda61499c3230519f206aecdf6d0396b4d5f2205d87a79a9cafa76c0300d,10.0,verified,1.498833616000411,cpu
