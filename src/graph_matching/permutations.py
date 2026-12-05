@@ -46,14 +46,23 @@ def verify_indices(A, B, indices):
     return verify_permutation(A, B, permutation_matrix(indices))
 
 
+def is_permutation_matrix(P, n):
+    """Check that P is an n x n zero-one matrix with one 1 in every row and column."""
+    if P is None:
+        return False
+    P = np.asarray(P)
+    return P.shape == (n, n) and bool(np.isin(P, [0, 1]).all() and np.all(P.sum(0) == 1)
+                                      and np.all(P.sum(1) == 1))
+
+
 def verify_permutation(A, B, P):
     """Check a complete one-to-one assignment and exact matching of the raw graphs."""
     if P is None:
         return False
     A, B, P = np.asarray(A), np.asarray(B), np.asarray(P)
-    if A.ndim != 2 or A.shape[0] != A.shape[1] or B.shape != A.shape or P.shape != A.shape:
+    if A.ndim != 2 or A.shape[0] != A.shape[1] or B.shape != A.shape:
         return False
-    if not (np.isin(P, [0, 1]).all() and np.all(P.sum(0) == 1) and np.all(P.sum(1) == 1)):
+    if not is_permutation_matrix(P, len(A)):
         return False
     return bool(np.array_equal(A, P @ B @ P.T))
 

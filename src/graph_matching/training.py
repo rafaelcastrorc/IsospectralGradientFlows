@@ -86,14 +86,14 @@ def _checkpoint_matches_run(saved_settings, settings):
     saved_portable = saved_settings.get("portable_resume")
     if saved_portable is not None:
         return saved_portable in (
-            settings["portable_resume"], settings["portable_v3"],
+            settings["portable_resume"], settings["portable_v4"], settings["portable_v3"],
             settings["portable_v2"], settings["portable_v1"]
         )
     # Runtime-bound checkpoints also require the original environment and component hashes.
     return saved_settings == {
         **{key: value for key, value in settings.items()
            if key not in {"portable_resume", "portable_v1", "portable_v2", "portable_v3",
-                          "previous_model_fingerprint"}},
+                          "portable_v4", "previous_model_fingerprint"}},
         "model_fingerprint": settings["previous_model_fingerprint"],
         "training_fingerprint": saved_settings.get("training_fingerprint"),
     }
@@ -247,13 +247,20 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
                         log_every=log_every, evaluation_batch_size=evaluation_batch_size,
                         data_fingerprint=_data_fingerprint(train_pools, validation_cases))
     portable_resume = dict(
-        version=4, **run_settings,
+        version=5, **run_settings,
         model_fingerprint=_fingerprint(model, portable=True),
         loss_fingerprint=_fingerprint(loss_fn, portable=True),
         optimizer_fingerprint=_optimizer_fingerprint(optimizer, model, portable=True),
         training_fingerprint=_fingerprint(fit, sample_training_batch,
                                           evaluate_model, validation_score, portable=True),
     )
+    # Version 5 added noise and assignment-quality columns to evaluation rows. Training,
+    # validation accuracy, and checkpoint selection are unchanged, so version 4 runs resume.
+    portable_v4 = {
+        **portable_resume,
+        "version": 4,
+        "training_fingerprint": "7214c31e03448e3c02091e5b9fe1d4fd7d4a08676dd5c3553b6fe65881130519",
+    }
     # Reconstruct the verified predecessor with the same initial weights. Checking its
     # full fingerprint keeps different widths, seeds, losses, and implementations distinct.
     predecessor = vars(type(model)).get("checkpoint_predecessor")
@@ -292,6 +299,7 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
         model_fingerprint=_fingerprint(model), loss_fingerprint=_fingerprint(loss_fn),
         optimizer_fingerprint=_optimizer_fingerprint(optimizer, model),
         portable_v1=portable_v1, portable_v2=portable_v2, portable_v3=portable_v3,
+        portable_v4=portable_v4,
         previous_model_fingerprint=_fingerprint(previous_model, model_class=previous_class),
     )
     experiment_id = _fingerprint(portable_resume)
@@ -540,3 +548,23 @@ def _overflow_safe_gradient_clipping():
         yield
     finally:
         torch.nn.utils.clip_grad_norm_ = original
+
+
+def check_cuda_training(settings, train_pools, *, device, runtime):
+    """Check the CUDA linear solve at every training shape before a run starts.
+
+    The solve kernel can depend on both the graph size and the batch size, so a failing
+    build stops here instead of partway through training. Does nothing on other devices.
+
+    Args:
+        settings: Training settings for `fit`. `batch_max` and `batch_elements` set the
+            batch size for each graph size.
+        train_pools: Training structures by graph size.
+        device: Training device.
+        runtime: The notebook runtime, whose `configure_torch` runs the check.
+    """
+    if torch.device(device).type != "cuda":
+        return
+    solve_shapes = [(max(1, min(settings["batch_max"], settings["batch_elements"] // n**2)), n)
+                    for n in sorted(train_pools)]
+    runtime.configure_torch(check_cuda=True, cuda_solve_shapes=solve_shapes)

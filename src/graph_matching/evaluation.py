@@ -14,7 +14,10 @@ import torch
 
 from .losses import log_sinkhorn
 from .models.flows import FixedFlow
-from .permutations import adjacency_mismatches, round_scores, sinkhorn_permutation, verify_permutation
+from .permutations import (
+    adjacency_mismatches, is_permutation_matrix, round_scores, sinkhorn_permutation,
+    verify_permutation,
+)
 
 
 def synchronize(device):
@@ -47,12 +50,37 @@ def model_dtype(model):
 
 
 def result_row(case, method, seed, permutation, seconds, parameters=0):
+    """Score one predicted permutation of a pair.
+
+    `correct` requires an exact match of A to the graph it relabels. A noisy pair keeps
+    that graph in B_clean_raw, and its B_raw is the observed noisy graph. The other
+    scores compare A with the observed graph: the mismatched vertex pairs, whether there
+    are no more of them than for the planted relabeling P, the fraction of A's edges
+    mapped onto edges, and, for asymmetric graphs, the fraction of vertices mapped as by P.
+    """
+    A, B = case["A_raw"], case["B_raw"]
+    target = case["B_clean_raw"] if "B_clean_raw" in case else B
+    planted = adjacency_mismatches(A, B, case["P"])
+    mismatches = None if permutation is None else adjacency_mismatches(A, B, permutation)
+    valid = is_permutation_matrix(permutation, len(A))
+    if valid:
+        order = np.asarray(permutation).argmax(axis=1)
+        edges = np.triu(A, 1) == 1
+        mapped = np.triu(B[np.ix_(order, order)], 1) == 1
+        edge_correctness = np.count_nonzero(edges & mapped) / np.count_nonzero(edges)
+        vertices = float(np.mean(order == case["P"].argmax(axis=1)))
+    else:
+        edge_correctness, vertices = 0.0, 0.0
     return dict(
         method=method, seed=seed, case_id=case["case_id"], graph_id=case["graph_id"],
         family=case["family"], n=case["n"], name=case["name"],
-        correct=verify_permutation(case["A_raw"], case["B_raw"], permutation),
-        mismatched_edges=(None if permutation is None else
-                          adjacency_mismatches(case["A_raw"], case["B_raw"], permutation)),
+        correct=verify_permutation(A, target, permutation),
+        mismatched_edges=mismatches,
+        planted_mismatched_edges=planted,
+        as_good_as_planted=valid and mismatches <= planted,
+        edge_correctness=edge_correctness,
+        # Several vertex maps are correct for a symmetric graph, so only asymmetric graphs count.
+        node_accuracy=vertices if case["unique"] else math.nan,
         seconds=seconds, parameters=parameters,
     )
 

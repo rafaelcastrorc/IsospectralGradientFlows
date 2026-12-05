@@ -33,12 +33,14 @@ class ReferenceModel(NamedTuple):
     Attributes:
         build: Called as build(seed=seed); returns the freshly initialized model.
         make_loss: Function from the model being trained to its training objective.
+        training: Complete training settings passed to `fit` when the model is retrained.
         anchor_search: Whether the trained model also scores the anchor search; its
             rows are named "<name>_anchor_search".
     """
 
     build: Callable
     make_loss: Callable
+    training: dict
     anchor_search: bool = False
 
 
@@ -47,20 +49,26 @@ def _same_loss(loss, model):
     return loss
 
 
+# Settings of the runs that produced round 1 of every trained model, on both frozen datasets.
+REFERENCE_TRAINING_SETTINGS = dict(
+    updates=20_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
+    temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
+    checkpoint_every=250, log_every=50, evaluation_batch_size=16,
+)
 REFERENCE_MODELS = {
     "learned_flow": ReferenceModel(
         partial(ReferenceLearnedFlow, steps=30, flow_width=32, flow_depth=3,
                 recovery_width=32, recovery_depth=3, checkpoint_steps=True),
-        partial(_same_loss, reference_flow_loss)),
+        partial(_same_loss, reference_flow_loss), REFERENCE_TRAINING_SETTINGS),
     "score_only": ReferenceModel(
         partial(ReferenceScoreNetwork, width=32, depth=3),
-        partial(_same_loss, reference_score_loss)),
+        partial(_same_loss, reference_score_loss), REFERENCE_TRAINING_SETTINGS),
     "spectral_score_network": ReferenceModel(
         partial(SpectralScoreNetwork, width=32, depth=3),
-        partial(_same_loss, reference_score_loss), anchor_search=True),
+        partial(_same_loss, reference_score_loss), REFERENCE_TRAINING_SETTINGS, anchor_search=True),
     "anchor_supervised_network": ReferenceModel(
         partial(AnchorSupervisedScoreNetwork, width=32, depth=3),
-        make_anchor_supervised_loss, anchor_search=True),
+        make_anchor_supervised_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True),
 }
 
 
@@ -95,23 +103,28 @@ class Method(NamedTuple):
         exact: Whether None certifies that the graphs are not isomorphic.
         anchor_search: Whether `solve` takes the anchor-search state budget as
             `max_states`.
+        on_device: Whether `solve` takes the evaluation device as `device`.
     """
 
     solve: Callable
     recovery: str
     exact: bool = False
     anchor_search: bool = False
+    on_device: bool = False
 
 
 # Klus-Sahai runs with two state budgets: 32, the default budget of the anchor search,
 # so both searches can be compared at equal state counts, and 4,096, a resource bound;
 # the paper's algorithm has no budget.
 NONLEARNED_METHODS = {
-    "spectral": Method(spectral_match, "spectral_hungarian"),
+    "spectral": Method(spectral_match, "spectral_hungarian", on_device=True),
+    # The spectral heuristic rejects pairs whose spectra differ; noisy pairs always differ.
+    "spectral_any_spectra": Method(partial(spectral_match, compare_spectra=False),
+                                   "spectral_hungarian", on_device=True),
     "nauty": Method(nauty_match, "canonical_label", exact=True),
     "bliss": Method(bliss_match, "canonical_label", exact=True),
-    "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian"),
-    "spectral_scores": Method(spectral_scores_match, "spectral_hungarian"),
+    "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian", on_device=True),
+    "spectral_scores": Method(spectral_scores_match, "spectral_hungarian", on_device=True),
     "spectral_anchor_search": Method(spectral_anchor_search_match, "anchor_search",
                                      anchor_search=True),
     "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "marked_vertex_search"),
@@ -119,6 +132,7 @@ NONLEARNED_METHODS = {
                               "marked_vertex_search"),
     "grampa": Method(grampa_match, "hungarian"),
     "faq_uniform": Method(partial(faq_match, start="uniform"), "faq"),
+    "faq_10_starts": Method(partial(faq_match, start="uniform", random_starts=9), "faq"),
     "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
     "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
 }
@@ -134,6 +148,7 @@ _LABELS = {
     "fixed_brockett": "Brockett",
     "fixed_nonnegative": "Nonnegative flow",
     "spectral": "Spectral",
+    "spectral_any_spectra": "Spectral, spectra not compared",
     "nauty": "Nauty",
     "bliss": "Bliss",
     "spectral_normalized": "Spectral, normalized graphs",
@@ -143,6 +158,7 @@ _LABELS = {
     "klus_sahai_4096": "Klus–Sahai (4,096 states)",
     "grampa": "GRAMPA",
     "faq_uniform": "FAQ, uniform start",
+    "faq_10_starts": "FAQ, uniform start and 9 random starts",
     "faq_convex": "FAQ, convex-relaxation start",
     "faq_spectral": "FAQ, spectral start",
 }
@@ -158,18 +174,19 @@ METHOD_NAMES = {
 }
 
 
-def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
+def evaluate_nonlearned(names, cases, *, anchor_states, device="cpu", seed=0):
     """Evaluate the named nonlearned methods on isomorphic pairs, one pair at a time.
 
     Args:
         names: Keys of `NONLEARNED_METHODS`.
-        cases: Frozen isomorphic pairs.
+        cases: Frozen isomorphic pairs, or noisy copies of them.
         anchor_states: State budget of every anchor search (`ANCHOR_STATES`).
+        device: Evaluation device, passed to the methods with `on_device`.
         seed: Seed recorded in every row.
 
     Raises:
         RuntimeError: An exact method found no match for a pair whose planted
-            permutation verifies, so the method or its library is broken.
+            permutation maps A onto the observed B, so the method or its library is broken.
     """
     unknown = [name for name in names if name not in NONLEARNED_METHODS]
     if unknown:
@@ -179,12 +196,17 @@ def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
     frames = []
     for name in names:
         method = NONLEARNED_METHODS[name]
-        solve = (partial(method.solve, max_states=anchor_states) if method.anchor_search
-                 else method.solve)
+        solve = method.solve
+        if method.anchor_search:
+            solve = partial(solve, max_states=anchor_states)
+        if method.on_device:
+            solve = partial(solve, device=device)
         rows = evaluate_solver(solve, cases, name=name, seed=seed).assign(recovery=method.recovery)
-        if method.exact and not rows["correct"].all():
-            missed = rows.loc[~rows["correct"], "case_id"].tolist()
-            raise RuntimeError(f"{name} found no match for isomorphic pairs {missed[:5]}.")
+        # A noisy copy is isomorphic only if its planted permutation still maps A onto it.
+        missed = rows["planted_mismatched_edges"].eq(0) & rows["mismatched_edges"].ne(0)
+        if method.exact and missed.any():
+            raise RuntimeError(f"{name} found no match for isomorphic pairs "
+                               f"{rows.loc[missed, 'case_id'].tolist()[:5]}.")
         frames.append(rows)
     return pd.concat(frames, ignore_index=True)
 
@@ -228,7 +250,7 @@ def evaluate_baselines(models, names, cases, *, device, seed, anchor_states, set
     return pd.concat([
         *[evaluate_model_with_recovery(model, cases, device, name=name, seed=seed, **settings)
           for name, model in models.items()],
-        evaluate_nonlearned(names, cases, anchor_states=anchor_states, seed=seed),
+        evaluate_nonlearned(names, cases, anchor_states=anchor_states, device=device, seed=seed),
         *[evaluate_network_anchor_search(models[name], cases, name=name,
                                          anchor_states=anchor_states, seed=seed)
           for name in anchor_search_networks(models)],

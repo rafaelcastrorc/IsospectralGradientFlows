@@ -20,7 +20,7 @@ import numpy as np
 
 from ..graphs import normalize_adjacency
 from ..permutations import best_assignment, permutation_matrix, verify_indices
-from .spectral import anchored_spectral_scores, spectral_scores
+from .spectral import anchored_spectral_scores, pair_spectral_scores
 
 # The search shape of the implementation this module was ported from, which the spectral
 # score networks were evaluated with: the two best vertices of B for the first anchor,
@@ -243,6 +243,6 @@ def spectral_anchor_search_match(A, B, *, max_states):
     """
     a, b = normalize_adjacency(A), normalize_adjacency(B)
     indices = anchor_search_permutation(
-        A, B, spectral_scores(a, b), lambda anchors: anchored_spectral_scores(a, b, anchors),
+        A, B, pair_spectral_scores(a, b), lambda anchors: anchored_spectral_scores(a, b, anchors),
         max_states=max_states)
     return permutation_matrix(indices)

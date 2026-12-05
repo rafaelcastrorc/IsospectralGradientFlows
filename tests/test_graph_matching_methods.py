@@ -149,10 +149,12 @@ class PinnedPermutations(unittest.TestCase):
 
     The pairs are the smallest validation pair of each hard-families graph family up to 36
     vertices, and two NCI molecule pairs on which FAQ from the convex start depends on the
-    floating-point summation order of its matrix products. `spectral` and `nauty` are
-    pinned to their outputs at the time the methods were ported; the other methods to the
-    outputs of the implementation they were ported from, the anchor-search code that trained
-    the spectral score network checkpoints. -1 marks a method that returned None.
+    floating-point summation order of its matrix products. `nauty` and the FAQ methods
+    without spectral scores are pinned to the outputs of the implementations they were
+    ported from. The methods built on eigenvectors are pinned to the outputs of the float64
+    PyTorch eigensolver on the CPU: several of these pairs have repeated eigenvalues, so
+    their scores depend on the basis the eigensolver returns. -1 marks a method that
+    returned None.
     """
 
     def test_every_method_returns_its_pinned_permutation(self):
@@ -248,8 +250,8 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "8f63a6b35eeff4b180c4c7a71ce5b3ce8ea0377fadb910706f09f95b5f5ea534"
-SPECTRAL_NETWORKS_IDENTITY = "a7046423147a9bef707792dbb3a297174833c53d10fbaf65a3e87f083cceeb2b"
+COMPARISON_METHODS_IDENTITY = "a715c332f925eb4fab8d1b867cf08246de5f6c9826be1db3174c1a97bd48afda"
+SPECTRAL_NETWORKS_IDENTITY = "5fca909e13d65802a5aa2b1a0047b171e06ac4d7b2eafbd78ff72b51c54c8944"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")

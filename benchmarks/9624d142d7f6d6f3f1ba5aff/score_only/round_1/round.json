@@ -1,0 +1,24 @@
+{
+  "model": "score_only",
+  "round": 1,
+  "experiment_id": "19af3c98da663e606c9ad4f7f6b8c9e6c1d54aa87def094d84258c4eb7e8be53",
+  "step": 13000,
+  "validation_score": 0.5650000000000001,
+  "sha256": "0cfa13edc00254ca6df0f144dda780b49b22debd4bcc1dd48679344f44d702f7",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Original reference run, gi_experiments.zip",
+  "training": {
+    "updates": 20000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

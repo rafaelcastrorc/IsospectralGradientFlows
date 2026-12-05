@@ -4,55 +4,84 @@ The eigenvector signs and bases of repeated eigenvalues are arbitrary. A global
 orthogonal alignment of the eigenvector magnitudes gives a first estimate; within
 each group of equal eigenvalues a second orthogonal alignment fixes the basis.
 The aligned eigenvectors give vertex-correspondence scores.
+
+The alignment runs in float64 PyTorch on a batch of pairs, on the device of the
+inputs, or on the CPU for MPS. When an eigenvalue repeats, or |U| |V|^T is singular,
+the scores depend on the basis the eigensolver returns, so they can differ between
+devices and library builds.
 """
 import numpy as np
+import torch
 
 from ..graphs import normalize_adjacency
 from ..permutations import round_scores
 
 
-def aligned_spectral_scores(U, V, values_b, threshold):
-    """Score vertex correspondences from the eigenvectors of two graphs.
+def float64_device(device):
+    """Device for float64 linear algebra: `device` itself, or the CPU for MPS, which has no float64."""
+    device = torch.device(device)
+    return torch.device("cpu") if device.type == "mps" else device
+
+
+def spectral_alignment(values_b, U, V, thresholds):
+    """Spectral matching matrices from the eigenvectors of A (U) and B (V), before rounding.
+
+    The closest orthogonal matrix to |U| |V|^T guesses the correspondence. Each block of
+    equal eigenvalues of B then gets the rotation that best aligns its eigenvectors. Every
+    input has a leading batch dimension, and the result stays on their device.
 
     Args:
-        U: Eigenvectors of A as columns, ordered by ascending eigenvalue.
-        V: Eigenvectors of B as columns, in the same order.
-        values_b: Ascending eigenvalues of B.
-        threshold: Largest difference between eigenvalues treated as equal when
-            grouping eigenvectors into eigenspaces.
+        values_b: Eigenvalues of B in ascending order, matching the columns of V.
+        U: Eigenvectors of A as columns, in the order of their eigenvalues.
+        V: Eigenvectors of B as columns.
+        thresholds: For each pair, the largest difference from a block's first eigenvalue
+            that joins the block.
 
     Returns:
-        An n x n matrix whose entry (i, j) scores matching vertex i of A to vertex j of B.
+        [batch, n, n] matrices whose entry (i, j) scores matching vertex i of A to vertex j of B.
     """
-    left, _, right = np.linalg.svd(np.abs(U) @ np.abs(V).T)
-    seed = left @ right
-    coordinates = U.T @ seed @ V
-    W = U.copy()
-    start = 0
-    while start < len(values_b):
-        end = start + 1
-        while end < len(values_b) and abs(values_b[end] - values_b[start]) <= threshold:
-            end += 1
-        left, _, right = np.linalg.svd(coordinates[start:end, start:end])
-        W[:, start:end] = U[:, start:end] @ (left @ right)
-        start = end
-    return W @ V.T
+    left, _, right = torch.linalg.svd(U.abs() @ V.abs().transpose(-2, -1))
+    coordinates = U.transpose(-2, -1) @ (left @ right) @ V
+    # The best rotation of a one-eigenvalue block is the sign of its coordinate.
+    signs = torch.where(coordinates.diagonal(dim1=-2, dim2=-1) < 0, -1.0, 1.0).to(U.dtype)
+    W = U * signs[:, None, :]
+    for pair, (values, threshold) in enumerate(zip(values_b.cpu().tolist(), thresholds)):
+        start = 0
+        while start < len(values):
+            end = start + 1
+            while end < len(values) and abs(values[end] - values[start]) <= threshold:
+                end += 1
+            if end - start > 1:
+                left, _, right = torch.linalg.svd(coordinates[pair, start:end, start:end])
+                W[pair, :, start:end] = U[pair, :, start:end] @ (left @ right)
+            start = end
+    return W @ V.transpose(-2, -1)
 
 
-def spectral_match(A, B, tolerance=1e-7):
-    """Reference heuristic: eigenvector magnitudes, block alignment, then Hungarian."""
+def spectral_match(A, B, tolerance=1e-7, compare_spectra=True, device="cpu"):
+    """Reference heuristic: eigenvector magnitudes, block alignment, then Hungarian.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        tolerance: Relative tolerance for equal spectra and for repeated eigenvalues.
+        compare_spectra: Return None when the spectra of A and B differ, which rules out an
+            exact match. Noisy pairs differ by construction, so their baseline skips the check.
+        device: Evaluation device; MPS runs on the CPU.
+    """
     if np.shape(A) != np.shape(B):
         return None
-    A, B = np.asarray(A, dtype=np.float64), np.asarray(B, dtype=np.float64)
-    values_a, U = np.linalg.eigh(A)
-    values_b, V = np.linalg.eigh(B)
-    if not np.allclose(values_a, values_b, rtol=tolerance, atol=tolerance):
+    device = float64_device(device)
+    A, B = (torch.as_tensor(np.asarray(M), dtype=torch.float64, device=device)[None] for M in (A, B))
+    values_a, U = torch.linalg.eigh(A)
+    values_b, V = torch.linalg.eigh(B)
+    if compare_spectra and not torch.allclose(values_a, values_b, rtol=tolerance, atol=tolerance):
         return None
-    threshold = tolerance * max(1.0, float(np.max(np.abs(values_b))))
-    return round_scores(aligned_spectral_scores(U, V, values_b, threshold))
+    threshold = tolerance * max(1.0, float(values_b.abs().max()))
+    return round_scores(spectral_alignment(values_b, U, V, [threshold])[0].cpu().numpy())
 
 
-def normalized_spectral_match(A, B):
+def normalized_spectral_match(A, B, device="cpu"):
     """`spectral_match` on the graphs normalized by their spectral radius.
 
     The learned models receive normalized graphs; this applies the spectral heuristic
@@ -63,27 +92,43 @@ def normalized_spectral_match(A, B):
     Args:
         A: Binary adjacency matrix of the first graph.
         B: Binary adjacency matrix of the second graph.
+        device: Evaluation device; MPS runs on the CPU.
     """
-    return spectral_match(normalize_adjacency(A), normalize_adjacency(B))
+    return spectral_match(normalize_adjacency(A), normalize_adjacency(B), device=device)
 
 
 def spectral_scores(A, B, tolerance=1e-5):
-    """Spectral correspondence scores without first checking that the spectra agree.
+    """Spectral correspondence scores of a batch, without checking that the spectra agree.
 
     The spectral score networks and the anchor search start from these scores, so a
-    pair whose spectra differ still receives scores.
+    pair whose spectra differ still receives scores. They are computed in float64 on
+    the device of A, or on the CPU for MPS, and returned with the device and dtype of A.
+
+    Args:
+        A: Adjacency matrices of the first graphs, [batch, n, n], usually normalized by
+            their spectral radius.
+        B: Adjacency matrices of the second graphs, normalized the same way.
+        tolerance: Absolute gap between eigenvalues of B that joins them in one block.
+    """
+    device = float64_device(A.device)
+    # Move before casting: MPS cannot hold float64.
+    _, U = torch.linalg.eigh(A.to(device).double())
+    values_b, V = torch.linalg.eigh(B.to(device).double())
+    return spectral_alignment(values_b, U, V, [tolerance] * len(A)).to(A.device, A.dtype)
+
+
+def pair_spectral_scores(A, B):
+    """`spectral_scores` of one pair of NumPy matrices, computed on the CPU in float64.
 
     Args:
         A: Adjacency matrix of the first graph, usually normalized by its spectral radius.
         B: Adjacency matrix of the second graph, normalized the same way.
-        tolerance: Largest absolute difference between eigenvalues of B treated as equal.
     """
-    _, U = np.linalg.eigh(np.asarray(A, dtype=np.float64))
-    values_b, V = np.linalg.eigh(np.asarray(B, dtype=np.float64))
-    return aligned_spectral_scores(U, V, values_b, tolerance)
+    A, B = (torch.as_tensor(np.asarray(M, dtype=np.float64))[None] for M in (A, B))
+    return spectral_scores(A, B)[0].numpy()
 
 
-def spectral_scores_match(A, B):
+def spectral_scores_match(A, B, device="cpu"):
     """Hungarian on the spectral scores that the spectral score networks start from.
 
     The scores come from the graphs normalized by their spectral radius. Unlike
@@ -92,8 +137,11 @@ def spectral_scores_match(A, B):
     Args:
         A: Binary adjacency matrix of the first graph.
         B: Binary adjacency matrix of the second graph.
+        device: Evaluation device; MPS runs on the CPU.
     """
-    return round_scores(spectral_scores(normalize_adjacency(A), normalize_adjacency(B)))
+    A, B = (torch.as_tensor(normalize_adjacency(M), dtype=torch.float64,
+                            device=float64_device(device))[None] for M in (A, B))
+    return round_scores(spectral_scores(A, B)[0].cpu().numpy())
 
 
 def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):
@@ -116,4 +164,4 @@ def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):
     for position, (i, j) in enumerate(anchors, 1):
         marked_a[i, i] += marker_weight * position
         marked_b[j, j] += marker_weight * position
-    return spectral_scores(marked_a, marked_b)
+    return pair_spectral_scores(marked_a, marked_b)

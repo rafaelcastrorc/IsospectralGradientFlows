@@ -1,9 +1,10 @@
 """Networks that refine spectral correspondence scores.
 
-`SpectralScoreNetwork` starts from the spectral scores of the two graphs instead of
-a learned flow. The correction network of the reference models refines them; its
-input channels are the spectral scores, the starting matrix `T0` (each with its
-positive and negative parts), and a constant channel.
+`SpectralScoreNetwork` starts from the spectral scores S of the two graphs instead of
+a learned flow. S has no parameters, so no training changes it. The correction network
+of the reference models refines S; its input channels are S, the starting matrix `T0`
+(each with its positive and negative parts), and a constant channel. Before training,
+the network already gives the spectral answer.
 
 `AnchorSupervisedScoreNetwork` has the same architecture. During training, some
 pairs mark between one and ceil(log2 n) true correspondences (anchors) in their
@@ -11,14 +12,13 @@ spectral scores, so the network learns to use anchors proposed by the anchor sea
 """
 import math
 
-import numpy as np
 import torch
 from torch import nn
 
 from ..graphs import normalize_adjacency
 from ..permutations import permutation_matrix
 from ..solvers.anchor_search import anchor_search_permutation
-from ..solvers.spectral import anchored_spectral_scores, spectral_scores
+from ..solvers.spectral import anchored_spectral_scores, pair_spectral_scores, spectral_scores
 from .flows import LearnedFlowNetwork, _batch_inputs
 
 
@@ -26,22 +26,15 @@ class SpectralScoreNetwork(nn.Module):
     """Correct spectral correspondence scores with the reference correction network."""
 
     def __init__(self, width=32, depth=3, seed=0):
-        """Initialize the correction network as the original spectral score network did.
-
-        Args:
+        """Args:
             width: Channels of each hidden layer.
             depth: Number of hidden layers.
-            seed: Initialization seed. The correction network is first drawn with seed
-                2 * seed + 1, as in `ReferenceScoreNetwork`; its first layer is then
-                redrawn from `seed` with seven input channels. The checkpoints were
-                trained from this initialization.
+            seed: Initialization seed; the correction network uses 2 * seed + 1, as in
+                `ReferenceScoreNetwork`.
         """
         super().__init__()
-        self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1)
         # Seven input channels instead of the flow's four; see `scores_from_seeds`.
-        generator = torch.Generator().manual_seed(int(seed))
-        self.recovery.weights[0] = nn.Parameter(
-            torch.randn(7, width, 7, generator=generator) / math.sqrt(7 * 7))
+        self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1, input_channels=7)
 
     def scores_from_seeds(self, A, B, theta, seeds):
         """Refine given spectral scores.
@@ -50,20 +43,13 @@ class SpectralScoreNetwork(nn.Module):
             A: Normalized adjacency matrices, [batch, n, n].
             B: Normalized adjacency matrices of the relabeled graphs, [batch, n, n].
             theta: Random orthogonal starting matrices, [batch, n, n].
-            seeds: Spectral scores for each pair, [batch, n, n], as a NumPy array or a
-                tensor on any device.
+            seeds: Spectral scores for each pair, [batch, n, n], on the device of A.
         """
         n = A.shape[-1]
-        seeds = torch.as_tensor(seeds, dtype=A.dtype, device=A.device)
         s, t = math.sqrt(n) * seeds, math.sqrt(n) * theta
         H = torch.stack((s, s.relu(), (-s).relu(), t, t.relu(), (-t).relu(),
                          torch.ones_like(s)), dim=1)
-        network = self.recovery
-        for layer, (weight, bias) in enumerate(zip(network.weights, network.biases)):
-            H = network._aggregate(weight, bias, H, A, B)
-            if layer + 1 < len(network.weights):
-                H = network.activation(H)
-        return seeds + H[:, 0]
+        return seeds + self.recovery.layers(H, A, B)
 
     def anchored_scores(self, A, B, theta, anchors):
         """Scores for one pair after marking the anchors in its spectral scores.
@@ -78,15 +64,13 @@ class SpectralScoreNetwork(nn.Module):
             raise ValueError("Anchored scoring takes one pair at a time.")
         seeds = anchored_spectral_scores(A[0].detach().cpu().numpy(),
                                          B[0].detach().cpu().numpy(), anchors)
+        seeds = torch.as_tensor(seeds, dtype=A.dtype, device=A.device)
         return self.scores_from_seeds(A, B, theta, seeds[None])[0]
 
     def forward(self, A, B, theta0):
         parameter = self.recovery.biases[0]
         A, B, theta, unbatched = _batch_inputs(A, B, theta0, parameter.device, parameter.dtype)
-        with torch.no_grad():
-            seeds = np.stack([spectral_scores(a, b)
-                              for a, b in zip(A.cpu().numpy(), B.cpu().numpy())])
-            seeds = torch.as_tensor(seeds, dtype=theta.dtype, device=theta.device)
+        seeds = spectral_scores(A.detach(), B.detach())
         output = {"theta": seeds, "scores": self.scores_from_seeds(A, B, theta, seeds)}
         return {key: value[0] for key, value in output.items()} if unbatched else output
 
@@ -131,8 +115,9 @@ def network_anchor_search_match(model, A, B, T0, *, max_states):
     parameter = model.recovery.biases[0]
     a, b, theta = (torch.as_tensor(x, dtype=parameter.dtype, device=parameter.device)[None]
                    for x in (normalize_adjacency(A), normalize_adjacency(B), T0))
-    seeds = spectral_scores(a[0].cpu().numpy(), b[0].cpu().numpy())
-    scores = model.scores_from_seeds(a, b, theta, seeds[None])[0].cpu().numpy()
+    seeds = pair_spectral_scores(a[0].cpu().numpy(), b[0].cpu().numpy())
+    scores = model.scores_from_seeds(
+        a, b, theta, torch.as_tensor(seeds, dtype=a.dtype, device=a.device)[None])[0].cpu().numpy()
 
     def anchored_scores(anchors):
         return model.anchored_scores(a, b, theta, anchors).cpu().numpy()

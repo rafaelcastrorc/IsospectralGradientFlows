@@ -51,18 +51,23 @@ class LearnedFlowNetwork(nn.Module):
     which corrects the final orthogonal matrix.
     """
 
-    def __init__(self, width=32, depth=3, activation="tanh", seed=0):
+    def __init__(self, width=32, depth=3, activation="tanh", seed=0, input_channels=4):
+        """Args:
+            input_channels: Feature channels of each vertex pair that `layers` receives.
+                `forward` builds four from theta; other models build their own.
+        """
         super().__init__()
 
         width = _positive_integer(width, "width")
         depth = _positive_integer(depth, "depth")
+        input_channels = _positive_integer(input_channels, "input_channels")
 
         self.activation = torch.tanh if activation == "tanh" else activation
 
         if not callable(self.activation):
             raise TypeError("activation must be 'tanh' or a callable such as torch.relu.")
 
-        dimensions = [4] + [width] * depth + [1]
+        dimensions = [input_channels] + [width] * depth + [1]
         generator = torch.Generator(device="cpu").manual_seed(int(seed))
 
         self.weights = nn.ParameterList()
@@ -129,6 +134,13 @@ class LearnedFlowNetwork(nn.Module):
             torch.ones_like(theta) * step_fraction
         ), dim=1)
 
+        return self.layers(H, A, B)
+
+    def layers(self, H, A, B):
+        """Run every layer on vertex-pair features H [batch, input_channels, n, n].
+
+        Returns the single output channel, [batch, n, n].
+        """
         for layer, (weight, bias) in enumerate(
             zip(self.weights, self.biases)
         ):

@@ -1,0 +1,109 @@
+"""Rounds of trained weights of the reference models, one folder per training run.
+
+The weights of a model trained on one dataset live in
+`<root>/<dataset id prefix>/<model name>/round_<k>/`. Each round holds `best.pt` and
+`round.json`, which records the experiment identifier, the selected update, the
+validation score, the SHA-256 hash of the weights, the dataset, and the training
+settings. Retraining adds a round; earlier rounds never change.
+"""
+import json
+from pathlib import Path
+import re
+import shutil
+
+from .checkpoints import load_checkpoint, sha256_file
+from .training import _overflow_safe_gradient_clipping, check_cuda_training, fit
+
+
+def model_folder(root, dataset_id, name):
+    """Folder of one model's rounds for one dataset.
+
+    Args:
+        root: The repository's `benchmarks` folder.
+        dataset_id: Full identifier of the dataset the model is trained on.
+        name: Key of the model in `REFERENCE_MODELS`.
+    """
+    return Path(root) / dataset_id[:24] / name
+
+
+def round_folders(folder):
+    """Round folders of one model, from oldest to latest; unfinished `.partial` copies are skipped."""
+    folder = Path(folder)
+    rounds = [(int(match[1]), path) for path in (folder.iterdir() if folder.is_dir() else ())
+              if path.is_dir() and (match := re.fullmatch(r"round_(\d+)", path.name))]
+    return [path for _, path in sorted(rounds)]
+
+
+def load_round(model, folder, *, dataset_id, device):
+    """Load and freeze the weights of one round after checking them against its record.
+
+    Args:
+        model: Freshly built model of the round's architecture.
+        folder: The round folder.
+        dataset_id: Identifier of the dataset in use, or its first 24 characters; the round
+            must be trained on it.
+        device: Device that runs the loaded model.
+
+    Returns:
+        The model and the metadata of `load_checkpoint`, with the round number.
+    """
+    folder = Path(folder)
+    record = json.loads((folder / "round.json").read_text(encoding="utf-8"))
+    if not record["dataset_id"].startswith(dataset_id):
+        raise ValueError(f"Round trained on dataset {record['dataset_id'][:24]}, "
+                         f"not {dataset_id[:24]}: {folder}")
+    path = folder / "best.pt"
+    if sha256_file(path) != record["sha256"]:
+        raise ValueError(f"Weights differ from their round record: {path}")
+    model, metadata = load_checkpoint(model, path, expected_id=record["experiment_id"],
+                                      expected_step=record["step"], freeze=True, device=device)
+    return model, {**metadata, "round": record["round"]}
+
+
+def train_round(folder, model, loss_fn, train_pools, validation_cases, *, training, dataset_id,
+                device, run_root, seed, runtime, source):
+    """Train a model with `fit` and save its validation-selected weights as the next round.
+
+    The round is written to a `.partial` folder and renamed when complete, so an
+    interrupted copy never becomes the latest round. An interrupted training run resumes
+    from `run_root / "round_<k>"` when called again.
+
+    Args:
+        folder: The model's folder of rounds (`model_folder`).
+        model: Freshly built model.
+        loss_fn: Training objective of the model.
+        train_pools: Training structures by graph size.
+        validation_cases: Validation pairs that select the checkpoint.
+        training: Complete training settings for `fit`, recorded with the round.
+        dataset_id: Full identifier of the training dataset.
+        device: Training device.
+        run_root: Folder of the training runs; round k trains in its `round_<k>` folder.
+        seed: Initialization and sampling seed of the run.
+        runtime: The notebook runtime, which names the provider and checks CUDA.
+        source: Description of the run, recorded with the round.
+
+    Returns:
+        The new round folder.
+    """
+    folder = Path(folder)
+    rounds = round_folders(folder)
+    number = int(rounds[-1].name.removeprefix("round_")) + 1 if rounds else 1
+    check_cuda_training(training, train_pools, device=device, runtime=runtime)
+    with _overflow_safe_gradient_clipping():
+        trained = fit(model, loss_fn, train_pools, validation_cases, device=device,
+                      output_dir=Path(run_root) / f"round_{number}", name=folder.name, seed=seed,
+                      provider_name=runtime.name, **training)
+    destination = folder / f"round_{number}"
+    staging = destination.with_name(f"{destination.name}.partial")
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    shutil.copyfile(trained["checkpoint"], staging / "best.pt")
+    record = dict(
+        model=folder.name, round=number, experiment_id=trained["experiment_id"],
+        step=trained["best_step"], validation_score=trained["best_validation"],
+        sha256=sha256_file(staging / "best.pt"), dataset_id=dataset_id, source=source,
+        training=training,
+    )
+    (staging / "round.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    staging.rename(destination)
+    return destination

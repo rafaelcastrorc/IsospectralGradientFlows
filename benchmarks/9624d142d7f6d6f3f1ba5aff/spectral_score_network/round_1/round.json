@@ -1,0 +1,24 @@
+{
+  "model": "spectral_score_network",
+  "round": 1,
+  "experiment_id": "eb79a0f8b7ec78e4696f79954fd112d77c853bece868a22ba9afff88f6e1113a",
+  "step": 6000,
+  "validation_score": 0.9237500000000001,
+  "sha256": "33008d60f73f228a1ab35d54b50be5e506eec1768cfd563fae340edce23fde01",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Run on the oscar/spectral-model branch",
+  "training": {
+    "updates": 20000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

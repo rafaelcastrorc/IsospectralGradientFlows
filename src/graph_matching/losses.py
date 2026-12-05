@@ -123,7 +123,8 @@ def make_anchor_supervised_loss(model, unmarked_probability=0.5):
             rows = torch.randperm(n)[:depth].tolist()
             anchors = [(i, int(planted[k, i])) for i in rows]
             seeds.append(anchored_spectral_scores(graphs_a[k], graphs_b[k], anchors))
-        scores = model.scores_from_seeds(A, B, T0, np.stack(seeds))
+        seeds = torch.as_tensor(np.stack(seeds), dtype=A.dtype, device=A.device)
+        scores = model.scores_from_seeds(A, B, T0, seeds)
         loss, metrics = reference_score_loss({"scores": scores}, batch, temperature)
         metrics["training_anchor_depth"] = depths.float().mean()
         metrics["training_unmarked_fraction"] = (depths == 0).float().mean()
