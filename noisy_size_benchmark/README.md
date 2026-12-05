@@ -36,6 +36,8 @@ Run everything from this folder.
 | `sh harness/run_larger.sh` | `results/noise_larger_rows.csv`, `results/noise_larger_learned_flow_<level>.csv` |
 | `.venv/bin/python harness/run_noise.py --split <split> --methods "learned flow + recovery + FAQ" "recovery only + FAQ" "spectral score model + FAQ" "spectral matching + FAQ" --out results/noise_refinement_<split>_rows.csv` | `results/noise_refinement_<split>_rows.csv` |
 | `.venv/bin/python harness/check_faq_start.py` | `results/faq_start_validation.csv` |
+| `.venv/bin/python harness/run_noise.py --split <split> --methods GRAMPA "degree profile" --out results/noise_baselines_<split>_rows.csv` | `results/noise_baselines_<split>_rows.csv` |
+| `.venv/bin/python harness/check_grampa_eta.py` | `results/grampa_eta_validation.csv` |
 | `.venv/bin/python harness/check_scaling.py` | `results/noise_scaling_check_validation.csv` |
 | `.venv/bin/python harness/check_spectral_variants.py` | `results/spectral_model_eigensolver_variants*.csv` |
 
@@ -57,10 +59,15 @@ The notebook reads the saved results; set `RUN = True` in its first code cell to
 | `harness/summarize.py`, `harness/figures.py` | Tables and figures used by the notebook |
 | `tests/check_harness.py` | Noise, metrics, parity with the template evaluation, larger pairs |
 | `tests/check_refinement.py` | FAQ started from model scores |
+| `tests/check_baselines.py` | GRAMPA and degree profile matching |
 
 ## FAQ started from model scores
 
 `<method> + FAQ` runs a model once, turns its scores into a doubly stochastic matrix (Sinkhorn, temperature 2), averages it with the barycenter and runs FAQ once from there. Temperature and weight were chosen on validation with `check_faq_start.py`. `spectral matching + FAQ` uses no trained weights.
+
+## GRAMPA and degree profile matching
+
+`GRAMPA` follows Fan, Mao, Wu and Xu (2020), with eta = 0.03 chosen on validation with `check_grampa_eta.py`. `degree profile` follows Ding, Ma, Wu and Xu (2021): Hungarian on the Wasserstein-1 distance between neighbor degree distributions, without the paper's clean-up stage.
 
 ## Adding a method
 
