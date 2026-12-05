@@ -1,12 +1,21 @@
-"""Regression tests for the noise and larger-graph benchmark definitions in the notebook."""
+"""Regression tests for the notebook's benchmark list, its rounds of weights, and the noise and
+larger-graph benchmark."""
 
 import ast
+from collections.abc import Callable
+import contextlib
+from dataclasses import dataclass, field
 import functools
 import hashlib
 import json
+import io
 import math
 import operator
 from pathlib import Path
+import re
+import shutil
+import tempfile
+import types
 import unittest
 
 import numpy as np
@@ -259,20 +268,17 @@ class SeveralStarts(unittest.TestCase):
         rng = np.random.default_rng(0)
         self.cases = [dict(case_id=f"pair{i}", n=6, T0=self.ns["haar_orthogonal"](6, rng)) for i in range(5)]
 
-    def test_keeps_the_closest_start(self):
-        rows = self.ns["evaluate_model_starts"](None, self.cases, "cpu", name="m", start_budgets=(3, 1),
+    def test_every_start_is_reported(self):
+        rows = self.ns["evaluate_model_starts"](None, self.cases, "cpu", name="m", starts=3,
                                                 recovery_method="hungarian")
-        self.assertEqual(list(rows["method"].unique()), ["m", "m, 3 starts"])
+        self.assertEqual(len(rows), 3 * len(self.cases))
         self.assertTrue(all(call == {"recovery_method": "hungarian"} for call in self.calls))
-        for budget in (1, 3):
-            report = rows[rows["starts"] == budget]
-            self.assertEqual(list(report["case_id"]), [case["case_id"] for case in self.cases])
-            self.assertTrue((report["seconds"] == budget).all())
-            for case, (_, row) in zip(self.cases, report.iterrows()):
-                scores = [math.inf if self.ns["start_matrix"](case, k)[0, 0] < -0.9 else
-                          int(1000 * abs(float(self.ns["start_matrix"](case, k)[0, 0]))) for k in range(budget)]
-                self.assertEqual(row["chosen_start"], int(np.argmin(scores)))
-        self.assertTrue((rows[rows["starts"] == 1]["chosen_start"] == 0).all())
+        for (_, row) in rows.iterrows():
+            case = next(case for case in self.cases if case["case_id"] == row["case_id"])
+            first = float(self.ns["start_matrix"](case, row["start"])[0, 0])
+            expected = None if first < -0.9 else int(1000 * abs(first))
+            self.assertEqual(row["mismatched_edges"], expected)
+        self.assertEqual(sorted(rows["start"].unique()), [0, 1, 2])
 
     def test_start_matrices(self):
         case = self.cases[0]
@@ -283,17 +289,182 @@ class SeveralStarts(unittest.TestCase):
         self.assertFalse(np.array_equal(second, self.ns["start_matrix"](self.cases[1], 2)))
 
 
-class MethodLabels(unittest.TestCase):
+@unittest.skipIf(pd is None, "pandas is required")
+class StartSensitivity(unittest.TestCase):
+    def setUp(self):
+        attempts = {  # level, pair: mismatched vertex pairs and correctness of starts 0, 1, 2.
+            ("clean", "p1"): ([3, 0, 0], [False, True, True]),
+            ("clean", "p2"): ([2, 4, 1], [False, False, False]),
+            ("5%", "p3"): ([5, 2, 2], [False, True, False]),
+            ("5%", "p4"): ([1, 3, 0], [True, False, False]),
+        }
+        rows = [dict(method="m", seed=0, level=level, case_id=pair, start=start, mismatched_edges=mismatches[start],
+                     correct=correct[start], seconds=1.0)
+                for (level, pair), (mismatches, correct) in attempts.items() for start in (2, 0, 1)]
+        tables = notebook_definitions("start_sensitivity_tables")["start_sensitivity_tables"]
+        self.tables = tables(pd.DataFrame(rows), (1, 3))
+
+    def row(self, name, **keys):
+        table = self.tables[name]
+        for key, value in keys.items():
+            table = table[table[key] == value]
+        self.assertEqual(len(table), 1)
+        return table.iloc[0]
+
+    def test_accuracy_of_each_start(self):
+        self.assertEqual([self.row("per_start", level="clean", start=k)["accuracy"] for k in range(3)], [0, 0.5, 0.5])
+        spread = self.row("spread", level="clean")
+        self.assertEqual((spread["t0"], spread["minimum"], spread["maximum"]), (0, 0, 0.5))
+        self.assertAlmostEqual(spread["mean"], 1 / 3)
+        # Levels keep the order in which they were run, not alphabetical order.
+        self.assertEqual(list(self.tables["spread"]["level"]), ["clean", "5%"])
+
+    def test_verified_stop_on_clean_pairs(self):
+        stop = self.row("verified_stop", budget=3)
+        self.assertEqual((stop["solved"], stop["mean_starts"], stop["mean_seconds"]), (0.5, 2.5, 2.5))
+        stop = self.row("verified_stop", budget=1)
+        self.assertEqual((stop["solved"], stop["mean_starts"], stop["mean_seconds"]), (0, 1, 1))
+
+    def test_fewest_mismatches_and_selection_gap(self):
+        kept = self.row("fewest_mismatches", level="5%", budget=3)
+        self.assertEqual((kept["accuracy"], kept["some_start_correct"], kept["mean_seconds"]), (0.5, 1, 3))
+        kept = self.row("fewest_mismatches", level="5%", budget=1)
+        self.assertEqual((kept["accuracy"], kept["some_start_correct"], kept["mean_seconds"]), (0.5, 0.5, 1))
+        self.assertEqual(self.row("fewest_mismatches", level="clean", budget=3)["accuracy"], 0.5)
+
+
+def benchmark_definitions(*names, **namespace):
+    """Load the benchmark list with stand-ins for the models, losses, and solvers it names."""
+    model_methods = {"__init__": lambda self, **settings: None, "to": lambda self, device: self,
+                     "eval": lambda self: self, "requires_grad_": lambda self, value: self}
+    stand_ins = {name: type(name, (), model_methods)
+                 for name in ("ReferenceLearnedFlow", "ReferenceScoreNetwork",
+                              "SpectralSeedRecoveryNetwork", "FixedFlow")}
+    stand_ins.update({name: (lambda *args, **kwargs: None) for name in
+                      ("reference_flow_loss", "reference_score_loss", "spectral_match",
+                       "faq_match", "nauty_match")})
+    return notebook_definitions(
+        "ModelBenchmark", "SolverBenchmark", "BENCHMARKS", "BENCHMARKS_BY_NAME", "TRAINED_BENCHMARKS",
+        *names, dataclass=dataclass, field=field, Callable=Callable, json=json, re=re, shutil=shutil,
+        Path=Path, REFERENCE_SEED=0, **{**stand_ins, **namespace})
+
+
+class Benchmarks(unittest.TestCase):
+    def test_one_list_of_every_benchmark(self):
+        ns = benchmark_definitions()
+        self.assertEqual([benchmark.name for benchmark in ns["BENCHMARKS"]], [
+            "learned_flow", "score_only", "spectral_seed_recovery", "spectral", "spectral_any_spectra",
+            "faq", "faq_10_starts", "nauty", "fixed_brockett", "fixed_nonnegative"])
+        losses = {benchmark.name: benchmark.loss for benchmark in ns["TRAINED_BENCHMARKS"]}
+        self.assertEqual(losses, {"learned_flow": ns["reference_flow_loss"],
+                                  "score_only": ns["reference_score_loss"],
+                                  "spectral_seed_recovery": ns["reference_score_loss"]})
+        fixed = ns["BENCHMARKS_BY_NAME"]["fixed_nonnegative"].factory
+        self.assertIs(fixed.func, ns["FixedFlow"])
+        self.assertEqual(fixed.keywords, dict(steps=30, step_size=0.25, penalty=0.1))
+
     def test_labels_and_order(self):
-        ns = notebook_definitions("METHOD_NAMES", "_start_budget", "method_display_name", "method_order")
+        ns = benchmark_definitions("METHOD_NAMES", "method_display_name", "method_order")
         self.assertEqual(ns["method_display_name"]("spectral_seed_recovery"),
                          "Non-learnable spectral seed + recovery (Oscar)")
-        self.assertEqual(ns["method_display_name"]("learned_flow, 10 starts"), "Learned flow + recovery, 10 starts")
         self.assertEqual(ns["method_display_name"]("faq_10_starts"), "FAQ, 10 starts")
-        self.assertEqual(ns["method_display_name"]("my model, 3 starts"), "my model, 3 starts")
-        methods = ["my model", "nauty", "learned_flow, 10 starts", "learned_flow", "faq"]
+        self.assertEqual(ns["method_display_name"]("my model"), "my model")
+        methods = ["my model", "nauty", "fixed_brockett", "learned_flow", "faq"]
         self.assertEqual(sorted(methods, key=ns["method_order"]),
-                         ["learned_flow", "learned_flow, 10 starts", "faq", "nauty", "my model"])
+                         ["learned_flow", "faq", "nauty", "fixed_brockett", "my model"])
+
+    def test_repository_rounds_match_their_records(self):
+        ns = benchmark_definitions("sha256_file")
+        root = NOTEBOOK.parent / "benchmarks"
+        for benchmark in ns["TRAINED_BENCHMARKS"]:
+            record = json.loads((root / benchmark.name / "round_1" / "round.json").read_text())
+            self.assertEqual((record["benchmark"], record["round"]), (benchmark.name, 1))
+            self.assertEqual(ns["sha256_file"](root / benchmark.name / "round_1" / "best.pt"), record["sha256"])
+
+
+class BenchmarkRounds(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.loaded, self.fitted = [], []
+
+        def load_checkpoint(model, path, *, expected_id, expected_step, freeze):
+            self.loaded.append((Path(path), expected_id, expected_step, freeze))
+            return model, {"best_step": expected_step}
+
+        def fit(model, loss_fn, train_pools, validation_cases, *, output_dir, **settings):
+            checkpoint = Path(output_dir) / "best.pt"
+            checkpoint.write_bytes(b"retrained")
+            self.fitted.append((loss_fn, Path(output_dir), settings))
+            return dict(checkpoint=str(checkpoint), experiment_id="new", best_step=7, best_validation=0.5)
+
+        def work_dir(*parts):
+            folder = self.root / "work" / Path(*parts)
+            folder.mkdir(parents=True, exist_ok=True)
+            return folder
+
+        self.ns = benchmark_definitions(
+            "sha256_file", "benchmark_rounds", "load_benchmark_round", "retrain_benchmark",
+            "retrain_benchmarks", "load_benchmarks", contextlib=contextlib,
+            load_checkpoint=load_checkpoint, fit=fit, work_dir=work_dir,
+            _overflow_safe_gradient_clipping=contextlib.nullcontext, BENCHMARKS_ROOT=self.root / "benchmarks",
+            DEVICE="cpu", runtime=types.SimpleNamespace(name="local"), train_pools={}, validation_cases=[],
+            training_settings={"updates": 20, "log_every": 5}, dataset_id="data", QUICK_CHECK=False,
+            DATA_SOURCE="reference")
+
+    def add_round(self, name, number, weights=b"weights"):
+        folder = self.root / "benchmarks" / name / f"round_{number}"
+        folder.mkdir(parents=True)
+        (folder / "best.pt").write_bytes(weights)
+        record = dict(benchmark=name, round=number, experiment_id=f"id{number}", step=number * 100,
+                      sha256=hashlib.sha256(weights).hexdigest())
+        (folder / "round.json").write_text(json.dumps(record))
+        return folder
+
+    def test_latest_round_is_loaded(self):
+        for number in (1, 2, 10):
+            self.add_round("score_only", number)
+        (self.root / "benchmarks" / "score_only" / "round_11.partial").mkdir()
+        self.add_round("learned_flow", 1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            models, checkpoints = self.ns["load_benchmarks"]()
+        self.assertEqual({name: metadata["round"] for name, metadata in checkpoints.items()},
+                         {"score_only": 10, "learned_flow": 1})
+        self.assertEqual(self.loaded[1][1:], ("id10", 1000, True))
+        # Oscar's model has no round here; the fixed flows need no weights.
+        self.assertEqual(set(models), {"learned_flow", "score_only", "fixed_brockett", "fixed_nonnegative"})
+
+    def test_changed_weights_are_rejected(self):
+        folder = self.add_round("score_only", 1)
+        (folder / "best.pt").write_bytes(b"changed")
+        benchmark = self.ns["BENCHMARKS_BY_NAME"]["score_only"]
+        with self.assertRaisesRegex(ValueError, "differ from their round record"):
+            self.ns["load_benchmark_round"](benchmark, folder)
+
+    def test_retraining_adds_a_round(self):
+        first = self.add_round("spectral_seed_recovery", 1)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.ns["retrain_benchmarks"](("spectral_seed_recovery",))
+        self.assertEqual((first / "best.pt").read_bytes(), b"weights")
+        second = self.root / "benchmarks" / "spectral_seed_recovery" / "round_2"
+        self.assertEqual((second / "best.pt").read_bytes(), b"retrained")
+        record = json.loads((second / "round.json").read_text())
+        self.assertEqual((record["round"], record["experiment_id"], record["step"]), (2, "new", 7))
+        self.assertEqual(record["sha256"], hashlib.sha256(b"retrained").hexdigest())
+        self.assertFalse((second.parent / "round_2.partial").exists())
+        loss_fn, output_dir, settings = self.fitted[0]
+        self.assertIs(loss_fn, self.ns["reference_score_loss"])
+        self.assertEqual(output_dir.parts[-2:], ("spectral_seed_recovery", "round_2"))
+        self.assertEqual(settings["updates"], 20)
+
+    def test_retraining_needs_a_trainable_benchmark_and_the_full_reference_data(self):
+        with self.assertRaisesRegex(ValueError, "Not trainable"):
+            self.ns["retrain_benchmarks"](("faq",))
+        self.ns["QUICK_CHECK"] = True
+        with self.assertRaisesRegex(ValueError, "full reference data"):
+            self.ns["retrain_benchmarks"](("score_only",))
+        self.ns["retrain_benchmarks"](())
+        self.assertEqual(self.fitted, [])
 
 
 @unittest.skipIf(torch is None or pd is None, "PyTorch, pandas, and SciPy are required")
