@@ -1,5 +1,5 @@
 """Behavioral contracts that matter when a notebook moves between hosts."""
-from contextlib import ExitStack
+from contextlib import AbstractContextManager, ExitStack
 import hashlib
 import json
 import os
@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import types
 from typing import BinaryIO, Mapping
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from zipfile import ZipFile, ZipInfo
 
 from experiment_runtime import (
@@ -21,7 +21,7 @@ from experiment_runtime.dependencies import ensure_dependencies
 from notebook_runtime import ColabProvider, KaggleProvider, resolve_provider
 
 
-def interrupt_zip_member(suffix: str):
+def interrupt_zip_member(suffix: str) -> AbstractContextManager[object]:
     """Patch ZipFile.open to fail on every member whose name ends with `suffix`."""
     original_open = ZipFile.open
 
@@ -475,7 +475,8 @@ assert "torch" not in sys.modules
         self.assertEqual((local.output_dir('runs') / 'latest.pt').read_bytes(), b'checkpoint')
 
     def fake_cuda_torch(self, *, name: str = 'Tesla T4', capability: tuple[int, int] = (7, 5),
-                        version: str = '2.14.1+cu130', backend: str = 'Default'):
+                        version: str = '2.14.1+cu130', backend: str = 'Default'
+                        ) -> types.SimpleNamespace:
         """A stand-in for torch with one CUDA device; `self.backend` is its solver preference."""
         self.backend = backend
 
@@ -500,8 +501,8 @@ assert "torch" not in sys.modules
             version=types.SimpleNamespace(cuda='13.0'), __version__=version,
         )
 
-    def cuda_check(self, torch: types.SimpleNamespace, **options: object):
-        """Patch in `torch` and the CUDA operation check; yields the check's mock."""
+    def cuda_check(self, torch: types.SimpleNamespace, **options: object) -> MagicMock:
+        """Patch in `torch` and the CUDA operation check; return the check's mock."""
         stack = ExitStack()
         stack.enter_context(patch.dict(sys.modules, {'torch': torch}))
         check = stack.enter_context(

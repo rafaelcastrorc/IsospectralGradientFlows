@@ -115,12 +115,12 @@ class StorageProvider(ABC):
     @property
     def info(self) -> StorageInfo:
         """Return the retention metadata from a successful preparation."""
-        self._require_prepared()
-        return self._info
+        return self._require_prepared()
 
-    def _require_prepared(self) -> None:
+    def _require_prepared(self) -> StorageInfo:
         if self._info is None:
             raise RuntimeError("Call provider.prepare() before opening a workspace.")
+        return self._info
 
     def layout(self, project: str, backup_name: str | None = None) -> StorageLayout:
         """Resolve the workspace and backup paths for a project.
