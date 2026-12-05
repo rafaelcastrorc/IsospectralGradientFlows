@@ -59,12 +59,20 @@ polymer chain pairs. The last two include non-isomorphic pairs.
 2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
    Section 10.1 compares every baseline on the validation pairs, including the
    nonlearned methods listed in Section 5 and the anchor search scored by each
-   spectral score network. Choose the nonlearned methods with `BASELINE_METHODS`.
+   spectral score network. Choose the nonlearned methods with `BASELINE_METHODS`
+   and the number of anchor lists each anchor search may try per pair with
+   `ANCHOR_STATES` (32 by default, the budget the spectral score networks were
+   evaluated with).
 3. To evaluate the frozen baselines on the held-out test pairs, set
    `EVALUATE_BASELINE_TEST = True` in Section 10.2 and type `TEST` at the
    prompt. For the transfer pairs, set `EVALUATE_TRANSFER = True` in Section
    10.3. Accuracy counts isomorphic pairs; a separate table reports which exact
    methods certify the non-isomorphic pairs.
+
+Each baseline comparison is saved under the workspace and named by its pairs,
+methods and evaluation code. Running Section 10 again, or evaluating a custom
+model in Section 11.4 on the same pairs, loads the saved comparison instead of
+evaluating the nonlearned methods again.
 
 ```text
 gi_experiments/
@@ -79,6 +87,14 @@ gi_experiments/
     ├── nci_molecule_pairs/pairs.pkl
     └── polymer_chain_pairs/pairs.pkl
 ```
+
+## Train a model of Section 8 again
+
+In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
+`"learned_flow"`, `"score_only"`, `"spectral_score_network"` or
+`"anchor_supervised_network"`. Section 11.3 trains that model with its own loss
+on the selected dataset, and the spectral score networks are also compared with
+their anchor search. The sweep below varies single-network flows only.
 
 ## Tune a single-network learned flow
 
@@ -162,7 +178,9 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
 losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
 evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
-NetworkX, pynauty and, for Bliss, python-igraph.
+NetworkX, pynauty and, for Bliss, python-igraph. The FAQ convex-relaxation
+start and GRAMPA are ported from code under their own licenses, included in
+`graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash

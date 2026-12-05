@@ -17,7 +17,7 @@ from torch import nn
 
 from ..graphs import normalize_adjacency
 from ..permutations import permutation_matrix
-from ..solvers.anchor_search import ANCHOR_STATES, anchor_search_permutation
+from ..solvers.anchor_search import anchor_search_permutation
 from ..solvers.spectral import anchored_spectral_scores, spectral_scores
 from .flows import LearnedFlowNetwork, _batch_inputs
 
@@ -26,6 +26,16 @@ class SpectralScoreNetwork(nn.Module):
     """Correct spectral correspondence scores with the reference correction network."""
 
     def __init__(self, width=32, depth=3, seed=0):
+        """Initialize the correction network as the original spectral score network did.
+
+        Args:
+            width: Channels of each hidden layer.
+            depth: Number of hidden layers.
+            seed: Initialization seed. The correction network is first drawn with seed
+                2 * seed + 1, as in `ReferenceScoreNetwork`; its first layer is then
+                redrawn from `seed` with seven input channels. The checkpoints were
+                trained from this initialization.
+        """
         super().__init__()
         self.recovery = LearnedFlowNetwork(width, depth, seed=2 * int(seed) + 1)
         # Seven input channels instead of the flow's four; see `scores_from_seeds`.
@@ -99,7 +109,7 @@ class AnchorSupervisedScoreNetwork(SpectralScoreNetwork):
 
 
 @torch.inference_mode()
-def network_anchor_search_match(model, A, B, T0, *, max_states=ANCHOR_STATES):
+def network_anchor_search_match(model, A, B, T0, *, max_states):
     """Anchor search scored by a spectral score network, one pair at a time.
 
     The network's rounded scores are tried first, then the rounded spectral scores it

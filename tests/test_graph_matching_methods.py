@@ -1,9 +1,9 @@
 """Matching methods, anchor search and pair sets on small graphs."""
-from functools import partial
 import importlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -19,12 +19,13 @@ else:
     from graph_matching.datasets import (
         check_pair, pair_set_fingerprint, read_pair_set, write_pair_set,
     )
-    from graph_matching.evaluation import evaluate_model, evaluate_solver
+    from graph_matching.evaluation import evaluate_model
     from graph_matching.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
     from graph_matching.losses import make_anchor_supervised_loss
     from graph_matching.methods import (
-        NONLEARNED_METHODS, certify_non_isomorphic, evaluate_nonlearned,
+        FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, Method,
+        certify_non_isomorphic, evaluate_network_anchor_search, evaluate_nonlearned,
     )
     from graph_matching.models.spectral_scores import (
         AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
@@ -67,7 +68,7 @@ class MatchingMethods(unittest.TestCase):
 
     def test_every_method_matches_a_relabeled_rigid_graph(self):
         case = relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=3)), seed=4)
-        rows = evaluate_nonlearned(list(NONLEARNED_METHODS), [case])
+        rows = evaluate_nonlearned(list(NONLEARNED_METHODS), [case], anchor_states=32)
         self.assertEqual(set(rows["method"]), set(NONLEARNED_METHODS))
         failed = rows.loc[~rows["correct"], "method"].tolist()
         # FAQ from the uniform start is a local method and may stop at a wrong vertex.
@@ -82,6 +83,26 @@ class MatchingMethods(unittest.TestCase):
             certify_non_isomorphic(["spectral"], [case])
         with self.assertRaisesRegex(ValueError, "is isomorphic"):
             certify_non_isomorphic(["nauty"], [relabeled_pair(path, seed=0)])
+        # A pair labelled non-isomorphic that an exact method matches means a wrong label.
+        mislabelled = dict(relabeled_pair(path, seed=0), P=None)
+        for name in ("nauty", "bliss"):
+            with self.assertRaisesRegex(RuntimeError, "labels non-isomorphic"):
+                certify_non_isomorphic([name], [mislabelled])
+
+    def test_an_exact_method_that_misses_an_isomorphic_pair_stops_the_evaluation(self):
+        case = relabeled_pair(adjacency(nx.path_graph(5)), seed=0)
+        broken = Method(lambda A, B: None, "Nauty", "canonical_label", exact=True)
+        with patch.dict(NONLEARNED_METHODS, nauty=broken):
+            with self.assertRaisesRegex(RuntimeError, "found no match"):
+                evaluate_nonlearned(["nauty"], [case], anchor_states=32)
+
+    def test_every_anchor_search_uses_the_budget_it_is_given(self):
+        # Rounding and colour refinement cannot match this relabeled Petersen graph; the
+        # search needs more than one anchor list.
+        case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
+        for states, expected in ((1, False), (32, True)):
+            rows = evaluate_nonlearned(["spectral_anchor_search"], [case], anchor_states=states)
+            self.assertEqual(rows["correct"].tolist(), [expected])
 
     def test_colour_refinement_rejects_anchors_no_match_extends(self):
         cycle, path = adjacency(nx.cycle_graph(6)), adjacency(nx.path_graph(6))
@@ -98,14 +119,13 @@ class MatchingMethods(unittest.TestCase):
         tied = np.zeros((8, 8))
         found = anchor_search_permutation(A, B, tied, lambda anchors: tied, max_states=32)
         self.assertTrue(verify_permutation(A, B, permutation_matrix(found)))
-        self.assertTrue(verify_permutation(A, B, spectral_anchor_search_match(A, B)))
+        self.assertTrue(verify_permutation(A, B, spectral_anchor_search_match(A, B, max_states=32)))
 
     def test_network_anchor_search_and_its_training_loss(self):
         torch.manual_seed(0)
         case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=6)
         model = SpectralScoreNetwork(width=4, depth=2, seed=0).eval()
-        rows = evaluate_solver(partial(network_anchor_search_match, model, max_states=32), [case],
-                               name="network_anchor_search", inputs=("A_raw", "B_raw", "T0"))
+        rows = evaluate_network_anchor_search(model, [case], name="network", anchor_states=32)
         self.assertTrue(rows["correct"].all())
 
         anchored = AnchorSupervisedScoreNetwork(width=4, depth=2, seed=0).train()
@@ -117,6 +137,65 @@ class MatchingMethods(unittest.TestCase):
         loss.backward()
         self.assertIn("training_anchor_depth", metrics)
         self.assertIsNotNone(anchored.recovery.weights[0].grad)
+
+
+FIXTURE = Path(__file__).parent / "data" / "method_permutations.npz"
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the matching methods")
+class PinnedPermutations(unittest.TestCase):
+    """Each method's permutation on frozen pairs, as the original implementation returned it.
+
+    The pairs are the smallest validation pair of each hard-families graph family up to 36
+    vertices, and two NCI molecule pairs on which FAQ from the convex start depends on the
+    floating-point summation order of its matrix products. `spectral` and `nauty` are
+    pinned to their outputs at the time the methods were ported; the other methods to the
+    outputs of the ronghan/opc-anchor implementation. -1 marks a method that returned None.
+    """
+
+    def test_every_method_returns_its_pinned_permutation(self):
+        with np.load(FIXTURE) as saved:
+            data = dict(saved)
+        for name, method in NONLEARNED_METHODS.items():
+            kwargs = {"max_states": 32} if method.anchor_search else {}
+            for k, case_id in enumerate(data["case_ids"]):
+                with self.subTest(method=name, pair=str(case_id)):
+                    P = method.solve(data[f"A_{k}"], data[f"B_{k}"], **kwargs)
+                    found = np.full(len(data[f"A_{k}"]), -1) if P is None else P.argmax(-1)
+                    np.testing.assert_array_equal(found, data[f"{name}_{k}"])
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the reference models")
+class ReferenceModels(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        case = relabeled_pair(adjacency(nx.cycle_graph(6)), seed=8)
+        cls.batch = {key: torch.as_tensor(case[key])[None] for key in ("A", "B", "T0", "P")}
+        cls.batch["unique"] = torch.zeros(1)
+        # The first activation-checkpointed forward pass in a process imports torch.distributed
+        # (about 2 s); the learned flow checkpoints its steps.
+        REFERENCE_MODELS["learned_flow"].build(seed=0)(*(cls.batch[k] for k in ("A", "B", "T0")))
+
+    def test_every_reference_model_trains_with_its_own_loss(self):
+        # Section 11 trains these from a seed; each loss must reach the model's weights.
+        batch = self.batch
+        for name, reference in REFERENCE_MODELS.items():
+            with self.subTest(model=name):
+                torch.manual_seed(0)
+                model = reference.build(seed=0).train()
+                output = model(batch["A"], batch["B"], batch["T0"])
+                loss, _ = reference.make_loss(model)(output, batch, 0.5)
+                loss.backward()
+                self.assertTrue(torch.isfinite(loss))
+                self.assertTrue(any(p.grad is not None and p.grad.abs().sum() > 0
+                                    for p in model.parameters()))
+
+    def test_every_method_has_one_table_label(self):
+        names = [*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS,
+                 *(f"{name}_anchor_search" for name, model in REFERENCE_MODELS.items()
+                   if model.anchor_search)]
+        self.assertEqual(sorted(METHOD_NAMES), sorted(names))
+        self.assertEqual(len(set(METHOD_NAMES.values())), len(METHOD_NAMES))
 
 
 class AcceleratorScoring(unittest.TestCase):
@@ -138,25 +217,35 @@ class AcceleratorScoring(unittest.TestCase):
         model = SpectralScoreNetwork(width=4, depth=2, seed=0).to(self.device).eval()
         rows = evaluate_model(model, [case], self.device)
         self.assertTrue(rows["finite_scores"].all())
-        permutation = network_anchor_search_match(model, case["A_raw"], case["B_raw"], case["T0"])
+        permutation = network_anchor_search_match(model, case["A_raw"], case["B_raw"], case["T0"],
+                                                  max_states=32)
         self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
+
+
+# Portable fingerprints of the code the comparison and the trainer identify. A saved
+# baseline comparison is reused only while its identity is unchanged, and a training run
+# resumes only while its model and loss fingerprints are unchanged; a change to either
+# value means earlier comparisons rerun or earlier runs start over.
+COMPARISON_METHODS_IDENTITY = "c703e590d6982a46348e0980aa86b05e76af3848d04f05dd322da728f994d882"
+SPECTRAL_NETWORKS_IDENTITY = "a7046423147a9bef707792dbb3a297174833c53d10fbaf65a3e87f083cceeb2b"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
 class Identities(unittest.TestCase):
-    def test_comparisons_of_the_new_methods_can_be_identified(self):
-        # The notebook names each comparison folder by this fingerprint.
-        identity = _fingerprint(NONLEARNED_METHODS, evaluate_nonlearned, certify_non_isomorphic,
-                                network_anchor_search_match)
-        self.assertEqual(len(identity), 64)
+    def test_comparison_identity_of_the_methods_is_unchanged(self):
+        identity = _fingerprint(NONLEARNED_METHODS, evaluate_nonlearned,
+                                evaluate_network_anchor_search, certify_non_isomorphic,
+                                portable=True)
+        self.assertEqual(identity, COMPARISON_METHODS_IDENTITY)
+        # The notebook names comparison folders by the non-portable fingerprint.
+        self.assertEqual(len(_fingerprint(NONLEARNED_METHODS, evaluate_nonlearned)), 64)
 
-    def test_training_runs_of_the_new_networks_can_be_identified(self):
-        # The trainer identifies runs by both fingerprints of the model and loss.
-        model = AnchorSupervisedScoreNetwork(width=4, depth=2, seed=0)
-        objects = (SpectralScoreNetwork(width=4, depth=2, seed=0), model,
+    def test_training_identity_of_the_spectral_networks_is_unchanged(self):
+        model = AnchorSupervisedScoreNetwork(width=32, depth=3, seed=0)
+        objects = (SpectralScoreNetwork(width=32, depth=3, seed=0), model,
                    make_anchor_supervised_loss(model))
-        for portable in (False, True):
-            self.assertEqual(len(_fingerprint(*objects, portable=portable)), 64)
+        self.assertEqual(_fingerprint(*objects, portable=True), SPECTRAL_NETWORKS_IDENTITY)
+        self.assertEqual(len(_fingerprint(*objects)), 64)
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the pair sets")
@@ -172,12 +261,13 @@ class PairSets(unittest.TestCase):
         path = Path(self.temp.name) / "pairs" / "pairs.pkl"
         saved = write_pair_set(path, "small", self.cases, {"source": "test"})
         loaded = read_pair_set(path, "small")
-        self.assertEqual(loaded["fingerprint"], saved["fingerprint"])
-        self.assertIsNone(loaded["cases"][1]["P"])
+        self.assertEqual((loaded.name, loaded.fingerprint, loaded.provenance),
+                         ("small", saved.fingerprint, {"source": "test"}))
+        self.assertIsNone(loaded.cases[1]["P"])
         with self.assertRaisesRegex(ValueError, "Expected pair set"):
             read_pair_set(path, "other")
         changed = [dict(self.cases[0], T0=-self.cases[0]["T0"]), self.cases[1]]
-        self.assertNotEqual(pair_set_fingerprint(changed), saved["fingerprint"])
+        self.assertNotEqual(pair_set_fingerprint(changed), saved.fingerprint)
         with self.assertRaises(FileExistsError):
             write_pair_set(path, "small", changed, {"source": "test"})
 

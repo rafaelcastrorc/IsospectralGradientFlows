@@ -14,23 +14,31 @@ def round_scores(scores):
     return permutation
 
 
+def _is_index_permutation(indices, n):
+    indices = np.asarray(indices)
+    return indices.shape == (n,) and np.array_equal(np.sort(indices), np.arange(n))
+
+
 def permutation_matrix(indices):
     """Matrix P with P @ B @ P.T == B[indices][:, indices]: row i maps vertex i of A to
     vertex indices[i] of B."""
     indices = np.asarray(indices, dtype=int)
-    if indices.ndim != 1 or not np.array_equal(np.sort(indices), np.arange(len(indices))):
+    if indices.ndim != 1 or not _is_index_permutation(indices, len(indices)):
         raise ValueError("Expected a permutation of 0, ..., n - 1.")
     return np.eye(len(indices), dtype=np.float32)[indices]
 
 
 def verify_indices(A, B, indices):
-    """Whether vertex i of A maps to vertex indices[i] of B with every edge preserved."""
-    if indices is None:
+    """`verify_permutation` for a permutation given as an index vector.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        indices: Vertex of B matched to each vertex of A, or None.
+    """
+    if indices is None or not _is_index_permutation(indices, len(A)):
         return False
-    indices = np.asarray(indices)
-    return bool(indices.shape == (len(A),)
-                and np.array_equal(np.sort(indices), np.arange(len(A)))
-                and np.array_equal(A, B[np.ix_(indices, indices)]))
+    return verify_permutation(A, B, permutation_matrix(indices))
 
 
 def verify_permutation(A, B, P):

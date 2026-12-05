@@ -15,8 +15,26 @@ from scipy.spatial.distance import cdist
 
 from ..permutations import permutation_matrix, verify_indices
 
-# Absolute tolerance for equal eigenvalues and for a zero assignment cost (Section 5).
+# Absolute tolerance for equal eigenvalues and for a zero assignment cost; the value
+# of the paper's experiments (Section 5).
 TOLERANCE = 1e-6
+
+
+class SpectralFeatures:
+    """Eigenvalues of one symmetric matrix and the vertex features of each eigenspace.
+
+    Attributes:
+        values: Ascending eigenvalues.
+        eigenspaces: (start, end) index range of each eigenspace in `values`.
+        vertex_features: For each eigenspace, one feature row per vertex: the
+            canonically signed eigenvector entries of a simple eigenvalue, or the
+            sorted rows of the projector onto a repeated eigenvalue's eigenspace.
+    """
+
+    def __init__(self, values, eigenspaces, vertex_features):
+        self.values = values
+        self.eigenspaces = eigenspaces
+        self.vertex_features = vertex_features
 
 
 def canonical_sign(vector, tolerance=TOLERANCE):
@@ -25,6 +43,10 @@ def canonical_sign(vector, tolerance=TOLERANCE):
     A vector with a nonzero sum is signed to sum positively. Otherwise the sorted
     entries of the vector and of its negation are compared. A vector that equals its
     negation up to reordering uses absolute entries, as the paper allows.
+
+    Args:
+        vector: Eigenvector of a simple eigenvalue.
+        tolerance: Largest sum or entry difference treated as zero.
     """
     vector = np.asarray(vector, dtype=np.float64)
     total = float(vector.sum())
@@ -40,9 +62,9 @@ def canonical_sign(vector, tolerance=TOLERANCE):
 def spectral_features(matrix, tolerance=TOLERANCE):
     """Eigenvalues and label-independent vertex features of one symmetric matrix.
 
-    Returns:
-        (ascending eigenvalues, (start, end) index range of each eigenspace, vertex
-        features of each eigenspace).
+    Args:
+        matrix: Symmetric matrix, possibly with marked diagonal entries.
+        tolerance: Largest difference between eigenvalues of one eigenspace.
     """
     values, vectors = np.linalg.eigh(np.asarray(matrix, dtype=np.float64))
     eigenspaces, features = [], []
@@ -58,7 +80,7 @@ def spectral_features(matrix, tolerance=TOLERANCE):
             basis = vectors[:, start:end]
             features.append(np.sort(basis @ basis.T, axis=1))
         start = end
-    return values, tuple(eigenspaces), tuple(features)
+    return SpectralFeatures(values, tuple(eigenspaces), tuple(features))
 
 
 def assignment_cost(features_a, features_b, tolerance=TOLERANCE):
@@ -72,14 +94,13 @@ def assignment_cost(features_a, features_b, tolerance=TOLERANCE):
     Returns:
         (cost matrix or None, largest eigenvalue difference).
     """
-    values_a, eigenspaces_a, vertex_features_a = features_a
-    values_b, eigenspaces_b, vertex_features_b = features_b
-    gap = float(np.max(np.abs(values_a - values_b)))
-    if gap >= tolerance or eigenspaces_a != eigenspaces_b:
+    gap = float(np.max(np.abs(features_a.values - features_b.values)))
+    if gap >= tolerance or features_a.eigenspaces != features_b.eigenspaces:
         return None, gap
-    n = len(values_a)
+    n = len(features_a.values)
     cost = np.zeros((n, n), dtype=np.float64)
-    for (start, end), xa, xb in zip(eigenspaces_a, vertex_features_a, vertex_features_b):
+    for (start, end), xa, xb in zip(features_a.eigenspaces, features_a.vertex_features,
+                                    features_b.vertex_features):
         if end - start == 1:
             cost += np.abs(xa[:, None] - xb[None, :])
         else:
@@ -97,7 +118,8 @@ def klus_sahai_match(A, B, max_states=4096, tolerance=TOLERANCE):
     Args:
         A: Binary adjacency matrix of the first graph.
         B: Binary adjacency matrix of the second graph.
-        max_states: Largest number of marked vertex pairs to try.
+        max_states: Largest number of marked vertex pairs to try. A resource bound, not
+            part of the paper's algorithm, which searches until it finds a match.
         tolerance: Eigenvalue equality and zero-cost tolerance.
 
     Returns:

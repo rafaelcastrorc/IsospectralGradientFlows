@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .archives import RestoreResult, export_archive, pending_restore, restore_archive
+from .archives import (
+    RestoreResult, convert_unnamed_marker, export_archive, pending_restore, restore_archive,
+)
 from .storage import StorageInfo, StorageLayout, contained, safe_name
 
 DEFAULT_OUTPUT_NAME = "experiments"
@@ -28,7 +30,7 @@ def _output_root(
 
 def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
                     required: bool, archive_name: str) -> Path:
-    interrupted = pending_restore(layout.project_root)
+    interrupted = pending_restore(layout.project_root, archive_name)
     if interrupted is not None:
         if not interrupted.is_file():
             raise FileNotFoundError(
@@ -133,6 +135,8 @@ class Workspace:
         protected = tuple(_relative(value) for value in protected_reference_dirs)
         archive_dirs = tuple(safe_name(name) for name in archive_dirs)
         project_root = contained(layout.project_root, layout.writable_root)
+        if project_root.is_dir():
+            convert_unnamed_marker(project_root, project)
         source = (Path(reference).expanduser().resolve() if reference is not None
                   else _find_reference(layout, project, marker, required=required is not None,
                                        archive_name=archive_name))
@@ -145,7 +149,7 @@ class Workspace:
         if is_archive:
             restoration = restore_archive(
                 source, project_root, project=project, writable_root=layout.writable_root,
-                required_relative=required, directories=archive_dirs,
+                required_relative=required, directories=archive_dirs, archive_name=archive_name,
             )
         elif not source.is_dir() and (reference is not None or required is not None):
             raise FileNotFoundError(f"Reference folder does not exist: {source}")

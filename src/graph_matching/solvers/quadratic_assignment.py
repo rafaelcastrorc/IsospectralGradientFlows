@@ -10,6 +10,10 @@ the rounded spectral scores.
 GRAMPA (Fan, Mao, Wu and Xu, "Spectral graph matching and regularized quadratic
 relaxations") scores correspondences with all pairs of eigenvectors of A and B,
 weighted by 1 / ((lambda_i - mu_j)^2 + eta^2).
+
+`convex_relaxation` is adapted from code under the Apache License 2.0 and
+`grampa_match` from code under the MIT License; their texts are in
+`third_party_licenses/`.
 """
 import numpy as np
 from scipy.optimize import linear_sum_assignment, quadratic_assignment
@@ -26,7 +30,9 @@ def convex_relaxation(A, B, max_iter=1000, objective_tolerance=5e-2, stall_toler
 
     Adapted from the MATLAB code accompanying Vogelstein et al.
     (github.com/jovo/FastApproximateQAP, relaxed_normAPPB_FW_seeds.m), through the
-    Python port in CHFGNN (Apache License 2.0), without seeded vertices.
+    Python port in CHFGNN (`third_party_licenses/CHFGNN_LICENSE`, Apache License
+    2.0), without seeded vertices. The three stopping values are that port's defaults,
+    documented there as the values used for its paper's results.
 
     Args:
         A: Adjacency matrix of the first graph.
@@ -77,7 +83,7 @@ def faq_match(A, B, start, max_iter=30):
         B: Binary adjacency matrix of the second graph.
         start: "uniform" for the barycenter, "convex" for the convex relaxation's
             solution, or "spectral" for the rounded spectral scores.
-        max_iter: Largest number of FAQ iterations.
+        max_iter: Largest number of FAQ iterations; 30 is SciPy's default for FAQ.
     """
     n = len(A)
     if start == "uniform":
@@ -97,10 +103,13 @@ def faq_match(A, B, start, max_iter=30):
 def grampa_match(A, B, eta=0.01):
     """GRAMPA correspondence scores rounded with the Hungarian algorithm.
 
+    Adapted from the authors' code (`third_party_licenses/GRAMPA_LICENSE`, MIT License).
+
     Args:
         A: Adjacency matrix of the first graph.
         B: Adjacency matrix of the second graph.
-        eta: Regularization; smaller values weight nearly equal eigenvalues more.
+        eta: Regularization; smaller values weight nearly equal eigenvalues more. 0.01
+            is the value the comparison was first run with; it was not tuned here.
     """
     values_a, U = np.linalg.eigh(A)
     values_b, V = np.linalg.eigh(B)

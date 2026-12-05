@@ -11,7 +11,8 @@ planted permutation.
 
 Each attempted anchor list counts as one state, including lists that refinement
 shows to be impossible. The state budget bounds the work per pair; the search
-does not decide isomorphism when the budget runs out.
+does not decide isomorphism when the budget runs out. The notebook sets one budget
+for every anchor search in a comparison (`ANCHOR_STATES`, Section 7.1).
 """
 import math
 
@@ -22,8 +23,9 @@ from ..graphs import normalize_adjacency
 from ..permutations import permutation_matrix, verify_indices
 from .spectral import anchored_spectral_scores, spectral_scores
 
-# Largest number of anchor lists tried per pair in the comparison.
-ANCHOR_STATES = 32
+# The search shape of the original anchor search, which the spectral score networks
+# were evaluated with: the two best vertices of B for the first anchor, three for the
+# second, and three per anchor below that.
 ROOT_CHOICES = 2
 FIRST_LEVEL_CHOICES = 3
 BRANCH_WIDTH = 3
@@ -72,7 +74,16 @@ def joint_colour_classes(A, B, anchors=()):
 
 
 def assign_within_classes(scores, classes):
-    """Hungarian assignment of the highest-scoring correspondences inside each colour class."""
+    """Hungarian assignment of the highest-scoring correspondences inside each colour class.
+
+    Args:
+        scores: n x n correspondence scores; higher is better.
+        classes: Colour classes from `joint_colour_classes`, as (vertices of A,
+            vertices of B) arrays, or None when no matching permutation exists.
+
+    Returns:
+        An index vector mapping each vertex of A into its class in B, or None.
+    """
     if classes is None:
         return None
     permutation = np.full(len(scores), -1, dtype=int)
@@ -220,7 +231,7 @@ def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_stat
     return rounded if found is None else found
 
 
-def spectral_anchor_search_match(A, B, *, max_states=ANCHOR_STATES):
+def spectral_anchor_search_match(A, B, *, max_states):
     """Anchor search scored by the spectral scores of the normalized graphs.
 
     Args:

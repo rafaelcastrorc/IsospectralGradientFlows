@@ -52,6 +52,21 @@ def spectral_match(A, B, tolerance=1e-7):
     return round_scores(aligned_spectral_scores(U, V, values_b, threshold))
 
 
+def normalized_spectral_match(A, B):
+    """`spectral_match` on the graphs normalized by their spectral radius.
+
+    The learned models receive normalized graphs; this applies the spectral heuristic
+    to the same inputs. Normalization changes the eigenvalue tolerance and the
+    grouping of eigenspaces, so the result can differ from `spectral_match` on the
+    binary graphs.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+    """
+    return spectral_match(normalize_adjacency(A), normalize_adjacency(B))
+
+
 def spectral_scores(A, B, tolerance=1e-5):
     """Spectral correspondence scores without first checking that the spectra agree.
 
@@ -71,7 +86,8 @@ def spectral_scores(A, B, tolerance=1e-5):
 def spectral_scores_match(A, B):
     """Hungarian on the spectral scores that the spectral score networks start from.
 
-    The scores come from the graphs normalized by their spectral radius. Unlike `spectral_match`, this returns an assignment even when the spectra differ.
+    The scores come from the graphs normalized by their spectral radius. Unlike
+    `spectral_match`, this returns an assignment even when the spectra differ.
 
     Args:
         A: Binary adjacency matrix of the first graph.
@@ -91,7 +107,9 @@ def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):
         A: Normalized adjacency matrix of the first graph.
         B: Normalized adjacency matrix of the second graph.
         anchors: Sequence of (vertex of A, vertex of B) pairs, in the order they were chosen.
-        marker_weight: Diagonal increment per anchor position.
+        marker_weight: Diagonal increment per anchor position. Part of the method, not a
+            tuning knob: the anchor-supervised network was trained on scores marked
+            with 0.25, so another value changes what its inputs mean.
     """
     marked_a = np.asarray(A, dtype=np.float64).copy()
     marked_b = np.asarray(B, dtype=np.float64).copy()

@@ -221,6 +221,54 @@ assert "torch" not in sys.modules
             provider.open_workspace('experiment', archive_name='missing_transfer',
                                     required_reference='transfer_pairs/missing/pairs.pkl')
 
+    def test_interrupted_restore_of_one_archive_resumes_without_blocking_the_other(self) -> None:
+        self.archive()
+        with ZipFile(self.root / 'experiment_transfer.zip', 'w') as out:
+            for name in ('first', 'second'):
+                out.writestr(f'experiment/transfer_pairs/{name}/pairs.pkl', name.encode())
+        provider = LocalProvider(root=self.root).prepare()
+        self.open(provider)
+
+        def open_transfer(name: str) -> Workspace:
+            return provider.open_workspace(
+                'experiment', archive_name='experiment_transfer', archive_dirs=('transfer_pairs',),
+                required_reference=f'transfer_pairs/{name}/pairs.pkl')
+
+        original_open = ZipFile.open
+
+        def interrupted_open(
+            archive: ZipFile, member: str | ZipInfo, *args: str | bytes, **options: object
+        ) -> BinaryIO:
+            if getattr(member, 'filename', '').endswith('second/pairs.pkl'):
+                raise OSError('simulated interruption')
+            return original_open(archive, member, *args, **options)
+
+        with patch.object(ZipFile, 'open', interrupted_open):
+            with self.assertRaisesRegex(OSError, 'simulated interruption'):
+                open_transfer('first')
+        transfer = self.root / 'experiment' / 'transfer_pairs'
+        self.assertTrue((transfer / 'first/pairs.pkl').is_file())
+        self.assertFalse((transfer / 'second/pairs.pkl').exists())
+
+        # The project archive's workspace opens as before; the transfer restore resumes
+        # on its next use instead of being accepted with one pair set missing.
+        self.assertIsNone(self.open(provider).restoration)
+        resumed = open_transfer('first')
+        self.assertEqual(resumed.restoration.restored, 1)
+        self.assertEqual((transfer / 'second/pairs.pkl').read_bytes(), b'second')
+        self.assertIsNone(pending_restore(self.root / 'experiment', 'experiment_transfer'))
+
+    def test_marker_from_an_earlier_runtime_resumes_the_project_archive(self) -> None:
+        source = self.archive()
+        project = self.root / 'experiment'
+        (project / self.required).parent.mkdir(parents=True)
+        (project / self.required).write_bytes(b'frozen-data')
+        (project / '.notebook_restore_pending').write_bytes(bytes(source))
+        resumed = self.open(LocalProvider(root=self.root))
+        self.assertEqual(resumed.restoration.restored, 1)
+        self.assertEqual((project / 'datasets/frozen/best.pt').read_bytes(), b'frozen-weights')
+        self.assertFalse((project / '.notebook_restore_pending').exists())
+
     def test_custom_project_without_reference_input_can_start(self) -> None:
         workspace = LocalProvider(root=self.root).prepare().open_workspace('experiment')
         self.assertTrue(workspace.output_root.is_dir())
@@ -339,7 +387,7 @@ assert "torch" not in sys.modules
 
         with self.assertRaisesRegex(ValueError, 'both a file and directory'):
             self.open(LocalProvider(root=self.root), reference=archive)
-        self.assertIsNone(pending_restore(project))
+        self.assertIsNone(pending_restore(project, 'experiment'))
         self.assertEqual(list(project.iterdir()), [checkpoint])
         self.assertEqual(checkpoint.read_bytes(), b'current')
 

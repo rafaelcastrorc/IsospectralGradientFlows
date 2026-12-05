@@ -3,28 +3,7 @@ from html import escape
 
 from IPython.display import HTML, Markdown, display
 
-
-METHOD_NAMES = {
-    "learned_flow": "Learned flow + recovery",
-    "score_only": "Recovery only",
-    "spectral": "Spectral",
-    "nauty": "Nauty",
-    "fixed_brockett": "Brockett",
-    "fixed_nonnegative": "Nonnegative flow",
-    "spectral_score_network": "Spectral score network",
-    "anchor_supervised_network": "Anchor-supervised network",
-    "spectral_score_network_anchor_search": "Spectral score network + anchor search",
-    "anchor_supervised_network_anchor_search": "Anchor-supervised network + anchor search",
-    "bliss": "Bliss",
-    "spectral_scores": "Spectral scores",
-    "spectral_anchor_search": "Spectral scores + anchor search",
-    "klus_sahai_32": "Klus–Sahai (32 states)",
-    "klus_sahai_4096": "Klus–Sahai (4,096 states)",
-    "grampa": "GRAMPA",
-    "faq_uniform": "FAQ, uniform start",
-    "faq_convex": "FAQ, convex-relaxation start",
-    "faq_spectral": "FAQ, spectral start",
-}
+from .methods import METHOD_NAMES
 
 
 FAMILY_NAMES = {

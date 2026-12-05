@@ -7,6 +7,7 @@ A pair set holds frozen evaluation pairs only. Pair sets test transfer to graphs
 no model trains on, and they may contain non-isomorphic pairs: those have no planted
 permutation (`P` is None).
 """
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -19,6 +20,23 @@ from .permutations import verify_permutation
 
 _PAIR_ARRAYS = ("A", "B", "A_raw", "B_raw", "P", "T0")
 _PAIR_FIELDS = ("case_id", "family", "name", "n", "unique", "graph_id", "other_graph_id")
+
+
+@dataclass(frozen=True)
+class PairSet:
+    """A frozen set of evaluation pairs.
+
+    Attributes:
+        name: Identifier of the pair set, e.g. "nci_molecule_pairs".
+        cases: Pairs with the fields that `check_pair` requires.
+        fingerprint: `pair_set_fingerprint` of the cases.
+        provenance: Record of the sources and how the pairs were built.
+    """
+
+    name: str
+    cases: list
+    fingerprint: str
+    provenance: dict
 
 
 def read_saved_dataset(path, expected_id):
@@ -47,7 +65,12 @@ def read_saved_dataset(path, expected_id):
 
 
 def pair_set_fingerprint(cases):
-    """Hash every field of every pair, in order; a missing planted permutation hashes as None."""
+    """Hash every field of every pair, in order; a missing planted permutation hashes as None.
+
+    This follows the record hashing of `identity._data_fingerprint`, which cannot hash
+    a missing permutation. That function is part of the trainer's identity, so changing
+    it to share this code would start new training runs instead of resuming them.
+    """
     digest = hashlib.sha256()
     for case in cases:
         digest.update(json.dumps([case[key] for key in _PAIR_FIELDS]).encode())
@@ -67,6 +90,9 @@ def check_pair(case):
 
     An isomorphic pair needs a planted permutation that matches its graphs; a
     non-isomorphic pair has none and different graph identities.
+
+    Args:
+        case: One pair, with the fields of `_PAIR_FIELDS` and the arrays of `_PAIR_ARRAYS`.
     """
     if set(case) != {*_PAIR_FIELDS, *_PAIR_ARRAYS}:
         raise ValueError(f"Pair {case.get('case_id')} has fields {sorted(case)}.")
@@ -85,29 +111,36 @@ def check_pair(case):
 def write_pair_set(path, name, cases, provenance):
     """Save a frozen pair set; an existing file must hold exactly the same pairs.
 
+    The file stores the fields of `PairSet` as a dict, with the name under "pair_set".
+
     Args:
         path: Destination `pairs.pkl`.
         name: Identifier of the pair set.
         cases: Pairs with the fields that `check_pair` requires.
         provenance: JSON-serializable record of the sources and construction.
+
+    Returns:
+        The saved `PairSet`.
     """
     for case in cases:
         check_pair(case)
     if len({case["case_id"] for case in cases}) != len(cases):
         raise ValueError("Pair identifiers must be distinct.")
-    payload = dict(pair_set=name, cases=list(cases), fingerprint=pair_set_fingerprint(cases),
-                   provenance=json.loads(json.dumps(provenance)))
+    pair_set = PairSet(name, list(cases), pair_set_fingerprint(cases),
+                       json.loads(json.dumps(provenance)))
     path = Path(path)
     if path.is_file():
-        if read_pair_set(path, name)["fingerprint"] != payload["fingerprint"]:
+        if read_pair_set(path, name).fingerprint != pair_set.fingerprint:
             raise FileExistsError(f"A different pair set already exists at {path}.")
-        return payload
+        return pair_set
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
+    payload = dict(pair_set=name, cases=pair_set.cases, fingerprint=pair_set.fingerprint,
+                   provenance=pair_set.provenance)
     with temporary.open("wb") as handle:
         pickle.dump(payload, handle, protocol=pickle.HIGHEST_PROTOCOL)
     temporary.replace(path)
-    return payload
+    return pair_set
 
 
 def read_pair_set(path, name):
@@ -116,6 +149,9 @@ def read_pair_set(path, name):
     Args:
         path: The pair set's `pairs.pkl`.
         name: Identifier the pair set must have.
+
+    Returns:
+        The `PairSet`.
     """
     path = Path(path)
     if not path.is_file():
@@ -126,4 +162,4 @@ def read_pair_set(path, name):
         raise ValueError(f"Expected pair set {name} in {path}.")
     if pair_set_fingerprint(payload["cases"]) != payload["fingerprint"]:
         raise ValueError(f"Saved pair set contents have changed: {path}")
-    return payload
+    return PairSet(name, payload["cases"], payload["fingerprint"], payload["provenance"])

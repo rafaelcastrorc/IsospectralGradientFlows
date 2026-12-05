@@ -104,7 +104,10 @@ def make_anchor_supervised_loss(model, unmarked_probability=0.5):
 
     Args:
         model: The `AnchorSupervisedScoreNetwork` being trained.
-        unmarked_probability: Probability that a training pair has no anchors.
+        unmarked_probability: Probability that a training pair has no anchors. The
+            anchor-supervised checkpoint was trained with 0.5: on average half of each
+            batch trains the scores without anchors, which are the network's output and
+            rank the first anchor of the search.
     """
     def anchor_supervised_loss(output, batch, temperature):
         if "scores" in output:

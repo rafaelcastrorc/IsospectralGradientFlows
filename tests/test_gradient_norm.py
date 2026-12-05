@@ -8,15 +8,29 @@ try:
     import torch
 except ImportError:
     torch = None
+else:
+    from graph_matching.training import _overflow_safe_gradient_clipping
 
 
 def clipping_context():
-    from graph_matching.training import _overflow_safe_gradient_clipping
     return _overflow_safe_gradient_clipping
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for gradient clipping tests")
 class GradientNormOverflow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.devices = ["cpu"]
+        if torch.cuda.is_available():
+            cls.devices.append("cuda")
+        if torch.backends.mps.is_available():
+            cls.devices.append("mps")
+        # Start each device, and torch.testing's first comparison (about 1 s of imports),
+        # here so that one-time initialization is not part of a test.
+        for device in cls.devices:
+            torch.linalg.vector_norm(torch.ones(2, device=device))
+        torch.testing.assert_close(torch.zeros(1), torch.zeros(1))
+
     def parameter(self, values, dtype=None, device="cpu"):
         grad = torch.tensor(values, dtype=dtype or torch.float32, device=device)
         parameter = torch.nn.Parameter(torch.zeros_like(grad))
@@ -39,12 +53,7 @@ class GradientNormOverflow(unittest.TestCase):
         self.assertIs(torch.nn.utils.clip_grad_norm_, original)
 
     def test_finite_norm_larger_than_the_float32_range(self):
-        devices = ["cpu"]
-        if torch.cuda.is_available():
-            devices.append("cuda")
-        if torch.backends.mps.is_available():
-            devices.append("mps")
-        for device in devices:
+        for device in self.devices:
             with self.subTest(device=device):
                 parameter = self.parameter([3e38, -3e38], device=device)
                 with (patch.object(torch.linalg, "vector_norm", wraps=torch.linalg.vector_norm) as vector_norm,
