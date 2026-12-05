@@ -1,1 +1,1 @@
-"""Shared graph matching models, solvers and datasets."""
+"""Published graph-matching methods for the existing notebook baselines."""

@@ -1,4 +1,4 @@
-"""Exact certificates, planted-node accuracy and common per-pair timing."""
+"""Adapt bounded solver results to main's existing comparison rows."""
 import json
 import os
 from pathlib import Path
@@ -8,7 +8,6 @@ import sys
 import threading
 
 import numpy as np
-import pandas as pd
 
 from . import _reference as ref
 from .matching import permutation_matrix
@@ -47,34 +46,6 @@ def metrics(case, result, *, method='solver', seed=0, parameters=0):
         exact_gi=bool(correct) if label else None, node_acc=node, raw_squared_residual=residual,
         seconds=result.seconds, permutation=None if p is None else p.tolist(), stats=result.stats)
     return row
-
-
-def summary(rows):
-    data = pd.DataFrame(rows)
-    if data.empty:
-        return data
-    # Accept older Ronghan row files while using main's metric/report functions.
-    for column, value in (('seed', 0), ('parameters', 0)):
-        if column not in data:
-            data[column] = value
-    if 'correct' not in data:
-        data['correct'] = data.exact_gi.fillna(False).astype(bool)
-    output = []
-    for (method, seed), group in data.groupby(['method', 'seed'], sort=False):
-        pos, neg = group[group.label], group[~group.label]
-        rigid = pos[pos.unique]
-        overall = ref.result_tables(pos)['overall'].iloc[0] if len(pos) else None
-        macro = ref.validation_score(pos) if len(pos) else None
-        output.append(dict(method=method, seed=int(seed), positive_pairs=len(pos),
-            exact_gi=float(overall['correct'] / overall['pairs']) if len(pos) else None,
-            exact_gi_count=int(overall['correct']) if len(pos) else 0, macro_exact_gi=macro,
-            node_acc=float(pos.node_acc.mean()) if len(pos) else None,
-            rigid_node_acc=float(rigid.node_acc.mean()) if len(rigid) else None,
-            negative_pairs=len(neg), certified_negative_count=int((neg.status == 'NONISO').sum()),
-            unknown_count=int((group.status == 'UNKNOWN').sum()), timeout_count=int((group.status == 'TIMEOUT').sum()),
-            error_count=int((group.status == 'ERROR').sum()), mean_seconds=float(group.seconds.mean()),
-            p95_seconds=float(group.seconds.quantile(.95))))
-    return pd.DataFrame(output)
 
 
 class IsolatedSolver:
@@ -153,26 +124,3 @@ class IsolatedSolver:
 
     def __exit__(self, *args):
         self.close()
-
-
-def evaluate(solvers, cases, *, output=None):
-    rows = []
-    handle = None
-    if output is not None:
-        path = Path(output)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            raise FileExistsError('Choose a new result path; existing results are immutable.')
-        handle = path.open('w', encoding='utf-8')
-    try:
-        for method, solver in solvers.items():
-            for case in cases:
-                row = metrics(case, solver.solve(case['A_raw'], case['B_raw'], case['T0']), method=method)
-                rows.append(row)
-                if handle:
-                    handle.write(json.dumps(row) + '\n')
-                    handle.flush()
-    finally:
-        if handle:
-            handle.close()
-    return rows, summary(rows)

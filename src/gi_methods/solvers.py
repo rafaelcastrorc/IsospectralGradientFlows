@@ -1,7 +1,5 @@
 """One inference interface for learned and classical graph matchers."""
 from dataclasses import dataclass, field
-from pathlib import Path
-import json
 import time
 
 import numpy as np
@@ -47,19 +45,6 @@ def load_model(name, checkpoint, device='cpu'):
     return model.to(device).eval()
 
 
-def saved_models(folder, device='cpu'):
-    folder = Path(folder)
-    manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
-    import hashlib
-    models = {}
-    for name, record in manifest['models'].items():
-        path = folder / record['file']
-        if hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
-            raise ValueError(f'Checkpoint checksum mismatch: {name}')
-        models[name] = load_model(name, path, device)
-    return models
-
-
 def _grampa(a, b, eta):
     la, u = np.linalg.eigh(a)
     lb, v = np.linalg.eigh(b)
@@ -85,10 +70,6 @@ class Solver:
             from ._third_party import frank_wolfe
         if method.startswith('klus_'):
             from . import klass
-        if method == 'nauty':
-            from .nauty import backend, NativeNauty
-            if isinstance(backend, NativeNauty):
-                backend._load()
         if method.endswith('_nn') or method.endswith('_nn_deep32') or method in ('learned_flow', 'score_only'):
             if model is None:
                 raise ValueError('Pass a validation-selected model checkpoint.')
@@ -111,10 +92,10 @@ class Solver:
         p, stats, exact_noniso = None, {}, False
         method = self.method
         if method == 'nauty':
-            from .nauty import match, backend
-            p, iso = match(a, b)
-            exact_noniso = not iso
-            stats['backend'] = 'nauty/' + str(backend.__version__)
+            certificate = ref.nauty_match(a, b)
+            p = None if certificate is None else np.asarray(certificate).argmax(-1)
+            exact_noniso = certificate is None
+            stats['backend'] = 'nauty/' + str(ref.pynauty.__version__)
         elif method == 'bliss':
             import igraph as ig
             graphs = [ig.Graph(n=n, edges=list(zip(*np.where(np.triu(x, 1) != 0)))) for x in (a, b)]

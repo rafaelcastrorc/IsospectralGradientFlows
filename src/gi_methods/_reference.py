@@ -87,7 +87,7 @@ def _declarations(path):
 
 def _safe_imports():
     # Imports used by the declaration cells. Main's device/configuration cell
-    # is deliberately not executed. Nauty's fallback is Ronghan's native backend.
+    # is deliberately not executed. Use main's existing pynauty dependency.
     import copy
     import dis
     import functools
@@ -106,17 +106,12 @@ def _safe_imports():
     import networkx as nx
     import numpy as np
     import pandas as pd
+    import pynauty
     import scipy
     import torch
     from torch import nn
     from torch.utils.checkpoint import checkpoint
     from scipy.optimize import linear_sum_assignment
-    try:
-        import pynauty
-    except ModuleNotFoundError as error:
-        if error.name != 'pynauty':
-            raise
-        from . import nauty as pynauty
     scope = locals().copy()
     scope.update(hashlib=hashlib, json=json, os=os, Path=Path)
     return scope
