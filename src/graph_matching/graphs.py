@@ -2,6 +2,10 @@
 
 Training, validation, and test graphs are pairwise non-isomorphic: nauty's
 canonical certificates reject duplicates even when vertex labels differ.
+
+A graph whose only automorphism is the identity is asymmetric. Records store this
+as `unique`, because a pair built from such a graph has exactly one correct
+correspondence; the split manifest counts the same graphs as `asymmetric`.
 """
 from collections import defaultdict
 import hashlib

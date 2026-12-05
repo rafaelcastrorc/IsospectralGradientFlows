@@ -34,7 +34,7 @@ else:
     from graph_matching.pairs import haar_orthogonal
     from graph_matching.permutations import permutation_matrix, verify_permutation
     from graph_matching.solvers.anchor_search import (
-        anchor_search_permutation, joint_colour_classes, spectral_anchor_search_match,
+        anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )
 
 
@@ -84,11 +84,11 @@ class MatchingMethods(unittest.TestCase):
             certify_non_isomorphic(["spectral"], [case])
         with self.assertRaisesRegex(ValueError, "is isomorphic"):
             certify_non_isomorphic(["nauty"], [relabeled_pair(path, seed=0)])
-        # A pair labelled non-isomorphic that an exact method matches means a wrong label.
-        mislabelled = dict(relabeled_pair(path, seed=0), P=None)
+        # A pair labeled non-isomorphic that an exact method matches means a wrong label.
+        mislabeled = dict(relabeled_pair(path, seed=0), P=None)
         for name in ("nauty", "bliss"):
             with self.assertRaisesRegex(RuntimeError, "labels non-isomorphic"):
-                certify_non_isomorphic([name], [mislabelled])
+                certify_non_isomorphic([name], [mislabeled])
 
     def test_an_exact_method_that_misses_an_isomorphic_pair_stops_the_evaluation(self):
         case = relabeled_pair(adjacency(nx.path_graph(5)), seed=0)
@@ -97,24 +97,24 @@ class MatchingMethods(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "found no match"):
                 evaluate_nonlearned(["nauty"], [case], anchor_states=32)
 
-    def test_every_anchor_search_uses_the_budget_it_is_given(self):
-        # Rounding and colour refinement cannot match this relabeled Petersen graph; the
+    def test_spectral_anchor_search_uses_the_budget_it_is_given(self):
+        # Rounding and color refinement cannot match this relabeled Petersen graph; the
         # search needs more than one anchor list.
         case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
         for states, expected in ((1, False), (32, True)):
             rows = evaluate_nonlearned(["spectral_anchor_search"], [case], anchor_states=states)
             self.assertEqual(rows["correct"].tolist(), [expected])
 
-    def test_colour_refinement_rejects_anchors_no_match_extends(self):
+    def test_color_refinement_rejects_anchors_no_match_extends(self):
         cycle, path = adjacency(nx.cycle_graph(6)), adjacency(nx.path_graph(6))
-        self.assertIsNone(joint_colour_classes(cycle, path))
-        classes = joint_colour_classes(path, path, anchors=((0, 0),))
+        self.assertIsNone(joint_color_classes(cycle, path))
+        classes = joint_color_classes(path, path, anchors=((0, 0),))
         self.assertEqual([len(rows) for rows, _ in classes], [1] * 6)
-        self.assertIsNone(joint_colour_classes(path, path, anchors=((0, 2),)))
-        self.assertIsNone(joint_colour_classes(path, path, anchors=((0, 0), (1, 0))))
+        self.assertIsNone(joint_color_classes(path, path, anchors=((0, 2),)))
+        self.assertIsNone(joint_color_classes(path, path, anchors=((0, 0), (1, 0))))
 
     def test_anchor_search_breaks_symmetry_that_rounding_cannot(self):
-        # In a cycle every vertex has the same colour and the spectral scores tie.
+        # In a cycle every vertex has the same color and the spectral scores tie.
         case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=5)
         A, B = case["A_raw"], case["B_raw"]
         tied = np.zeros((8, 8))
@@ -145,13 +145,14 @@ FIXTURE = Path(__file__).parent / "data" / "method_permutations.npz"
 
 @unittest.skipIf(torch is None, "PyTorch is required for the matching methods")
 class PinnedPermutations(unittest.TestCase):
-    """Each method's permutation on frozen pairs, as the original implementation returned it.
+    """Each method's permutation on frozen pairs, as its original implementation returned it.
 
     The pairs are the smallest validation pair of each hard-families graph family up to 36
     vertices, and two NCI molecule pairs on which FAQ from the convex start depends on the
     floating-point summation order of its matrix products. `spectral` and `nauty` are
     pinned to their outputs at the time the methods were ported; the other methods to the
-    outputs of the ronghan/opc-anchor implementation. -1 marks a method that returned None.
+    outputs of the implementation they were ported from, the anchor-search code that trained
+    the spectral score network checkpoints. -1 marks a method that returned None.
     """
 
     def test_every_method_returns_its_pinned_permutation(self):
@@ -202,11 +203,14 @@ class ReferenceModels(unittest.TestCase):
         # One anchor list cannot match this relabeled Petersen graph: the budget reached it.
         self.assertFalse(rows.set_index("method").loc["spectral_score_network_anchor_search",
                                                       "correct"])
+
+    def test_certify_baselines_runs_only_the_exact_methods(self):
         non_isomorphic = relabeled_pair(adjacency(nx.path_graph(5)), seed=0,
                                         other=adjacency(nx.star_graph(4)))
         self.assertIsNone(certify_baselines(["spectral"], [non_isomorphic]))
-        self.assertEqual(certify_baselines(["spectral", "nauty"], [non_isomorphic])["method"].tolist(),
-                         ["nauty"])
+        self.assertIsNone(certify_baselines(["spectral", "nauty"], []))
+        certificates = certify_baselines(["spectral", "nauty"], [non_isomorphic])
+        self.assertEqual(certificates["method"].tolist(), ["nauty"])
 
     def test_every_method_has_one_table_label(self):
         names = [*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS,
@@ -244,7 +248,7 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "97c3de1ab5a16ce7b9e68dba877ffb09ac905d79755ab7bb04e4d9e0aed8707d"
+COMPARISON_METHODS_IDENTITY = "8f63a6b35eeff4b180c4c7a71ce5b3ce8ea0377fadb910706f09f95b5f5ea534"
 SPECTRAL_NETWORKS_IDENTITY = "a7046423147a9bef707792dbb3a297174833c53d10fbaf65a3e87f083cceeb2b"
 
 
@@ -294,7 +298,7 @@ class PairSets(unittest.TestCase):
         positive, negative = self.cases
         with self.assertRaisesRegex(ValueError, "planted permutation fails"):
             check_pair(dict(positive, B_raw=negative["B_raw"]))
-        with self.assertRaisesRegex(ValueError, "repeats one graph"):
+        with self.assertRaisesRegex(ValueError, "two different graph IDs"):
             check_pair(dict(negative, other_graph_id=negative["graph_id"]))
         with self.assertRaisesRegex(ValueError, "has fields"):
             check_pair(dict(positive, label=True))

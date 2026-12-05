@@ -215,7 +215,7 @@ class ReferenceLearnedFlow(nn.Module):
 
 
 class ReferenceScoreNetwork(nn.Module):
-    """The earlier scoring-only comparison: one network, with no flow steps."""
+    """Recovery-only baseline: the correction network on the starting matrix, without flow steps."""
 
     def __init__(self, width=32, depth=3, activation="tanh", seed=0):
         super().__init__()

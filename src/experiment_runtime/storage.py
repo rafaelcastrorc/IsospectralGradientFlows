@@ -101,7 +101,7 @@ class StorageLayout:
 
 
 class StorageProvider(ABC):
-    """Provide paths and retention rules; never alter a model or checkpoint format."""
+    """Resolve and prepare the writable root, backup and input paths for a host."""
 
     def __init__(self, root: str | Path) -> None:
         """Resolve the provider's writable root."""
@@ -115,9 +115,12 @@ class StorageProvider(ABC):
     @property
     def info(self) -> StorageInfo:
         """Return the retention metadata from a successful preparation."""
+        self._require_prepared()
+        return self._info
+
+    def _require_prepared(self) -> None:
         if self._info is None:
             raise RuntimeError("Call provider.prepare() before opening a workspace.")
-        return self._info
 
     def layout(self, project: str, backup_name: str | None = None) -> StorageLayout:
         """Resolve the workspace and backup paths for a project.
@@ -126,7 +129,7 @@ class StorageProvider(ABC):
             project: Project directory name.
             backup_name: Backup directory name, defaulting to <project>_backups.
         """
-        self.info
+        self._require_prepared()
         project = safe_name(project)
         backup_name = safe_name(backup_name or f"{project}_backups")
         return StorageLayout(self.root, contained(self.root / project, self.root),
@@ -165,11 +168,12 @@ class LocalStorage(StorageProvider):
     def __init__(
         self, root: str | Path | None = None, project_directory: str | None = None
     ) -> None:
-        """Use a local working directory and an optional legacy project directory.
+        """Use a local working directory and, optionally, an existing project directory.
 
         Args:
             root: Writable directory. None uses the current working directory.
-            project_directory: Existing directory name to use for project outputs.
+            project_directory: Name of an existing directory whose output paths must stay
+                unchanged; the notebook uses runs/ on local Jupyter.
         """
         super().__init__(Path.cwd() if root is None else root)
         self.project_directory = (
@@ -177,7 +181,7 @@ class LocalStorage(StorageProvider):
         )
 
     def layout(self, project: str, backup_name: str | None = None) -> StorageLayout:
-        """Resolve the layout, including any configured legacy project directory."""
+        """Resolve the layout, writing project outputs to `project_directory` when it is set."""
         layout = super().layout(project, backup_name)
         if self.project_directory is None:
             return layout

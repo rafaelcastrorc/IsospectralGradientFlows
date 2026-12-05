@@ -19,7 +19,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment, quadratic_assignment
 
 from ..graphs import normalize_adjacency
-from ..permutations import permutation_matrix
+from ..permutations import best_assignment, permutation_matrix
 from .spectral import spectral_scores
 
 FAQ_STARTS = ("uniform", "convex", "spectral")
@@ -92,7 +92,7 @@ def faq_match(A, B, start, max_iter=30):
         initial, _ = convex_relaxation(A, B)
     elif start == "spectral":
         scores = spectral_scores(normalize_adjacency(A), normalize_adjacency(B))
-        initial = np.eye(n)[linear_sum_assignment(-scores)[1]]
+        initial = np.eye(n)[best_assignment(scores)]
     else:
         raise ValueError(f"Unknown FAQ start {start!r}; use one of {FAQ_STARTS}.")
     result = quadratic_assignment(A, B, method="faq", options=dict(
@@ -116,4 +116,4 @@ def grampa_match(A, B, eta=0.01):
     values_a, values_b = values_a / max(abs(values_a)), values_b / max(abs(values_b))
     weights = 1.0 / ((values_a[:, None] - values_b[None]) ** 2 + eta ** 2)
     scores = U @ (weights * np.outer(U.sum(0), V.sum(0))) @ V.T
-    return permutation_matrix(linear_sum_assignment(-scores)[1])
+    return permutation_matrix(best_assignment(scores))

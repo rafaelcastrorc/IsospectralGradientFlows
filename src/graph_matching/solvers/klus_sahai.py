@@ -20,6 +20,8 @@ from ..permutations import permutation_matrix, verify_indices
 TOLERANCE = 1e-6
 
 
+# A plain class: the comparison identity fingerprints the solvers and everything they
+# reference, and it cannot encode the generated methods of a NamedTuple or dataclass.
 class SpectralFeatures:
     """Eigenvalues of one symmetric matrix and the vertex features of each eigenspace.
 

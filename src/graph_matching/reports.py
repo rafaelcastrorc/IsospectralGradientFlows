@@ -85,7 +85,10 @@ def display_comparison(table, group, title):
 
 
 def show_results(tables, title, *, split):
-    """Label the evaluation split above every comparison."""
+    """Show one split's overall, per-family, per-size, per-family-size and macro accuracy.
+
+    The tables appear under a heading that names the split.
+    """
     split_label = {"validation": "Validation", "test": "Held-out test",
                    "transfer": "Transfer pairs"}[split]
     display(HTML(f"<h2>{split_label} — {escape(title)}</h2>"))

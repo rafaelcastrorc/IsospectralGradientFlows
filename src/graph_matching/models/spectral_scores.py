@@ -113,7 +113,7 @@ def network_anchor_search_match(model, A, B, T0, *, max_states):
     """Anchor search scored by a spectral score network, one pair at a time.
 
     The network's rounded scores are tried first, then the rounded spectral scores it
-    started from, then colour-constrained rounding, then the search. Each anchor list
+    started from, then color-constrained rounding, then the search. Each anchor list
     the search attempts runs the network once.
 
     Args:

@@ -12,10 +12,6 @@ else:
     from graph_matching.training import _overflow_safe_gradient_clipping
 
 
-def clipping_context():
-    return _overflow_safe_gradient_clipping
-
-
 @unittest.skipIf(torch is None, "PyTorch is required for gradient clipping tests")
 class GradientNormOverflow(unittest.TestCase):
     @classmethod
@@ -44,7 +40,7 @@ class GradientNormOverflow(unittest.TestCase):
         original = torch.nn.utils.clip_grad_norm_
         with self.assertRaisesRegex(RuntimeError, "non-finite"):
             original(params, 1., error_if_nonfinite=True)
-        with clipping_context()():
+        with _overflow_safe_gradient_clipping():
             norm = torch.nn.utils.clip_grad_norm_(iter(params), 1., error_if_nonfinite=True)
         self.assertAlmostEqual(float(norm) / expected, 1., places=6)
         clipped = math.hypot(*(float(torch.linalg.vector_norm(p.grad.double()))
@@ -57,7 +53,7 @@ class GradientNormOverflow(unittest.TestCase):
             with self.subTest(device=device):
                 parameter = self.parameter([3e38, -3e38], device=device)
                 with (patch.object(torch.linalg, "vector_norm", wraps=torch.linalg.vector_norm) as vector_norm,
-                      clipping_context()()):
+                      _overflow_safe_gradient_clipping()):
                     norm = torch.nn.utils.clip_grad_norm_(parameter, 1., error_if_nonfinite=True)
                 fallback_inputs = [call.args[0] for call in vector_norm.call_args_list
                                    if call.kwargs.get("dtype") == torch.float64]
@@ -70,19 +66,19 @@ class GradientNormOverflow(unittest.TestCase):
     def test_ordinary_clipping_is_unchanged(self):
         a, b = self.parameter([3., 4.]), self.parameter([3., 4.])
         expected = torch.nn.utils.clip_grad_norm_([a], 1., error_if_nonfinite=True)
-        with clipping_context()():
+        with _overflow_safe_gradient_clipping():
             actual = torch.nn.utils.clip_grad_norm_([b], 1., error_if_nonfinite=True)
         self.assertTrue(torch.equal(expected, actual))
         self.assertTrue(torch.equal(a.grad, b.grad))
 
-    def test_rejects_genuinely_nonfinite_gradients_and_restores_clipping(self):
+    def test_rejects_nonfinite_gradients_and_restores_clipping(self):
         original = torch.nn.utils.clip_grad_norm_
         for bad in (float("nan"), float("inf"), complex(1., float("inf"))):
             dtype = torch.complex64 if isinstance(bad, complex) else torch.float32
             first = self.parameter([1e20, -1e20])
             previous = first.grad.clone()
             with self.subTest(bad=bad), self.assertRaises(RuntimeError):
-                with clipping_context()():
+                with _overflow_safe_gradient_clipping():
                     torch.nn.utils.clip_grad_norm_([first, self.parameter([1., bad], dtype)], 1.,
                                                    error_if_nonfinite=True)
             self.assertTrue(torch.equal(first.grad, previous))

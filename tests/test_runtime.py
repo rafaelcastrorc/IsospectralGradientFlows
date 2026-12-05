@@ -1,4 +1,5 @@
 """Behavioral contracts that matter when a notebook moves between hosts."""
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -18,6 +19,20 @@ from experiment_runtime import (
 from experiment_runtime.archives import pending_restore, restore_archive
 from experiment_runtime.dependencies import ensure_dependencies
 from notebook_runtime import ColabProvider, KaggleProvider, resolve_provider
+
+
+def interrupt_zip_member(suffix: str):
+    """Patch ZipFile.open to fail on every member whose name ends with `suffix`."""
+    original_open = ZipFile.open
+
+    def interrupted_open(
+        archive: ZipFile, member: str | ZipInfo, *args: str | bytes, **options: object
+    ) -> BinaryIO:
+        if getattr(member, 'filename', '').endswith(suffix):
+            raise OSError('simulated interruption')
+        return original_open(archive, member, *args, **options)
+
+    return patch.object(ZipFile, 'open', interrupted_open)
 
 
 class RuntimeContracts(unittest.TestCase):
@@ -92,7 +107,7 @@ assert "torch" not in sys.modules
         saved = self.root / 'training/experiments/checkpoints/saved.txt'
         self.assertEqual(saved.read_text(), 'checkpoint')
 
-    def test_legacy_imports_use_the_shared_implementation(self) -> None:
+    def test_earlier_import_paths_use_the_shared_implementation(self) -> None:
         from notebook_runtime import LocalProvider as OldLocalProvider
         from notebook_runtime import RunpodProvider as OldRunpodProvider
         from notebook_runtime.archives import restore_archive as old_restore_archive
@@ -136,16 +151,7 @@ assert "torch" not in sys.modules
 
     def test_default_open_resumes_an_interrupted_restore_after_data_exists(self) -> None:
         self.archive(extra={'research_template/runs/latest.pt': b'checkpoint'})
-        original_open = ZipFile.open
-
-        def interrupted_open(
-            archive: ZipFile, member: str | ZipInfo, *args: str | bytes, **options: object
-        ) -> BinaryIO:
-            if getattr(member, 'filename', '').endswith('/best.pt'):
-                raise OSError('simulated interruption')
-            return original_open(archive, member, *args, **options)
-
-        with patch.object(ZipFile, 'open', interrupted_open):
+        with interrupt_zip_member('/best.pt'):
             with self.assertRaisesRegex(OSError, 'simulated interruption'):
                 self.open(LocalProvider(root=self.root))
         self.assertTrue((self.root / 'experiment' / self.required).is_file())
@@ -160,17 +166,8 @@ assert "torch" not in sys.modules
 
     def test_missing_interrupted_backup_requires_the_source(self) -> None:
         source = self.archive(name='transferred.zip')
-        original_open = ZipFile.open
-
-        def interrupted_open(
-            archive: ZipFile, member: str | ZipInfo, *args: str | bytes, **options: object
-        ) -> BinaryIO:
-            if getattr(member, 'filename', '').endswith('/best.pt'):
-                raise OSError('simulated interruption')
-            return original_open(archive, member, *args, **options)
-
         provider = LocalProvider(root=self.root)
-        with patch.object(ZipFile, 'open', interrupted_open):
+        with interrupt_zip_member('/best.pt'):
             with self.assertRaisesRegex(OSError, 'simulated interruption'):
                 self.open(provider, reference=source)
         moved = source.rename(self.root / 'moved.zip')
@@ -179,10 +176,10 @@ assert "torch" not in sys.modules
         self.assertEqual(self.open(provider, reference=moved).restoration.restored, 1)
         self.assertIsNone(self.open(provider).restoration)
 
-    def test_optional_references_still_restore_the_uploaded_baselines(self) -> None:
+    def test_open_without_a_required_reference_restores_a_discovered_archive(self) -> None:
         self.archive()
         provider = LocalProvider(root=self.root).prepare()
-        workspace = provider.open_workspace('experiment', required_reference=None)
+        workspace = provider.open_workspace('experiment')
         weights = workspace.reference_root / 'datasets/frozen/best.pt'
         self.assertEqual(weights.read_bytes(), b'frozen-weights')
 
@@ -196,7 +193,7 @@ assert "torch" not in sys.modules
         workspace = provider.open_workspace('experiment', optional_reference=self.required)
         self.assertEqual(workspace.reference_root, extracted)
 
-    def test_local_project_directory_preserves_legacy_checkpoint_locations(self) -> None:
+    def test_local_project_directory_keeps_existing_checkpoint_locations(self) -> None:
         self.archive(extra={'research_template/runs/latest.pt': b'old'})
         latest = self.root / 'runs/research_template/runs/latest.pt'
         latest.parent.mkdir(parents=True)
@@ -234,16 +231,7 @@ assert "torch" not in sys.modules
                 'experiment', archive_name='experiment_transfer', archive_dirs=('transfer_pairs',),
                 required_reference=f'transfer_pairs/{name}/pairs.pkl')
 
-        original_open = ZipFile.open
-
-        def interrupted_open(
-            archive: ZipFile, member: str | ZipInfo, *args: str | bytes, **options: object
-        ) -> BinaryIO:
-            if getattr(member, 'filename', '').endswith('second/pairs.pkl'):
-                raise OSError('simulated interruption')
-            return original_open(archive, member, *args, **options)
-
-        with patch.object(ZipFile, 'open', interrupted_open):
+        with interrupt_zip_member('second/pairs.pkl'):
             with self.assertRaisesRegex(OSError, 'simulated interruption'):
                 open_transfer('first')
         transfer = self.root / 'experiment' / 'transfer_pairs'
@@ -486,87 +474,95 @@ assert "torch" not in sys.modules
                           reference=backup, archive_dirs=directories)
         self.assertEqual((local.output_dir('runs') / 'latest.pt').read_bytes(), b'checkpoint')
 
-    def test_cuda_preflight_receives_training_shapes_and_labels_runtime_errors(self) -> None:
+    def fake_cuda_torch(self, *, name: str = 'Tesla T4', capability: tuple[int, int] = (7, 5),
+                        version: str = '2.14.1+cu130', backend: str = 'Default'):
+        """A stand-in for torch with one CUDA device; `self.backend` is its solver preference."""
+        self.backend = backend
+
+        def preferred_linalg(choice: str | None = None) -> types.SimpleNamespace:
+            if choice is not None:
+                self.backend = choice.capitalize()
+            return types.SimpleNamespace(name=self.backend)
+
         cuda = types.SimpleNamespace(
             is_available=lambda: True, current_device=lambda: 0,
             get_device_properties=lambda index: types.SimpleNamespace(
-                name='Tesla T4', total_memory=16 * 1024**3,
-            ),
-            get_device_capability=lambda index: (7, 5),
+                name=name, total_memory=16 * 1024**3),
+            get_device_capability=lambda index: capability,
         )
-        selected = "Default"
-
-        def preferred_linalg(backend: str | None = None) -> types.SimpleNamespace:
-            nonlocal selected
-            if backend is not None:
-                selected = backend.capitalize()
-            return types.SimpleNamespace(name=selected)
-
-        torch = types.SimpleNamespace(
-            cuda=cuda, device=lambda name: types.SimpleNamespace(type=name),
+        return types.SimpleNamespace(
+            cuda=cuda, device=lambda device: types.SimpleNamespace(type=device),
             backends=types.SimpleNamespace(
                 cuda=types.SimpleNamespace(matmul=types.SimpleNamespace(),
                                            preferred_linalg_library=preferred_linalg),
                 cudnn=types.SimpleNamespace(),
             ),
-            version=types.SimpleNamespace(cuda='13.0'), __version__='2.14.1+cu130',
+            version=types.SimpleNamespace(cuda='13.0'), __version__=version,
         )
+
+    def cuda_check(self, torch: types.SimpleNamespace, **options: object):
+        """Patch in `torch` and the CUDA operation check; yields the check's mock."""
+        stack = ExitStack()
+        stack.enter_context(patch.dict(sys.modules, {'torch': torch}))
+        check = stack.enter_context(
+            patch('experiment_runtime.torch_support._cuda_operation_check', **options))
+        self.addCleanup(stack.close)
+        return check
+
+    def test_cuda_preflight_checks_cusolver_with_the_training_shapes(self) -> None:
         shapes = [(14, 48), (32, 32)]
+        check = self.cuda_check(self.fake_cuda_torch(), side_effect=lambda *args: self.assertEqual(
+            self.backend, 'Cusolver'))
+        gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
+        self.assertEqual((gpu['cuda_operation_check'], gpu['linalg_backend']),
+                         ('passed', 'cusolver'))
+        self.assertEqual(check.call_args.args[2], tuple(shapes))
 
-        def check_backend(*args: object) -> None:
-            self.assertEqual(selected, "Cusolver")
+    def test_cuda_preflight_failure_on_the_affected_build_has_no_fallback(self) -> None:
+        check = self.cuda_check(self.fake_cuda_torch(), side_effect=RuntimeError(
+            'CUDA solve failed for batch size 14, matrix size 48.'))
+        message = r'Tesla T4.*2\.14\.1.*batch size 14, matrix size 48'
+        with self.assertRaisesRegex(RuntimeError, message):
+            configure_torch(check_cuda=True, cuda_solve_shapes=[(14, 48)])
+        self.assertEqual(check.call_count, 1)
 
-        with (
-            patch.dict(sys.modules, {'torch': torch}),
-            patch('experiment_runtime.torch_support._cuda_operation_check',
-                  side_effect=check_backend) as check,
-        ):
-            gpu = configure_torch(check_cuda=True, cuda_solve_shapes=shapes).gpu
-            self.assertEqual(gpu['cuda_operation_check'], 'passed')
-            self.assertEqual(gpu['linalg_backend'], 'cusolver')
-            self.assertEqual(check.call_args.args[2], tuple(shapes))
-            check.side_effect = RuntimeError('CUDA solve failed for batch size 14, matrix size 48.')
-            message = r'Tesla T4.*2\.14\.1.*batch size 14, matrix size 48'
-            check.reset_mock()
-            with self.assertRaisesRegex(RuntimeError, message):
-                configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
-            self.assertEqual(check.call_count, 1)
+    def test_affected_build_without_preflight_switches_only_the_default_solver(self) -> None:
+        self.cuda_check(self.fake_cuda_torch(backend='Magma'))
+        self.assertEqual(configure_torch().gpu['linalg_backend'], 'magma')
+        self.cuda_check(self.fake_cuda_torch(backend='Default'))
+        self.assertEqual(configure_torch().gpu['linalg_backend'], 'cusolver')
+        self.cuda_check(self.fake_cuda_torch(version='2.14.1+cu126'))
+        self.assertEqual(configure_torch().gpu['linalg_backend'], 'default')
 
-            selected = "Magma"
-            self.assertEqual(configure_torch().gpu['linalg_backend'], 'magma')
-            selected = "Default"
-            cuda.get_device_properties = lambda index: types.SimpleNamespace(
-                name='NVIDIA H200', total_memory=141 * 1024**3)
-            cuda.get_device_capability = lambda index: (9, 0)
-            check.side_effect = None
-            context = configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
-            self.assertEqual(context.gpu['linalg_backend'], 'cusolver')
-            self.assertEqual(context.gpu['cuda_operation_check'], 'passed')
-            self.assertEqual(context.linalg_fallback, 'default')
-            check.side_effect = [RuntimeError('cuSOLVER backward failed'), None]
-            check.reset_mock()
-            context = configure_torch(check_cuda=True, cuda_solve_shapes=iter(shapes),
-                                      previous_context=context)
-            self.assertEqual(context.gpu['linalg_backend'], 'default')
-            self.assertEqual(selected, 'Default')
-            self.assertEqual([call.args[2] for call in check.call_args_list], [tuple(shapes)] * 2)
-            cuda.get_device_capability = lambda index: (7, 5)
-            torch.__version__ = "2.14.1+cu126"
-            self.assertEqual(configure_torch().gpu['linalg_backend'], 'default')
+    def test_cuda_preflight_falls_back_to_the_earlier_solver_when_cusolver_fails(self) -> None:
+        shapes = [(14, 48), (32, 32)]
+        check = self.cuda_check(self.fake_cuda_torch(name='NVIDIA H200', capability=(9, 0)))
+        context = configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
+        self.assertEqual(context.gpu['linalg_backend'], 'cusolver')
+        self.assertEqual(context.linalg_fallback, 'default')
+        # A later check with the real batch shapes keeps the fallback of the first one.
+        check.side_effect = [RuntimeError('cuSOLVER backward failed'), None]
+        check.reset_mock()
+        context = configure_torch(check_cuda=True, cuda_solve_shapes=iter(shapes),
+                                  previous_context=context)
+        self.assertEqual((context.gpu['linalg_backend'], self.backend), ('default', 'Default'))
+        self.assertEqual([call.args[2] for call in check.call_args_list], [tuple(shapes)] * 2)
 
-            def unavailable(backend: str | None = None) -> types.SimpleNamespace:
-                if backend == 'cusolver':
-                    raise RuntimeError('cuSOLVER is unavailable')
-                return preferred_linalg(backend)
+    def test_cuda_preflight_keeps_the_current_solver_when_cusolver_is_unavailable(self) -> None:
+        torch = self.fake_cuda_torch(name='NVIDIA H200', capability=(9, 0), backend='Magma')
+        available = torch.backends.cuda.preferred_linalg_library
 
-            selected = 'Magma'
-            torch.backends.cuda.preferred_linalg_library = unavailable
-            check.side_effect = [None]
-            check.reset_mock()
-            context = configure_torch(check_cuda=True, cuda_solve_shapes=shapes)
-            self.assertEqual(context.gpu['linalg_backend'], 'magma')
-            self.assertEqual(context.gpu['cuda_operation_check'], 'passed')
-            self.assertEqual(check.call_count, 1)
+        def unavailable(choice: str | None = None) -> types.SimpleNamespace:
+            if choice == 'cusolver':
+                raise RuntimeError('cuSOLVER is unavailable')
+            return available(choice)
+
+        torch.backends.cuda.preferred_linalg_library = unavailable
+        check = self.cuda_check(torch)
+        context = configure_torch(check_cuda=True, cuda_solve_shapes=[(14, 48)])
+        self.assertEqual((context.gpu['linalg_backend'], context.gpu['cuda_operation_check']),
+                         ('magma', 'passed'))
+        self.assertEqual(check.call_count, 1)
 
     def test_session_record_does_not_include_environment_secrets(self) -> None:
         provider = LocalProvider(root=self.root).prepare()

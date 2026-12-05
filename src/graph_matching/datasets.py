@@ -49,7 +49,8 @@ def read_saved_dataset(path, expected_id):
     """
     path = Path(path)
     if not path.is_file():
-        raise FileNotFoundError(f"Dataset missing: {path}. Check its input path in Section 7.1.")
+        raise FileNotFoundError(
+            f"Dataset missing: {path}. Check REFERENCE_INPUT or CUSTOM_DATA_INPUT.")
     with path.open("rb") as handle:
         data = pickle.load(handle)
     saved_id = data.get("dataset_id")
@@ -102,7 +103,8 @@ def check_pair(case):
             raise ValueError(f"Pair {case['case_id']}: invalid {key}.")
     if case["P"] is None:
         if case["graph_id"] == case["other_graph_id"] or case["unique"]:
-            raise ValueError(f"Non-isomorphic pair {case['case_id']} repeats one graph.")
+            raise ValueError(f"Non-isomorphic pair {case['case_id']} must have two different "
+                             "graph IDs and unique=False.")
     elif (case["graph_id"] != case["other_graph_id"]
           or not verify_permutation(case["A_raw"], case["B_raw"], case["P"])):
         raise ValueError(f"Isomorphic pair {case['case_id']}: the planted permutation fails.")
@@ -155,7 +157,7 @@ def read_pair_set(path, name):
     """
     path = Path(path)
     if not path.is_file():
-        raise FileNotFoundError(f"Pair set missing: {path}. Check its input path in Section 7.1.")
+        raise FileNotFoundError(f"Pair set missing: {path}. Check TRANSFER_INPUT.")
     with path.open("rb") as handle:
         payload = pickle.load(handle)
     if payload.get("pair_set") != name:

@@ -68,8 +68,8 @@ class FixedFlowMethod(NamedTuple):
     """A Cayley flow without trained parameters (`FixedFlow`).
 
     Attributes:
-        steps: Number of Cayley updates.
-        step_size: Multiplier on each update.
+        steps: Number of Cayley steps.
+        step_size: Multiplier on each step.
         penalty: Weight of the nonnegativity direction; 0 is the Brockett flow.
     """
 
@@ -78,7 +78,8 @@ class FixedFlowMethod(NamedTuple):
     penalty: float
 
 
-# The settings that the original validation selected.
+# The settings selected on the reference validation pairs; `select_fixed_flow` repeats such
+# a selection over other step sizes and penalties.
 FIXED_FLOWS = {
     "fixed_brockett": FixedFlowMethod(30, 0.25, 0.0),
     "fixed_nonnegative": FixedFlowMethod(30, 0.25, 0.1),
@@ -262,7 +263,7 @@ def certify_non_isomorphic(names, cases):
         cases: Frozen pairs whose planted permutation `P` is None.
 
     Returns:
-        One row per method and pair. An exact method that matches a pair labelled
+        One row per method and pair. An exact method that matches a pair labeled
         non-isomorphic raises an error, because the pair set would be wrong.
     """
     rows = []

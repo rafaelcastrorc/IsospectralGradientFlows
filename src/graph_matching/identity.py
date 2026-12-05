@@ -48,6 +48,8 @@ def _data_fingerprint(train_pools, validation_cases):
 _LIBRARY_ROOTS = {"torch", "numpy", "scipy", "networkx", "pandas", "pynauty", "IPython"}
 
 
+# "training" is removed here and again where attributes are filtered; the redundant
+# check stays because the trainer identity fingerprints this module's code.
 _MODULE_INTERNALS = set(nn.Module().__dict__) - {"training"}
 
 
@@ -210,7 +212,8 @@ def _fingerprint(*objects, portable=False, model_class=None):
                 attributes = {k: v for k, v in vars(value).items()
                               if k not in _MODULE_INTERNALS and k != "training"}
                 hooks = {k: v for k, v in vars(value).items() if "hook" in k and v}
-                # A path-storage upgrade can verify the same state against its previous class.
+                # A checkpoint written before a model stopped storing its flow path is verified
+                # against the class it was fingerprinted with (`model_class`).
                 cls = model_class if model_class is not None and value is objects[0] else type(value)
                 return ["model", encode(cls), encode(attributes), encode(hooks),
                         encode(list(value._parameters.items())),

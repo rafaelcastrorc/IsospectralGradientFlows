@@ -264,7 +264,8 @@ def fit(model, loss_fn, train_pools, validation_cases, *, device,
         model_fingerprint=_fingerprint(previous_model, portable=True, model_class=previous_class),
         loss_fingerprint=portable_resume["loss_fingerprint"],
         optimizer_fingerprint=portable_resume["optimizer_fingerprint"],
-        # The published v1 update schedule and numerics match this path-storage-only upgrade.
+        # Trainer fingerprint recorded by version-1 checkpoints. Since then the model changed
+        # only in whether it stores the flow path, which leaves updates and numerics unchanged.
         training_fingerprint="a01b77d17f094864b6a92b96a63e7500ce1fbdc4233db2c7e555ccb73d922b9f",
     )
     # Published trainer fingerprints pair with the predecessor model. Version 3

@@ -3,6 +3,11 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 
+def best_assignment(scores):
+    """Column assigned to each row by the Hungarian assignment maximizing the summed scores."""
+    return linear_sum_assignment(-scores)[1]
+
+
 def round_scores(scores):
     """Hungarian assignment maximizing the sum of selected scores."""
     scores = np.asarray(scores)

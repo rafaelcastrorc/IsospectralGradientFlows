@@ -91,7 +91,6 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
                              for key in ("A", "B", "T0"))
                 output = _forward_with_path(model, A, B, T0, return_path=return_path)
                 if loss_fn is not None:
-                    # Weight the last, smaller batch by its pair count.
                     batch = {"A": A, "B": B, "T0": T0}
                     for key in ("P", "unique"):
                         batch[key] = torch.as_tensor(
@@ -104,6 +103,7 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
                     loss_value = float(loss)
                     if not math.isfinite(loss_value):
                         raise FloatingPointError(f"Nonfinite evaluation loss at n={n}.")
+                    # Weight the last, smaller batch by its pair count.
                     loss_sum += loss_value * len(selected)
                 if not measure_matches:
                     continue
@@ -138,7 +138,8 @@ def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), p
             permutation matrix, or None when it finds no match.
         cases: Frozen evaluation pairs.
         name: Method name recorded in every row.
-        seed: Training seed recorded in every row; 0 for nonlearned methods.
+        seed: Seed recorded in every row: the model's training seed, or the reference
+            checkpoints' seed for the nonlearned methods of a baseline comparison.
         inputs: Case fields passed to the solver, in order. The default passes the
             binary adjacency matrices; a learned solver can also take "T0".
         parameters: Number of trained parameters used by the solver.

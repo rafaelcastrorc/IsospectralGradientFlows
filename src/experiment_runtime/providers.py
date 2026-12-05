@@ -1,4 +1,4 @@
-"""Compute and storage orchestration for Python experiments."""
+"""Compute providers for Python experiments: device setup, storage preparation and workspaces."""
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone

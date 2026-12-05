@@ -2,8 +2,8 @@
 
 ## Evaluate the baselines using saved weights
 
-The archive contains the reference dataset, both original trained baseline
-checkpoints, and their run files and recorded comparisons. The notebook loads
+The archive contains the reference dataset, the checkpoints of both trained
+reference baselines, and their run files and recorded comparisons. The notebook loads
 the saved weights, computes validation scores, and shows the recorded test tables.
 [Download the experiment archive](gi_experiments.zip).
 
@@ -27,9 +27,9 @@ the saved weights, computes validation scores, and shows the recorded test table
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
    order. Section 8 loads and verifies the saved weights. Section 10.1 reports
    scores on the frozen validation pairs. Section 10.2 shows the recorded
-   test results for the original baselines.
+   test results for the reference baselines.
 
-The archive stores the reference dataset and original learned-flow (update
+The archive stores the reference dataset and the reference learned-flow (update
 16,000) and recovery-only (update 13,000) checkpoints at these paths.
 
 ```text
@@ -99,8 +99,8 @@ their anchor search. The sweep below varies single-network flows only.
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
-   the number of Cayley updates per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
-   the size of each Cayley update, and `FLOW_LOSS_WEIGHTS` for the objectives.
+   the number of Cayley steps per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
+   the size of each Cayley step, and `FLOW_LOSS_WEIGHTS` for the objectives.
    The `updates` setting in `SWEEP_TRAINING_OVERRIDES` counts optimizer updates
    per trial.
 2. Run Section 11.3. The sweep ranks trials by validation macro accuracy with
@@ -118,15 +118,19 @@ training sample with the validation split at each validation check using the
 same objective and temperature. The lower panel shows the loss on training
 batches under the optimizer's schedule. Run the training cell with internet
 access if the runtime needs to install Matplotlib.
-Resuming an older checkpoint starts the comparison at its saved update.
+If a resumed checkpoint has no loss point at its saved update, the trainer
+measures one there before training continues.
 
-Custom training defaults to `activation_checkpointing="auto"`. It checks free
-CUDA memory against an estimate for the largest configured batch and retries the
-same batch with activation checkpointing if CUDA runs out of memory before the
-optimizer update. Set `"activation_checkpointing": "on"` or
-`"activation_checkpointing": "off"` in `SWEEP_TRAINING_OVERRIDES` for a sweep
-or `CUSTOM_TRAINING_OVERRIDES` for a single run. All three policies keep saving
-`latest.pt` and `best.pt` on schedule.
+Custom training of a single-network flow defaults to
+`activation_checkpointing="auto"`. It checks free CUDA memory against an
+estimate for the largest configured batch and retries the same batch with
+activation checkpointing if CUDA runs out of memory before the optimizer update.
+Set `"activation_checkpointing": "on"` or `"activation_checkpointing": "off"` in
+`SWEEP_TRAINING_OVERRIDES` for a sweep or `CUSTOM_TRAINING_OVERRIDES` for a
+single run. All three policies keep saving `latest.pt` and `best.pt` on schedule.
+The Section 8 architectures have no such control: they ignore `"auto"` and
+reject `"on"` and `"off"`, and the learned flow always recomputes its flow steps
+during training.
 
 ## Save and resume across providers
 
@@ -163,11 +167,10 @@ file in Section 7.1. The reference dataset comes from the existing archive.
 
 Hardware, library versions, the CUDA solver preference, and activation
 checkpointing settings are recorded with the run. Changing runtimes can affect
-floating-point results. To transfer a custom `latest.pt` created before
-portable resume was added, first open it with the updated notebook on the
-original runtime with the same training settings. Transfer the new
-`latest.pt` it writes. The frozen baselines continue to use their original
-`best.pt` files in Section 8.
+floating-point results. A custom `latest.pt` without a `portable_resume`
+record resumes only on the runtime that wrote it: resume it there once with the
+same training settings, and transfer the `latest.pt` it then writes. The frozen
+baselines keep using their reference `best.pt` files in Section 8.
 
 ## Use the runtime library from Python
 
@@ -178,7 +181,8 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
 losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
 evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
-NetworkX, pynauty and, for Bliss, python-igraph. The FAQ convex-relaxation
+NetworkX, pynauty, IPython (for the tables in `reports`) and, for Bliss,
+python-igraph. The FAQ convex-relaxation
 start and GRAMPA are ported from code under their own licenses, included in
 `graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
@@ -211,11 +215,14 @@ workspace = runtime.prepare().open_workspace("my_project")
 checkpoint_dir = workspace.output_dir("checkpoints")
 ```
 
-When CUDA preflight is enabled, the runtime tests cuSOLVER first. If cuSOLVER
-fails, the runtime verifies the previous solver preference. The notebook checks
-forward and backward on the configured training batch shapes before custom
-training. On the `sm_75` build of PyTorch `2.14.1+cu130`, preflight uses
-cuSOLVER to avoid the batched-solve failure reproduced on Colab's Tesla T4.
+When CUDA preflight is enabled, the runtime selects cuSOLVER and checks
+forward and backward passes. If that check fails, it retries with the solver
+preferred before and keeps that solver if the check passes. The notebook runs the
+check on the configured training batch shapes before custom training. On a GPU
+with compute capability 7.5, such as Colab's Tesla T4, with PyTorch
+`2.14.1+cu130`, the default and MAGMA solvers fail on batched solves: the
+runtime replaces the default solver with cuSOLVER even without preflight, and
+preflight has no fallback.
 
-Run the adapter suite from the repository root with
+Run the test suite from the repository root with
 `PYTHONPATH=src python -m unittest discover -s tests -v`.
