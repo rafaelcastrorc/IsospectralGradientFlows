@@ -3,7 +3,8 @@
 ## Evaluate the baselines using saved weights
 
 The archive contains the reference dataset, both original trained baseline
-checkpoints, and their run files and recorded comparisons. The notebook loads
+checkpoints, Oscar's spectral-seed recovery checkpoint, and the run files and
+recorded comparisons. The notebook loads
 the saved weights, computes validation scores, and shows the recorded test tables.
 [Download the experiment archive](gi_experiments.zip).
 
@@ -29,16 +30,48 @@ the saved weights, computes validation scores, and shows the recorded test table
    scores on the frozen validation pairs. Section 10.2 shows the recorded
    test results for the original baselines.
 
-The archive stores the reference dataset and original learned-flow (update
-16,000) and recovery-only (update 13,000) checkpoints at these paths.
+The archive stores the reference dataset, the original learned-flow (update
+16,000) and recovery-only (update 13,000) checkpoints, and Oscar's
+spectral-seed recovery checkpoint (update 6,000) at these paths. An extracted
+reference folder from an earlier archive lacks the last file. Section 10 then
+lists that model as unavailable. Set `REFERENCE_INPUT` to the new ZIP to add it.
 
 ```text
 gi_experiments/
 └── datasets/9624d142d7f6d6f3f1ba5aff/
     ├── data.pkl
     ├── learned_flow/35363363223f0cd31fec248f/best.pt
-    └── score_only/19af3c98da663e606c9ad4f7/best.pt
+    ├── score_only/19af3c98da663e606c9ad4f7/best.pt
+    └── spectral_seed_recovery/eb79a0f8b7ec78e4696f7995/best.pt
 ```
+
+## Compare a model on noisy and larger graphs
+
+Section 12 evaluates every baseline, and the model selected in Section 11.3,
+on noisy copies of the frozen pairs and on larger generated graphs.
+
+- Each noisy copy removes random edges of `B` and adds as many random
+  nonedges: one swap, or 2%, 5%, 10%, or 20% of the edges, with three copies
+  per level. `A`, `P`, and `T0` stay frozen.
+- Larger pairs with 96, 128, and 256 vertices come from the dataset's own
+  generators and seeds.
+- Every model also runs from 3 and 10 starting matrices per pair and keeps
+  the attempt with the fewest mismatched vertex pairs.
+
+A prediction is correct only if it maps `A` exactly onto the clean `B`. The
+report also shows edge and vertex agreement and timing for each noise level,
+graph size, and family. The per-pair rows are saved with every comparison.
+
+1. Select or load a model in Section 11.3. To compare only the baselines, leave
+   `CUSTOM_MODE = "skip"`.
+2. In Section 12.1, set `RUN_ROBUSTNESS_VALIDATION = True` and run Section 12.2
+   for the validation comparison.
+3. Section 12.3 shows the recorded test results of the baselines. For final
+   reporting, set `EVALUATE_ROBUSTNESS_TEST = True` in Section 12.4 and type
+   `TEST` at the prompt.
+
+To evaluate a custom dataset, select it in Section 7.1. The noisy copies and
+larger pairs then come from its frozen pairs and generators.
 
 ## Tune a single-network learned flow
 
@@ -94,7 +127,7 @@ leave `CUSTOM_RESUME_INPUT = None` to resume in place. Save or download Kaggle
 outputs before ending the session. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
 [Runpod network volumes](https://docs.runpod.io/storage/network-volumes)
 
-Section 12 can export a ZIP with the reference dataset, saved checkpoints, and
+Section 13 can export a ZIP with the reference dataset, saved checkpoints, and
 reports. Stop writers first, then run the cell with `CREATE_BACKUP = True`.
 Set `REFERENCE_INPUT` to that ZIP on the destination notebook. Restore fills in
 missing files while preserving existing files. If a restore is interrupted,
