@@ -12,7 +12,13 @@ TOTAL_STATES = 32
 BRANCH_WIDTH = 3
 
 
-def deep_search(a_raw, b_raw, a, b, t, model, initial_scores, *, neural, max_states=TOTAL_STATES):
+def deep_search(a_raw, b_raw, a, b, t, model, initial_scores, *, neural,
+                max_states=TOTAL_STATES, score_callback=None):
+    """Search ordered anchor lists; a callback can supply a different scorer.
+
+    The callback receives only proposed anchors, never a target permutation.
+    Without it, the original spectral/scoring-network path is unchanged.
+    """
     stats = {'anchor_states':0, 'anchor_nn_calls':0, 'incompatible_states':0,
              'max_depth':0, 'trace':[]}
     cache = {}
@@ -35,7 +41,8 @@ def deep_search(a_raw, b_raw, a, b, t, model, initial_scores, *, neural, max_sta
             result = None, None, None
         else:
             if neural:
-                scores = conditioned_scores(model, a, b, t, anchors).cpu().numpy()
+                scores = (score_callback(anchors) if score_callback is not None
+                          else conditioned_scores(model, a, b, t, anchors).cpu().numpy())
                 stats['anchor_nn_calls'] += 1
             else:
                 scores = seeds_for_anchors(aa, bb, anchors)

@@ -81,13 +81,17 @@ class IsolatedSolver:
         self.process = subprocess.Popen([sys.executable, '-m', 'gi_methods.worker'],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             text=True, bufsize=1, env=env)
-        threading.Thread(target=self._read, daemon=True).start()
-        self.process.stdin.write(json.dumps(self.config) + '\n')
-        self.process.stdin.flush()
-        message = self.messages.get(timeout=60.)
-        if not message.get('ready'):
+        try:
+            threading.Thread(target=self._read, daemon=True).start()
+            self.process.stdin.write(json.dumps(self.config) + '\n')
+            self.process.stdin.flush()
+            message = self.messages.get(timeout=60.)
+            if not message.get('ready'):
+                raise RuntimeError(message.get('error', 'Worker failed to start.'))
+        except BaseException:
+            # Startup can time out or fail before the normal solve cleanup runs.
             self.close()
-            raise RuntimeError(message.get('error', 'Worker failed to start.'))
+            raise
 
     def solve(self, A_raw, B_raw, T0=None):
         if self.process is None:
@@ -113,11 +117,19 @@ class IsolatedSolver:
 
     def close(self):
         if self.process is not None:
-            self.process.kill()
-            self.process.wait(timeout=5.)
-            self.process.stdin.close()
-            self.process.stdout.close()
-            self.process = None
+            process = self.process
+            try:
+                process.kill()
+                process.wait(timeout=5.)
+            finally:
+                self.process = None
+                try:
+                    process.stdin.close()
+                except BrokenPipeError:
+                    # Closing stdin can flush bytes after the worker has exited.
+                    pass
+                finally:
+                    process.stdout.close()
 
     def __enter__(self):
         return self

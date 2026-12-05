@@ -15,6 +15,10 @@ def main():
     torch.set_num_threads(1)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = False
+    torch.set_float32_matmul_precision('highest')
+    torch.use_deterministic_algorithms(False)
     try:
         config = json.loads(sys.stdin.readline())
         checkpoint = config.pop('checkpoint')
@@ -26,6 +30,7 @@ def main():
         send({'error': f'{type(error).__name__}: {error}'})
         return
     for line in sys.stdin:
+        start = time.perf_counter()
         try:
             message = json.loads(line)
             a, b, t = (None if message[k] is None else np.asarray(message[k], dtype=np.float32) for k in ('A', 'B', 'T0'))

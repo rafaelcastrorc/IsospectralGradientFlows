@@ -13,11 +13,13 @@ from .anchors import deep_solve
 from .matching import round_scores, verify
 from .spectral import SpectralScoreNetwork, spectral_seed
 from .models import AnchorTrainingNetwork, training_loss
+from .optimized_solver import OPTIMIZED_METHODS, solve_optimized, validate_optimized_model
+from .optimized_flow_reference import make_optimized_model, make_optimized_loss
 
 METHODS = ('nauty', 'bliss', 'spectral_reference', 'spectral', 'spectral_deep32',
     'klus_32', 'klus_4096', 'grampa', 'faq_j', 'faq_dcx', 'faq_spectral',
     'fixed_flow', 'nonnegative_flow', 'learned_flow', 'score_only',
-    'spectral_nn', 'anchor_nn', 'spectral_nn_deep32', 'anchor_nn_deep32')
+    'spectral_nn', 'anchor_nn', 'spectral_nn_deep32', 'anchor_nn_deep32') + OPTIMIZED_METHODS
 
 
 @dataclass
@@ -29,6 +31,8 @@ class Result:
 
 
 def make_model(name, seed=0):
+    if name in ('optimized_flow_sr', 'optimized_flow_sre'):
+        return make_optimized_model(name, seed=seed), make_optimized_loss(name)
     if name == 'learned_flow':
         return ref.ReferenceLearnedFlow(seed=seed), ref.reference_flow_loss
     if name == 'score_only':
@@ -42,7 +46,7 @@ def make_model(name, seed=0):
 
 def load_model(name, checkpoint, device='cpu'):
     model, _ = make_model(name)
-    saved = torch.load(checkpoint, map_location='cpu', weights_only=False)
+    saved = torch.load(checkpoint, map_location='cpu', weights_only=True)
     model.load_state_dict(saved['model'], strict=True)
     return model.to(device).eval()
 
@@ -89,9 +93,12 @@ class Solver:
             from .nauty import backend, NativeNauty
             if isinstance(backend, NativeNauty):
                 backend._load()
-        if method.endswith('_nn') or method.endswith('_nn_deep32') or method in ('learned_flow', 'score_only'):
+        if (method.endswith('_nn') or method.endswith('_nn_deep32')
+                or method in ('learned_flow', 'score_only') or method in OPTIMIZED_METHODS):
             if model is None:
                 raise ValueError('Pass a validation-selected model checkpoint.')
+            if method in OPTIMIZED_METHODS:
+                validate_optimized_model(method, model)
             self.model.eval()
 
     @torch.inference_mode()
@@ -139,6 +146,9 @@ class Solver:
             out = quadratic_assignment(a, b, method='faq', options=dict(maximize=True,
                 P0=initial, maxiter=30, rng=np.random.default_rng(0)))
             p, stats['faq_iterations'] = out.col_ind, int(out.nit)
+        elif method in OPTIMIZED_METHODS:
+            p, stats = solve_optimized(a, b, T0, self.model,
+                paired_anchors=method.endswith('_deep32'), max_states=self.max_states)
         elif method.endswith('_deep32'):
             p, stats = deep_solve(a, b, T0, self.model, ref.normalize_adjacency,
                 neural=method != 'spectral_deep32', max_states=self.max_states)
