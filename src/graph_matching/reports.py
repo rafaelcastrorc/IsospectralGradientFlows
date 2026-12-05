@@ -11,6 +11,19 @@ METHOD_NAMES = {
     "nauty": "Nauty",
     "fixed_brockett": "Brockett",
     "fixed_nonnegative": "Nonnegative flow",
+    "spectral_score_network": "Spectral score network",
+    "anchor_supervised_network": "Anchor-supervised network",
+    "spectral_score_network_anchor_search": "Spectral score network + anchor search",
+    "anchor_supervised_network_anchor_search": "Anchor-supervised network + anchor search",
+    "bliss": "Bliss",
+    "spectral_scores": "Spectral scores",
+    "spectral_anchor_search": "Spectral scores + anchor search",
+    "klus_sahai_32": "Klus–Sahai (32 states)",
+    "klus_sahai_4096": "Klus–Sahai (4,096 states)",
+    "grampa": "GRAMPA",
+    "faq_uniform": "FAQ, uniform start",
+    "faq_convex": "FAQ, convex-relaxation start",
+    "faq_spectral": "FAQ, spectral start",
 }
 
 
@@ -20,6 +33,11 @@ FAMILY_NAMES = {
     "regular": "Regular",
     "tree": "Trees",
     "structured": "Structured",
+    "hard_srg": "Strongly regular",
+    "cfi": "CFI",
+    "latin_square": "Latin square",
+    "molecular_nci": "NCI molecules",
+    "polymer_opc": "Polymer chains",
 }
 
 
@@ -89,12 +107,18 @@ def display_comparison(table, group, title):
 
 def show_results(tables, title, *, split):
     """Label the evaluation split above every comparison."""
-    split_label = "Validation" if split == "validation" else "Held-out test"
+    split_label = {"validation": "Validation", "test": "Held-out test",
+                   "transfer": "Transfer pairs"}[split]
     display(HTML(f"<h2>{split_label} — {escape(title)}</h2>"))
     if split == "validation":
         display(Markdown(
             "**Validation split only.** Use these scores for model selection and tuning. "
             "Reserve the held-out test split for final evaluation."
+        ))
+    elif split == "transfer":
+        display(Markdown(
+            "**Transfer pairs.** No model trains on these graphs or is selected with them. "
+            "Accuracy counts the isomorphic pairs."
         ))
     overall = tables["overall"].copy()
     overall["method"] = overall["method"].map(METHOD_NAMES).fillna(overall["method"])

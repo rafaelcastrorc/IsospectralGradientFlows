@@ -1,9 +1,11 @@
 """Trajectory and soft-assignment losses, and the reference objectives."""
 import math
 
+import numpy as np
 import torch
 
 from .models.flows import _positive_integer
+from .solvers.spectral import anchored_spectral_scores
 
 
 def log_sinkhorn(scores, temperature=0.2, iterations=50):
@@ -90,3 +92,39 @@ def reference_score_loss(output, batch, temperature):
     loss = (parts["terminal_reconstruction"] + 0.05 * parts["terminal_entropy"]
             + parts["terminal_supervision"])
     return loss, {name: value.detach() for name, value in {**parts, "loss": loss}.items()}
+
+
+def make_anchor_supervised_loss(model, unmarked_probability=0.5):
+    """Reference score objective on spectral scores with sampled true anchors.
+
+    Each training pair is unmarked with probability `unmarked_probability`; otherwise
+    it marks between one and ceil(log2 n) vertices of A together with their planted
+    matches in B. Evaluation outputs, which already contain scores, use the reference
+    score objective directly.
+
+    Args:
+        model: The `AnchorSupervisedScoreNetwork` being trained.
+        unmarked_probability: Probability that a training pair has no anchors.
+    """
+    def anchor_supervised_loss(output, batch, temperature):
+        if "scores" in output:
+            return reference_score_loss(output, batch, temperature)
+        A, B, T0 = output["A"], output["B"], output["T0"]
+        count, n, _ = A.shape
+        depths = torch.randint(1, math.ceil(math.log2(n)) + 1, (count,))
+        depths = torch.where(torch.rand(count) < unmarked_probability, 0, depths)
+        planted = batch["P"].detach().argmax(-1).cpu().numpy()
+        graphs_a, graphs_b = A.detach().cpu().numpy(), B.detach().cpu().numpy()
+        seeds = []
+        for k, depth in enumerate(depths.tolist()):
+            rows = torch.randperm(n)[:depth].tolist()
+            anchors = [(i, int(planted[k, i])) for i in rows]
+            seeds.append(anchored_spectral_scores(graphs_a[k], graphs_b[k], anchors))
+        scores = model.scores_from_seeds(A, B, T0, np.stack(seeds))
+        loss, metrics = reference_score_loss({"scores": scores}, batch, temperature)
+        metrics["training_anchor_depth"] = depths.float().mean()
+        metrics["training_unmarked_fraction"] = (depths == 0).float().mean()
+        return loss, metrics
+
+    anchor_supervised_loss.requires_path = False
+    return anchor_supervised_loss

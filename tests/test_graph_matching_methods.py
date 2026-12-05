@@ -1,0 +1,195 @@
+"""Matching methods, anchor search and pair sets on small graphs."""
+from functools import partial
+import importlib
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+import numpy as np
+
+try:
+    import torch
+except ImportError:
+    torch = None
+else:
+    # Bliss imports igraph on first use; importing it here keeps that out of test timings.
+    importlib.import_module("igraph")
+    import networkx as nx
+
+    from graph_matching.datasets import (
+        check_pair, pair_set_fingerprint, read_pair_set, write_pair_set,
+    )
+    from graph_matching.evaluation import evaluate_model, evaluate_solver
+    from graph_matching.graphs import normalize_adjacency
+    from graph_matching.identity import _fingerprint
+    from graph_matching.losses import make_anchor_supervised_loss
+    from graph_matching.methods import (
+        NONLEARNED_METHODS, certify_non_isomorphic, evaluate_nonlearned,
+    )
+    from graph_matching.models.spectral_scores import (
+        AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
+    )
+    from graph_matching.pairs import haar_orthogonal
+    from graph_matching.permutations import permutation_matrix, verify_permutation
+    from graph_matching.solvers.anchor_search import (
+        anchor_search_permutation, joint_colour_classes, spectral_anchor_search_match,
+    )
+
+
+def adjacency(graph):
+    return nx.to_numpy_array(graph, nodelist=range(graph.number_of_nodes()), dtype=np.float32)
+
+
+def relabeled_pair(raw, seed, case_id="pair", other=None):
+    """A pair in the stored format; `other` makes it non-isomorphic."""
+    rng = np.random.default_rng(seed)
+    n = len(raw)
+    order = rng.permutation(n)
+    a_raw = raw[np.ix_(order, order)]
+    b_raw = raw if other is None else other
+    return dict(case_id=case_id, family="test", name=case_id, n=n, unique=False,
+                graph_id="a", other_graph_id="a" if other is None else "b",
+                A=normalize_adjacency(a_raw), B=normalize_adjacency(b_raw), A_raw=a_raw, B_raw=b_raw,
+                P=None if other is not None else np.eye(n, dtype=np.float32)[order],
+                T0=haar_orthogonal(n, rng))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the matching methods")
+class MatchingMethods(unittest.TestCase):
+    def test_permutation_matrix_matches_index_relabeling(self):
+        rng = np.random.default_rng(0)
+        B = adjacency(nx.gnp_random_graph(7, 0.5, seed=1))
+        indices = rng.permutation(7)
+        P = permutation_matrix(indices)
+        np.testing.assert_array_equal(P @ B @ P.T, B[np.ix_(indices, indices)])
+        with self.assertRaises(ValueError):
+            permutation_matrix([0, 0, 1])
+
+    def test_every_method_matches_a_relabeled_rigid_graph(self):
+        case = relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=3)), seed=4)
+        rows = evaluate_nonlearned(list(NONLEARNED_METHODS), [case])
+        self.assertEqual(set(rows["method"]), set(NONLEARNED_METHODS))
+        failed = rows.loc[~rows["correct"], "method"].tolist()
+        # FAQ from the uniform start is a local method and may stop at a wrong vertex.
+        self.assertLessEqual(set(failed), {"faq_uniform"})
+
+    def test_exact_methods_certify_non_isomorphic_pairs(self):
+        path, star = adjacency(nx.path_graph(5)), adjacency(nx.star_graph(4))
+        case = relabeled_pair(path, seed=0, other=star)
+        rows = certify_non_isomorphic(["nauty", "bliss"], [case])
+        self.assertTrue(rows["certified"].all())
+        with self.assertRaisesRegex(ValueError, "cannot certify"):
+            certify_non_isomorphic(["spectral"], [case])
+        with self.assertRaisesRegex(ValueError, "is isomorphic"):
+            certify_non_isomorphic(["nauty"], [relabeled_pair(path, seed=0)])
+
+    def test_colour_refinement_rejects_anchors_no_match_extends(self):
+        cycle, path = adjacency(nx.cycle_graph(6)), adjacency(nx.path_graph(6))
+        self.assertIsNone(joint_colour_classes(cycle, path))
+        classes = joint_colour_classes(path, path, anchors=((0, 0),))
+        self.assertEqual([len(rows) for rows, _ in classes], [1] * 6)
+        self.assertIsNone(joint_colour_classes(path, path, anchors=((0, 2),)))
+        self.assertIsNone(joint_colour_classes(path, path, anchors=((0, 0), (1, 0))))
+
+    def test_anchor_search_breaks_symmetry_that_rounding_cannot(self):
+        # In a cycle every vertex has the same colour and the spectral scores tie.
+        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=5)
+        A, B = case["A_raw"], case["B_raw"]
+        tied = np.zeros((8, 8))
+        found = anchor_search_permutation(A, B, tied, lambda anchors: tied, max_states=32)
+        self.assertTrue(verify_permutation(A, B, permutation_matrix(found)))
+        self.assertTrue(verify_permutation(A, B, spectral_anchor_search_match(A, B)))
+
+    def test_network_anchor_search_and_its_training_loss(self):
+        torch.manual_seed(0)
+        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=6)
+        model = SpectralScoreNetwork(width=4, depth=2, seed=0).eval()
+        rows = evaluate_solver(partial(network_anchor_search_match, model, max_states=32), [case],
+                               name="network_anchor_search", inputs=("A_raw", "B_raw", "T0"))
+        self.assertTrue(rows["correct"].all())
+
+        anchored = AnchorSupervisedScoreNetwork(width=4, depth=2, seed=0).train()
+        batch = {key: torch.as_tensor(np.stack([case[key]] * 2)) for key in ("A", "B", "T0", "P")}
+        batch["unique"] = torch.zeros(2)
+        output = anchored(batch["A"], batch["B"], batch["T0"])
+        loss, metrics = make_anchor_supervised_loss(anchored)(output, batch, 0.5)
+        self.assertTrue(torch.isfinite(loss))
+        loss.backward()
+        self.assertIn("training_anchor_depth", metrics)
+        self.assertIsNotNone(anchored.recovery.weights[0].grad)
+
+
+class AcceleratorScoring(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if torch is None:
+            raise unittest.SkipTest("PyTorch is required for the spectral score networks")
+        if torch.cuda.is_available():
+            cls.device = torch.device("cuda")
+        elif torch.backends.mps.is_available():
+            cls.device = torch.device("mps")
+        else:
+            raise unittest.SkipTest("No CUDA or MPS device")
+        # Start the device here so its one-time initialization is not part of the test.
+        torch.zeros(1, device=cls.device)
+
+    def test_spectral_score_network_scores_pairs_on_the_accelerator(self):
+        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=7)
+        model = SpectralScoreNetwork(width=4, depth=2, seed=0).to(self.device).eval()
+        rows = evaluate_model(model, [case], self.device)
+        self.assertTrue(rows["finite_scores"].all())
+        permutation = network_anchor_search_match(model, case["A_raw"], case["B_raw"], case["T0"])
+        self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
+class Identities(unittest.TestCase):
+    def test_comparisons_of_the_new_methods_can_be_identified(self):
+        # The notebook names each comparison folder by this fingerprint.
+        identity = _fingerprint(NONLEARNED_METHODS, evaluate_nonlearned, certify_non_isomorphic,
+                                network_anchor_search_match)
+        self.assertEqual(len(identity), 64)
+
+    def test_training_runs_of_the_new_networks_can_be_identified(self):
+        # The trainer identifies runs by both fingerprints of the model and loss.
+        model = AnchorSupervisedScoreNetwork(width=4, depth=2, seed=0)
+        objects = (SpectralScoreNetwork(width=4, depth=2, seed=0), model,
+                   make_anchor_supervised_loss(model))
+        for portable in (False, True):
+            self.assertEqual(len(_fingerprint(*objects, portable=portable)), 64)
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the pair sets")
+class PairSets(unittest.TestCase):
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        path, star = adjacency(nx.path_graph(5)), adjacency(nx.star_graph(4))
+        self.cases = [relabeled_pair(path, seed=1, case_id="positive"),
+                      relabeled_pair(path, seed=2, case_id="negative", other=star)]
+
+    def test_round_trip_and_detected_changes(self):
+        path = Path(self.temp.name) / "pairs" / "pairs.pkl"
+        saved = write_pair_set(path, "small", self.cases, {"source": "test"})
+        loaded = read_pair_set(path, "small")
+        self.assertEqual(loaded["fingerprint"], saved["fingerprint"])
+        self.assertIsNone(loaded["cases"][1]["P"])
+        with self.assertRaisesRegex(ValueError, "Expected pair set"):
+            read_pair_set(path, "other")
+        changed = [dict(self.cases[0], T0=-self.cases[0]["T0"]), self.cases[1]]
+        self.assertNotEqual(pair_set_fingerprint(changed), saved["fingerprint"])
+        with self.assertRaises(FileExistsError):
+            write_pair_set(path, "small", changed, {"source": "test"})
+
+    def test_pairs_must_agree_with_their_labels(self):
+        positive, negative = self.cases
+        with self.assertRaisesRegex(ValueError, "planted permutation fails"):
+            check_pair(dict(positive, B_raw=negative["B_raw"]))
+        with self.assertRaisesRegex(ValueError, "repeats one graph"):
+            check_pair(dict(negative, other_graph_id=negative["graph_id"]))
+        with self.assertRaisesRegex(ValueError, "has fields"):
+            check_pair(dict(positive, label=True))
+
+
+if __name__ == "__main__":
+    unittest.main()

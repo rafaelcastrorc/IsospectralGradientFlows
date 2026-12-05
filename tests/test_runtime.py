@@ -205,6 +205,22 @@ assert "torch" not in sys.modules
         self.assertEqual(workspace.output_dir('runs') / 'latest.pt', latest)
         self.assertEqual(latest.read_bytes(), b'current checkpoint')
 
+    def test_named_archive_restores_beside_the_project_archive(self) -> None:
+        self.archive()
+        extra = Path('transfer_pairs/polymer/pairs.pkl')
+        with ZipFile(self.root / 'experiment_transfer.zip', 'w') as out:
+            out.writestr('experiment/' + extra.as_posix(), b'pairs')
+        provider = LocalProvider(root=self.root).prepare()
+        first = self.open(provider)
+        second = provider.open_workspace('experiment', archive_name='experiment_transfer',
+                                         required_reference=extra, archive_dirs=('transfer_pairs',))
+        self.assertEqual(second.reference_root, first.reference_root)
+        self.assertEqual((second.reference_root / extra).read_bytes(), b'pairs')
+        self.assertEqual((first.reference_root / self.required).read_bytes(), b'frozen-data')
+        with self.assertRaisesRegex(FileNotFoundError, 'missing_transfer.zip'):
+            provider.open_workspace('experiment', archive_name='missing_transfer',
+                                    required_reference='transfer_pairs/missing/pairs.pkl')
+
     def test_custom_project_without_reference_input_can_start(self) -> None:
         workspace = LocalProvider(root=self.root).prepare().open_workspace('experiment')
         self.assertTrue(workspace.output_root.is_dir())

@@ -1,0 +1,238 @@
+"""Paired-anchor search: refine vertex colours of both graphs, then branch on anchors.
+
+Colour refinement (one-dimensional Weisfeiler-Leman) runs on the disjoint union of
+the two graphs, so a vertex of A and a vertex of B share a colour only if no number
+of refinement rounds distinguishes them. A permutation that matches the graphs maps
+each vertex to a vertex of the same colour. When a colour class contains several
+vertices, the search fixes one correspondence in it (an anchor), refines again,
+and scores the remaining correspondences with the anchors marked. Every proposed
+permutation is verified against the binary graphs; the search never uses the
+planted permutation.
+
+Each attempted anchor list counts as one state, including lists that refinement
+shows to be impossible. The state budget bounds the work per pair; the search
+does not decide isomorphism when the budget runs out.
+"""
+import math
+
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+
+from ..graphs import normalize_adjacency
+from ..permutations import permutation_matrix, verify_indices
+from .spectral import anchored_spectral_scores, spectral_scores
+
+# Largest number of anchor lists tried per pair in the comparison.
+ANCHOR_STATES = 32
+ROOT_CHOICES = 2
+FIRST_LEVEL_CHOICES = 3
+BRANCH_WIDTH = 3
+
+
+def joint_colour_classes(A, B, anchors=()):
+    """Refine vertex colours of both graphs together, starting from distinct anchor colours.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph, with the same number of vertices.
+        anchors: (vertex of A, vertex of B) pairs; the k-th pair starts with colour k.
+
+    Returns:
+        A list of (vertices of A, vertices of B) arrays, one per final colour. None when
+        a colour has different sizes in the two graphs or the anchors repeat a vertex,
+        so that no matching permutation extends the anchors.
+    """
+    n = len(A)
+    if (len({i for i, _ in anchors}) != len(anchors)
+            or len({j for _, j in anchors}) != len(anchors)):
+        return None
+    if any(not (0 <= i < n and 0 <= j < n) for i, j in anchors):
+        raise ValueError("Anchor vertex outside the graph.")
+    neighbours = ([np.flatnonzero(row) for row in A]
+                  + [n + np.flatnonzero(row) for row in B])
+    colours = np.zeros(2 * n, dtype=int)
+    for colour, (i, j) in enumerate(anchors, 1):
+        colours[i] = colours[n + j] = colour
+    count = len(set(colours))
+    while True:
+        signatures = [(int(colours[v]), tuple(sorted(colours[u] for u in adjacent)))
+                      for v, adjacent in enumerate(neighbours)]
+        vocabulary = {signature: k for k, signature in enumerate(sorted(set(signatures)))}
+        colours = np.array([vocabulary[signature] for signature in signatures])
+        refined = len(vocabulary)
+        if refined == count:
+            break
+        count = refined
+    colours_a, colours_b = colours[:n], colours[n:]
+    if not np.array_equal(np.bincount(colours_a, minlength=count),
+                          np.bincount(colours_b, minlength=count)):
+        return None
+    return [(np.flatnonzero(colours_a == c), np.flatnonzero(colours_b == c))
+            for c in range(count)]
+
+
+def assign_within_classes(scores, classes):
+    """Hungarian assignment of the highest-scoring correspondences inside each colour class."""
+    if classes is None:
+        return None
+    permutation = np.full(len(scores), -1, dtype=int)
+    for rows, columns in classes:
+        permutation[rows] = columns[linear_sum_assignment(-scores[np.ix_(rows, columns)])[1]]
+    return permutation
+
+
+def _smallest_ambiguous_class(classes):
+    ambiguous = [(rows, columns) for rows, columns in classes if len(rows) > 1]
+    if not ambiguous:
+        return None
+    return min(ambiguous, key=lambda item: (len(item[0]), int(item[0][0])))
+
+
+def _ranked_columns(columns, scores, row):
+    return columns[np.argsort(-scores[row, columns], kind="stable")]
+
+
+def search_anchors(A, B, initial_scores, anchored_scores, *, max_states):
+    """Depth-first search over anchor lists, scored by `anchored_scores`.
+
+    The first level tries the two best-scoring vertices of B for the first vertex of
+    the smallest ambiguous colour class, and three choices for the next anchor below
+    each. Deeper levels keep three choices per anchor, down to ceil(log2 n) anchors.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        initial_scores: Correspondence scores without anchors; they rank the first anchors.
+        anchored_scores: Function from an anchor tuple to an n x n score matrix.
+        max_states: Largest number of anchor lists to attempt.
+
+    Returns:
+        A verified permutation as an index vector, or None.
+    """
+    depth_limit = int(math.ceil(math.log2(len(A))))
+    states = 0
+    attempted = {}
+
+    def attempt(anchors):
+        nonlocal states
+        if anchors in attempted:
+            return attempted[anchors]
+        if states >= max_states:
+            return None, None, None
+        states += 1
+        classes = joint_colour_classes(A, B, anchors)
+        if classes is None:
+            result = None, None, None
+        else:
+            scores = anchored_scores(anchors)
+            result = assign_within_classes(scores, classes), classes, scores
+        attempted[anchors] = result
+        return result
+
+    classes = joint_colour_classes(A, B)
+    if classes is None:
+        return None
+    ambiguous = _smallest_ambiguous_class(classes)
+    if ambiguous is None:
+        return None
+    rows, columns = ambiguous
+    root = int(rows[0])
+    frontier = []
+    for root_match in _ranked_columns(columns, initial_scores, root)[:ROOT_CHOICES]:
+        first = ((root, int(root_match)),)
+        permutation, refined, scores = attempt(first)
+        if verify_indices(A, B, permutation):
+            return permutation
+        if refined is None:
+            continue
+        child = _smallest_ambiguous_class(refined)
+        if child is None:
+            continue
+        child_rows, child_columns = child
+        row = int(child_rows[0])
+        for column in _ranked_columns(child_columns, scores, row)[:FIRST_LEVEL_CHOICES]:
+            anchors = first + ((row, int(column)),)
+            permutation, child_classes, _ = attempt(anchors)
+            if verify_indices(A, B, permutation):
+                return permutation
+            if child_classes is not None:
+                frontier.append(anchors)
+
+    def descend(anchors):
+        _, refined, scores = attempted[anchors]
+        if refined is None or len(anchors) >= depth_limit:
+            return None
+        ambiguous = _smallest_ambiguous_class(refined)
+        if ambiguous is None:
+            return None
+        rows, columns = ambiguous
+        row = int(rows[0])
+        for column in _ranked_columns(columns, scores, row)[:BRANCH_WIDTH]:
+            if states >= max_states:
+                break
+            child = anchors + ((row, int(column)),)
+            permutation, child_classes, _ = attempt(child)
+            if verify_indices(A, B, permutation):
+                return permutation
+            if child_classes is not None:
+                found = descend(child)
+                if found is not None:
+                    return found
+        return None
+
+    for anchors in frontier:
+        found = descend(anchors)
+        if found is not None:
+            return found
+        if states >= max_states:
+            break
+    return None
+
+
+def anchor_search_permutation(A, B, initial_scores, anchored_scores, *, max_states,
+                              seed_scores=None):
+    """Try direct rounding, then colour-constrained rounding, then the anchor search.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        initial_scores: Correspondence scores without anchors.
+        anchored_scores: Function from an anchor tuple to an n x n score matrix.
+        max_states: Largest number of anchor lists the search may attempt.
+        seed_scores: Spectral scores a network refined into `initial_scores`. Their
+            rounding is tried when the network's rounding fails. None skips this step.
+
+    Returns:
+        A permutation as an index vector: the first verified one found, or the
+        rounding of `initial_scores` when none verifies.
+    """
+    rounded = linear_sum_assignment(-initial_scores)[1]
+    if verify_indices(A, B, rounded):
+        return rounded
+    if seed_scores is not None:
+        candidate = linear_sum_assignment(-seed_scores)[1]
+        if verify_indices(A, B, candidate):
+            return candidate
+    candidate = assign_within_classes(initial_scores, joint_colour_classes(A, B))
+    if verify_indices(A, B, candidate):
+        return candidate
+    found = search_anchors(A, B, initial_scores, anchored_scores, max_states=max_states)
+    return rounded if found is None else found
+
+
+def spectral_anchor_search_match(A, B, *, max_states=ANCHOR_STATES):
+    """Anchor search scored by the spectral scores of the normalized graphs.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        max_states: Largest number of anchor lists the search may attempt.
+
+    Returns:
+        A permutation matrix; it fails verification when the search finds no match.
+    """
+    a, b = normalize_adjacency(A), normalize_adjacency(B)
+    indices = anchor_search_permutation(
+        A, B, spectral_scores(a, b), lambda anchors: anchored_spectral_scores(a, b, anchors),
+        max_states=max_states)
+    return permutation_matrix(indices)

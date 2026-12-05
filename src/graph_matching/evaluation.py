@@ -129,15 +129,28 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     return frame
 
 
-def evaluate_solver(solver, cases, *, name, seed=0):
-    """A nonlearned solver receives raw A and B and returns a permutation."""
+def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), parameters=0,
+                    timing="single_pair_cpu"):
+    """Run a solver on one pair at a time and verify each returned permutation.
+
+    Args:
+        solver: Callable that receives the case fields named in `inputs` and returns a
+            permutation matrix, or None when it finds no match.
+        cases: Frozen evaluation pairs.
+        name: Method name recorded in every row.
+        seed: Training seed recorded in every row; 0 for nonlearned methods.
+        inputs: Case fields passed to the solver, in order. The default passes the
+            binary adjacency matrices; a learned solver can also take "T0".
+        parameters: Number of trained parameters used by the solver.
+        timing: Label recorded with the per-pair time.
+    """
     rows = []
     for case in cases:
         started = time.perf_counter()
-        permutation = solver(case["A_raw"], case["B_raw"])
-        row = result_row(case, name, seed, permutation, 0.0)
+        permutation = solver(*(case[key] for key in inputs))
+        row = result_row(case, name, seed, permutation, 0.0, parameters)
         row["seconds"] = time.perf_counter() - started
-        row["timing"] = "single_pair_cpu"
+        row["timing"] = timing
         rows.append(row)
     return pd.DataFrame(rows)
 

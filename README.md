@@ -40,6 +40,46 @@ gi_experiments/
     └── score_only/19af3c98da663e606c9ad4f7/best.pt
 ```
 
+## Evaluate on the hard-families dataset and the transfer pairs
+
+[`gi_experiments_hard_families.zip`](gi_experiments_hard_families.zip) holds a
+second frozen dataset: the reference generator families plus strongly regular,
+CFI and Latin square graphs (6,481 training structures, 292 validation pairs,
+1,318 test pairs). It also holds four checkpoints trained on it with the same
+trainer and settings: the learned flow, recovery only, the spectral score
+network and the anchor-supervised network.
+
+[`gi_transfer_pairs.zip`](gi_transfer_pairs.zip) holds three pair sets that no
+model trains on: larger hard graphs and molecules, NCI molecule pairs, and
+polymer chain pairs. The last two include non-isomorphic pairs.
+
+1. Put the ZIPs where the notebook finds `gi_experiments.zip` (see the table
+   above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
+   their paths.
+2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
+   Section 10.1 compares every baseline on the validation pairs, including the
+   nonlearned methods listed in Section 5 and the anchor search scored by each
+   spectral score network. Choose the nonlearned methods with `BASELINE_METHODS`.
+3. To evaluate the frozen baselines on the held-out test pairs, set
+   `EVALUATE_BASELINE_TEST = True` in Section 10.2 and type `TEST` at the
+   prompt. For the transfer pairs, set `EVALUATE_TRANSFER = True` in Section
+   10.3. Accuracy counts isomorphic pairs; a separate table reports which exact
+   methods certify the non-isomorphic pairs.
+
+```text
+gi_experiments/
+├── datasets/9acf8ebd677608dde3fd9517/
+│   ├── data.pkl
+│   ├── learned_flow/c349ae57becab7362b39e724/best.pt
+│   ├── score_only/a98d416197c64ddf96581540/best.pt
+│   ├── spectral_score_network/b866ebc6517123c69494d93d/best.pt
+│   └── anchor_supervised_network/f565d4a1833e5b51b2563d2c/best.pt
+└── transfer_pairs/
+    ├── larger_hard_graphs_and_molecules/pairs.pkl
+    ├── nci_molecule_pairs/pairs.pkl
+    └── polymer_chain_pairs/pairs.pkl
+```
+
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
@@ -115,9 +155,14 @@ original runtime with the same training settings. Transfer the new
 
 ## Use the runtime library from Python
 
-The wheel installs two import packages. `experiment_runtime` provides device
+The wheel installs three import packages. `experiment_runtime` provides device
 selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `notebook_runtime` adds Colab and Kaggle adapters and provider detection.
+`graph_matching` holds the research code the notebook imports: graph
+generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
+losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
+evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
+NetworkX, pynauty and, for Bliss, python-igraph.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash

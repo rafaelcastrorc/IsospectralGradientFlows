@@ -14,6 +14,25 @@ def round_scores(scores):
     return permutation
 
 
+def permutation_matrix(indices):
+    """Matrix P with P @ B @ P.T == B[indices][:, indices]: row i maps vertex i of A to
+    vertex indices[i] of B."""
+    indices = np.asarray(indices, dtype=int)
+    if indices.ndim != 1 or not np.array_equal(np.sort(indices), np.arange(len(indices))):
+        raise ValueError("Expected a permutation of 0, ..., n - 1.")
+    return np.eye(len(indices), dtype=np.float32)[indices]
+
+
+def verify_indices(A, B, indices):
+    """Whether vertex i of A maps to vertex indices[i] of B with every edge preserved."""
+    if indices is None:
+        return False
+    indices = np.asarray(indices)
+    return bool(indices.shape == (len(A),)
+                and np.array_equal(np.sort(indices), np.arange(len(A)))
+                and np.array_equal(A, B[np.ix_(indices, indices)]))
+
+
 def verify_permutation(A, B, P):
     """Check a complete one-to-one assignment and exact matching of the raw graphs."""
     if P is None:
