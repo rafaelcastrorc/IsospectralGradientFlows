@@ -5,10 +5,9 @@ orthogonal alignment of the eigenvector magnitudes gives a first estimate; withi
 each group of equal eigenvalues a second orthogonal alignment fixes the basis.
 The aligned eigenvectors give vertex-correspondence scores.
 
-The alignment runs in float64 PyTorch on a batch of pairs, on the device of the
-inputs, or on the CPU for MPS. When an eigenvalue repeats, or |U| |V|^T is singular,
-the scores depend on the basis the eigensolver returns, so they can differ between
-devices and library builds.
+The alignment runs in float64 PyTorch on the device of the inputs, or on the CPU for
+MPS. When an eigenvalue repeats, or |U| |V|^T is singular, the scores depend on the
+basis the eigensolver returns, so they can differ between devices and library builds.
 """
 import numpy as np
 import torch
@@ -104,6 +103,8 @@ def spectral_scores(A, B, tolerance=1e-5):
     The spectral score networks and the anchor search start from these scores, so a
     pair whose spectra differ still receives scores. They are computed in float64 on
     the device of A, or on the CPU for MPS, and returned with the device and dtype of A.
+    Each pair is decomposed on its own: a batched eigendecomposition can return another
+    basis for a repeated eigenvalue depending on the pair's position in the batch.
 
     Args:
         A: Adjacency matrices of the first graphs, [batch, n, n], usually normalized by
@@ -113,20 +114,26 @@ def spectral_scores(A, B, tolerance=1e-5):
     """
     device = float64_device(A.device)
     # Move before casting: MPS cannot hold float64.
-    _, U = torch.linalg.eigh(A.to(device).double())
-    values_b, V = torch.linalg.eigh(B.to(device).double())
-    return spectral_alignment(values_b, U, V, [tolerance] * len(A)).to(A.device, A.dtype)
+    A64, B64 = A.to(device).double(), B.to(device).double()
+    scores = []
+    for k in range(len(A64)):
+        _, U = torch.linalg.eigh(A64[k:k + 1])
+        values_b, V = torch.linalg.eigh(B64[k:k + 1])
+        scores.append(spectral_alignment(values_b, U, V, [tolerance]))
+    return torch.cat(scores).to(A.device, A.dtype)
 
 
-def pair_spectral_scores(A, B):
-    """`spectral_scores` of one pair of NumPy matrices, computed on the CPU in float64.
+def pair_spectral_scores(A, B, device="cpu"):
+    """`spectral_scores` of one pair of NumPy matrices, as a NumPy array.
 
     Args:
         A: Adjacency matrix of the first graph, usually normalized by its spectral radius.
         B: Adjacency matrix of the second graph, normalized the same way.
+        device: Evaluation device; MPS runs on the CPU.
     """
-    A, B = (torch.as_tensor(np.asarray(M, dtype=np.float64))[None] for M in (A, B))
-    return spectral_scores(A, B)[0].numpy()
+    A, B = (torch.as_tensor(np.asarray(M), dtype=torch.float64, device=float64_device(device))[None]
+            for M in (A, B))
+    return spectral_scores(A, B)[0].cpu().numpy()
 
 
 def spectral_scores_match(A, B, device="cpu"):
@@ -140,9 +147,8 @@ def spectral_scores_match(A, B, device="cpu"):
         B: Binary adjacency matrix of the second graph.
         device: Evaluation device; MPS runs on the CPU.
     """
-    A, B = (torch.as_tensor(normalize_adjacency(M), dtype=torch.float64,
-                            device=float64_device(device))[None] for M in (A, B))
-    return round_scores(spectral_scores(A, B)[0].cpu().numpy())
+    return round_scores(pair_spectral_scores(normalize_adjacency(A), normalize_adjacency(B),
+                                             device=device))
 
 
 def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):

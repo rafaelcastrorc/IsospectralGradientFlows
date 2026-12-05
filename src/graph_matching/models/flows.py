@@ -49,10 +49,11 @@ class LearnedFlowNetwork(nn.Module):
     the current orthogonal matrix, and the normalized flow step.
 
     The same architecture is the correction network of `ReferenceLearnedFlow` and
-    `ReferenceScoreNetwork`, and, with seven input channels, of the spectral score networks.
+    `ReferenceScoreNetwork`, and, with its first layer replaced by one of seven input channels,
+    of the spectral score networks.
     """
 
-    def __init__(self, width=32, depth=3, activation="tanh", seed=0, input_channels=4):
+    def __init__(self, width=32, depth=3, activation="tanh", seed=0):
         """Draw the layer weights from `seed` at scale 1/sqrt(7 x input channels); the last layer's scale is multiplied by 0.02.
 
         Args:
@@ -60,21 +61,18 @@ class LearnedFlowNetwork(nn.Module):
             depth: Number of hidden layers.
             activation: "tanh" or a callable applied between layers, such as torch.relu.
             seed: Seed of the CPU generator that draws the weights.
-            input_channels: Feature channels of each vertex pair that `layers` receives.
-                `forward` builds four from theta; other models build their own.
         """
         super().__init__()
 
         width = _positive_integer(width, "width")
         depth = _positive_integer(depth, "depth")
-        input_channels = _positive_integer(input_channels, "input_channels")
 
         self.activation = torch.tanh if activation == "tanh" else activation
 
         if not callable(self.activation):
             raise TypeError("activation must be 'tanh' or a callable such as torch.relu.")
 
-        dimensions = [input_channels] + [width] * depth + [1]
+        dimensions = [4] + [width] * depth + [1]
         generator = torch.Generator(device="cpu").manual_seed(int(seed))
 
         self.weights = nn.ParameterList()
@@ -144,7 +142,10 @@ class LearnedFlowNetwork(nn.Module):
         return self.layers(H, A, B)
 
     def layers(self, H, A, B):
-        """Run every layer on vertex-pair features H [batch, input_channels, n, n].
+        """Run every layer on vertex-pair features H [batch, channels, n, n].
+
+        H has the input channels of the first layer: four from `forward`, seven in the
+        spectral score networks.
 
         Returns the single output channel, [batch, n, n].
         """

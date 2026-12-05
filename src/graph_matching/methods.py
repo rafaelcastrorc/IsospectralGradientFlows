@@ -129,7 +129,7 @@ NONLEARNED_METHODS = {
     "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian", on_device=True),
     "spectral_scores": Method(spectral_scores_match, "spectral_hungarian", on_device=True),
     "spectral_anchor_search": Method(spectral_anchor_search_match, "anchor_search",
-                                     anchor_search=True),
+                                     anchor_search=True, on_device=True),
     "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "marked_vertex_search"),
     "klus_sahai_4096": Method(partial(klus_sahai_match, max_states=4096),
                               "marked_vertex_search"),
@@ -137,7 +137,7 @@ NONLEARNED_METHODS = {
     "faq_uniform": Method(partial(faq_match, start="uniform"), "faq"),
     "faq_10_starts": Method(partial(faq_match, start="uniform", random_starts=9), "faq"),
     "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
-    "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
+    "faq_spectral": Method(partial(faq_match, start="spectral"), "faq", on_device=True),
 }
 
 
