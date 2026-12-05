@@ -1,5 +1,16 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
+## Completed optimized spectral flows
+
+The integration includes both completed 45-step single-network spectral flows,
+their original checkpoint bytes and decoder, and explicit optional paired-anchor
+flow inference. Start with [the integration guide](SPECTRAL_FLOW_INTEGRATION.md)
+or [the shared notebook](Integrated_Spectral_Flow_OPC_Anchors.ipynb).
+The methods are `optimized_flow_sr`, `optimized_flow_sre`, and their `_deep32`
+variants. The existing `learned_flow` name continues to identify the original
+flow-plus-recovery reference model. Saved results are identified by their actual
+training cohort and protocol; integration does not retrain the models.
+
 ## Integrated graph matching methods
 
 The notebook and Python scripts share the same models, training function,
@@ -17,7 +28,7 @@ weights are preserved.
 The expanded assets are present in this checkout. `gi_integrated_assets.zip`
 contains the data, common-training weights and native Nauty backend for transfer;
 its SHA-256 file accompanies it. Transfer this ZIP alongside the original
-`gi_experiments.zip` and the 0.3.4 wheel. Restore into the notebook's working
+`gi_experiments.zip` and the 0.3.5 wheel. Restore into the notebook's working
 folder before running it. Section 12 backs up workspace outputs; use
 `python scripts/package_assets.py` to package these additional inputs.
 
@@ -120,6 +131,8 @@ signed OOD files use `cases` plus checksummed JSON manifests. Training reads onl
 | NN with paired anchors | `spectral_nn_deep32`, `anchor_nn_deep32` |
 | Reference spectral, fixed/nonnegative flow | `spectral_reference`, `fixed_flow`, `nonnegative_flow` |
 | Learned flow and score-only NN | `learned_flow`, `score_only` |
+| Completed spectral single-network flows | `optimized_flow_sr`, `optimized_flow_sre` |
+| Completed flows with additional paired-anchor search | `optimized_flow_sr_deep32`, `optimized_flow_sre_deep32` |
 | Exact solvers | `nauty`, `bliss` |
 | Spectral/optimization comparisons | `klus_32`, `klus_4096`, `grampa`, `faq_j`, `faq_dcx`, `faq_spectral` |
 
@@ -127,7 +140,9 @@ All use `Solver(method, ...).solve(A_raw, B_raw, T0)` and return a permutation,
 status, timing and search statistics. Networks also expose the same
 `(A, B, T0) -> scores` contract for `fit`. Thus training and nontrainable search
 remain components of one framework. The 32-state anchor cap is configurable
-with `--states 16`, applied uniformly and frozen on validation. An attempted
+with `--states 16` and frozen on validation. For optimized flows it is a shared
+additional budget after their retained legacy decoder; the extra legacy guesses
+and actual flow trajectories are reported separately. An attempted
 state is one proposed anchor list, including incompatible guesses; it is not
 a neural training update. Search is bounded and does not guarantee complete GI.
 
@@ -168,7 +183,7 @@ the saved weights, computes validation scores, and shows the recorded test table
 [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.3.4-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.3.5-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel and archive where the notebook can find them.
 
@@ -281,7 +296,7 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.4-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.5-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
