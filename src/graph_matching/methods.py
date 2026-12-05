@@ -5,7 +5,8 @@ returns a permutation matrix P with A == P @ B @ P.T when it finds a match. Exac
 methods return None only when the graphs are not isomorphic; that answer certifies a
 non-isomorphic pair.
 
-The names here key every result row; the labels head the result tables.
+The names here key every result row; `METHOD_NAMES` gives the label that heads each
+method's result tables.
 """
 from functools import partial
 import time
@@ -13,7 +14,7 @@ from typing import Callable, NamedTuple
 
 import pandas as pd
 
-from .evaluation import evaluate_solver
+from .evaluation import evaluate_model_with_recovery, evaluate_solver
 from .losses import make_anchor_supervised_loss, reference_flow_loss, reference_score_loss
 from .models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
 from .models.spectral_scores import (
@@ -30,14 +31,12 @@ class ReferenceModel(NamedTuple):
     """A trained model of the comparison and how to train it again.
 
     Attributes:
-        label: Name in the result tables.
         build: Called as build(seed=seed); returns the freshly initialized model.
         make_loss: Function from the model being trained to its training objective.
         anchor_search: Whether the trained model also scores the anchor search; its
             rows are named "<name>_anchor_search".
     """
 
-    label: str
     build: Callable
     make_loss: Callable
     anchor_search: bool = False
@@ -50,18 +49,17 @@ def _same_loss(loss, model):
 
 REFERENCE_MODELS = {
     "learned_flow": ReferenceModel(
-        "Learned flow + recovery",
         partial(ReferenceLearnedFlow, steps=30, flow_width=32, flow_depth=3,
                 recovery_width=32, recovery_depth=3, checkpoint_steps=True),
         partial(_same_loss, reference_flow_loss)),
     "score_only": ReferenceModel(
-        "Recovery only", partial(ReferenceScoreNetwork, width=32, depth=3),
+        partial(ReferenceScoreNetwork, width=32, depth=3),
         partial(_same_loss, reference_score_loss)),
     "spectral_score_network": ReferenceModel(
-        "Spectral score network", partial(SpectralScoreNetwork, width=32, depth=3),
+        partial(SpectralScoreNetwork, width=32, depth=3),
         partial(_same_loss, reference_score_loss), anchor_search=True),
     "anchor_supervised_network": ReferenceModel(
-        "Anchor-supervised network", partial(AnchorSupervisedScoreNetwork, width=32, depth=3),
+        partial(AnchorSupervisedScoreNetwork, width=32, depth=3),
         make_anchor_supervised_loss, anchor_search=True),
 }
 
@@ -70,13 +68,11 @@ class FixedFlowMethod(NamedTuple):
     """A Cayley flow without trained parameters (`FixedFlow`).
 
     Attributes:
-        label: Name in the result tables.
         steps: Number of Cayley updates.
         step_size: Multiplier on each update.
         penalty: Weight of the nonnegativity direction; 0 is the Brockett flow.
     """
 
-    label: str
     steps: int
     step_size: float
     penalty: float
@@ -84,8 +80,8 @@ class FixedFlowMethod(NamedTuple):
 
 # The settings that the original validation selected.
 FIXED_FLOWS = {
-    "fixed_brockett": FixedFlowMethod("Brockett", 30, 0.25, 0.0),
-    "fixed_nonnegative": FixedFlowMethod("Nonnegative flow", 30, 0.25, 0.1),
+    "fixed_brockett": FixedFlowMethod(30, 0.25, 0.0),
+    "fixed_nonnegative": FixedFlowMethod(30, 0.25, 0.1),
 }
 
 
@@ -94,7 +90,6 @@ class Method(NamedTuple):
 
     Attributes:
         solve: Function from the binary adjacency matrices (A, B) to a permutation matrix.
-        label: Name in the result tables.
         recovery: How the method produces its permutation, recorded in every result row.
         exact: Whether None certifies that the graphs are not isomorphic.
         anchor_search: Whether `solve` takes the anchor-search state budget as
@@ -102,7 +97,6 @@ class Method(NamedTuple):
     """
 
     solve: Callable
-    label: str
     recovery: str
     exact: bool = False
     anchor_search: bool = False
@@ -112,33 +106,54 @@ class Method(NamedTuple):
 # so both searches can be compared at equal state counts, and 4,096, a resource bound;
 # the paper's algorithm has no budget.
 NONLEARNED_METHODS = {
-    "spectral": Method(spectral_match, "Spectral", "spectral_hungarian"),
-    "nauty": Method(nauty_match, "Nauty", "canonical_label", exact=True),
-    "bliss": Method(bliss_match, "Bliss", "canonical_label", exact=True),
-    "spectral_normalized": Method(normalized_spectral_match, "Spectral, normalized graphs",
-                                  "spectral_hungarian"),
-    "spectral_scores": Method(spectral_scores_match, "Spectral scores", "spectral_hungarian"),
-    "spectral_anchor_search": Method(spectral_anchor_search_match,
-                                     "Spectral scores + anchor search", "anchor_search",
+    "spectral": Method(spectral_match, "spectral_hungarian"),
+    "nauty": Method(nauty_match, "canonical_label", exact=True),
+    "bliss": Method(bliss_match, "canonical_label", exact=True),
+    "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian"),
+    "spectral_scores": Method(spectral_scores_match, "spectral_hungarian"),
+    "spectral_anchor_search": Method(spectral_anchor_search_match, "anchor_search",
                                      anchor_search=True),
-    "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "Klus–Sahai (32 states)",
-                            "marked_vertex_search"),
+    "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "marked_vertex_search"),
     "klus_sahai_4096": Method(partial(klus_sahai_match, max_states=4096),
-                              "Klus–Sahai (4,096 states)", "marked_vertex_search"),
-    "grampa": Method(grampa_match, "GRAMPA", "hungarian"),
-    "faq_uniform": Method(partial(faq_match, start="uniform"), "FAQ, uniform start", "faq"),
-    "faq_convex": Method(partial(faq_match, start="convex"), "FAQ, convex-relaxation start",
-                         "faq"),
-    "faq_spectral": Method(partial(faq_match, start="spectral"), "FAQ, spectral start", "faq"),
+                              "marked_vertex_search"),
+    "grampa": Method(grampa_match, "hungarian"),
+    "faq_uniform": Method(partial(faq_match, start="uniform"), "faq"),
+    "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
+    "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
 }
 
 
+# Table labels are kept apart from the definitions above: a saved comparison is named by
+# the fingerprint of the code that produced it, and renaming a label must not discard it.
+_LABELS = {
+    "learned_flow": "Learned flow + recovery",
+    "score_only": "Recovery only",
+    "spectral_score_network": "Spectral score network",
+    "anchor_supervised_network": "Anchor-supervised network",
+    "fixed_brockett": "Brockett",
+    "fixed_nonnegative": "Nonnegative flow",
+    "spectral": "Spectral",
+    "nauty": "Nauty",
+    "bliss": "Bliss",
+    "spectral_normalized": "Spectral, normalized graphs",
+    "spectral_scores": "Spectral scores",
+    "spectral_anchor_search": "Spectral scores + anchor search",
+    "klus_sahai_32": "Klus–Sahai (32 states)",
+    "klus_sahai_4096": "Klus–Sahai (4,096 states)",
+    "grampa": "GRAMPA",
+    "faq_uniform": "FAQ, uniform start",
+    "faq_convex": "FAQ, convex-relaxation start",
+    "faq_spectral": "FAQ, spectral start",
+}
+_mismatched = {*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS)
+if _mismatched:
+    raise RuntimeError(f"Every method needs exactly one table label: {sorted(_mismatched)}")
+
 METHOD_NAMES = {
-    **{name: model.label for name, model in REFERENCE_MODELS.items()},
-    **{f"{name}_anchor_search": f"{model.label} + anchor search"
+    **{name: _LABELS[name] for name in REFERENCE_MODELS},
+    **{f"{name}_anchor_search": f"{_LABELS[name]} + anchor search"
        for name, model in REFERENCE_MODELS.items() if model.anchor_search},
-    **{name: flow.label for name, flow in FIXED_FLOWS.items()},
-    **{name: method.label for name, method in NONLEARNED_METHODS.items()},
+    **{name: _LABELS[name] for name in (*FIXED_FLOWS, *NONLEARNED_METHODS)},
 }
 
 
@@ -188,6 +203,52 @@ def evaluate_network_anchor_search(model, cases, *, name, anchor_states, seed=0)
         name=f"{name}_anchor_search", seed=seed, inputs=("A_raw", "B_raw", "T0"),
         parameters=sum(p.numel() for p in model.parameters()), timing="single_pair",
     ).assign(recovery="anchor_search")
+
+
+def anchor_search_networks(names):
+    """The named trained models that also score the anchor search."""
+    return [name for name in names
+            if name in REFERENCE_MODELS and REFERENCE_MODELS[name].anchor_search]
+
+
+def evaluate_baselines(models, names, cases, *, device, seed, anchor_states, settings):
+    """Evaluate every baseline of a comparison on frozen isomorphic pairs.
+
+    Args:
+        models: Loaded reference models and fixed flows, keyed by their names.
+        names: Keys of the nonlearned methods to evaluate (`BASELINE_METHODS`).
+        cases: Frozen isomorphic pairs.
+        device: Device the models run on.
+        seed: Seed of the reference checkpoints, recorded in every row.
+        anchor_states: State budget of every anchor search (`ANCHOR_STATES`).
+        settings: Keyword settings of `evaluate_model_with_recovery`: recovery rule,
+            Sinkhorn temperature and iterations, and batch size.
+    """
+    return pd.concat([
+        *[evaluate_model_with_recovery(model, cases, device, name=name, seed=seed, **settings)
+          for name, model in models.items()],
+        evaluate_nonlearned(names, cases, anchor_states=anchor_states, seed=seed),
+        *[evaluate_network_anchor_search(models[name], cases, name=name,
+                                         anchor_states=anchor_states, seed=seed)
+          for name in anchor_search_networks(models)],
+    ], ignore_index=True)
+
+
+def certify_baselines(names, cases):
+    """Certify non-isomorphic pairs with the exact methods among `names`.
+
+    Args:
+        names: Keys of the nonlearned methods in the comparison (`BASELINE_METHODS`).
+        cases: Frozen pairs whose planted permutation `P` is None.
+
+    Returns:
+        The rows of `certify_non_isomorphic`, or None when there are no such pairs or no
+        exact method among `names`.
+    """
+    exact = [name for name in names if NONLEARNED_METHODS[name].exact]
+    if not cases or not exact:
+        return None
+    return certify_non_isomorphic(exact, cases)
 
 
 def certify_non_isomorphic(names, cases):
