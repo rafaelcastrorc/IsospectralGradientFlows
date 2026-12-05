@@ -41,6 +41,7 @@ def main():
             assert all(r['status'] == ('ISO' if r['label'] else 'NONISO') for r in results)
         print(method, table[['exact_gi_count', 'certified_negative_count', 'error_count']].to_dict('records'), flush=True)
     folder = extended(ROOT / 'integration_checks')
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / 'backend_sanity.json').write_text(json.dumps(rows, indent=2))
 
 
