@@ -34,7 +34,8 @@ class GraphContracts(unittest.TestCase):
         for index, digest in identity['protected_cells'].items():
             source = ''.join(notebook['cells'][int(index)]['source'])
             self.assertEqual(hashlib.sha256(source.encode()).hexdigest(), digest)
-            self.assertIn(source.strip(), snapshot)
+            # The original definitions stay in main's notebook, not a second Python copy.
+            self.assertNotIn(source.strip(), snapshot)
         self.assertEqual(hashlib.sha256((ROOT / 'gi_experiments.zip').read_bytes()).hexdigest(), identity['reference_archive_sha256'])
         for cell in notebook['cells']:
             if cell['cell_type'] == 'code':
