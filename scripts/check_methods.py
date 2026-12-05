@@ -8,6 +8,7 @@ from gi_methods import _reference as ref
 from gi_methods.evaluation import IsolatedSolver, evaluate
 from gi_methods.solvers import METHODS
 from gi_methods.opc import finite_chain
+from gi_methods.checkpoints import resolve_checkpoints
 
 
 def main():
@@ -25,13 +26,10 @@ def main():
     cases.append(dict(case_id='sanity-neg', family='sanity', n=6, label=False,
         A_raw=a, B_raw=b, P=None, T0=ref.haar_orthogonal(6, rng), unique=False))
     weights = extended(ROOT / 'weights/common20k')
-    manifest = json.loads((weights / 'manifest.json').read_text())['models']
+    checkpoints = resolve_checkpoints(METHODS, weights, extended(ROOT / 'checkpoints/optimized40k'))
     rows = []
     for method in METHODS:
-        record = manifest.get(method.removesuffix('_deep32'))
-        checkpoint = weights / record['file'] if record else None
-        if record:
-            assert hashlib.sha256(checkpoint.read_bytes()).hexdigest() == record['sha256']
+        checkpoint = checkpoints[method]['checkpoint']
         with IsolatedSolver(method, checkpoint=checkpoint, timeout=10.) as solver:
             results, table = evaluate({method: solver}, cases)
         rows.extend(results)
@@ -41,6 +39,7 @@ def main():
             assert all(r['status'] == ('ISO' if r['label'] else 'NONISO') for r in results)
         print(method, table[['exact_gi_count', 'certified_negative_count', 'error_count']].to_dict('records'), flush=True)
     folder = extended(ROOT / 'integration_checks')
+    folder.mkdir(parents=True, exist_ok=True)
     (folder / 'backend_sanity.json').write_text(json.dumps(rows, indent=2))
 
 
