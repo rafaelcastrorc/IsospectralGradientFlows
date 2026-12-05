@@ -1,0 +1,12 @@
+[anchor_nn] experiment 6ac799f837ecdf67213fdca3: /workspace/scratch/4766ab5c5ac3/main_ronghan_correction/work/runs/integration_smoke/smoke/anchor_nn/seed0/checkpoints/6ac799f837ecdf67213fdca3
+[anchor_nn] loaded /workspace/scratch/4766ab5c5ac3/main_ronghan_correction/work/runs/integration_smoke/smoke/anchor_nn/seed0/checkpoints/6ac799f837ecdf67213fdca3/latest.pt
+[anchor_nn] training already completed; loading best weights.
+{
+  "name": "anchor_nn",
+  "seed": 0,
+  "parameters": 16225,
+  "best_step": 0,
+  "best_validation": 0.5,
+  "updates": 2,
+  "checkpoint": "/workspace/scratch/4766ab5c5ac3/main_ronghan_correction/work/runs/integration_smoke/smoke/anchor_nn/seed0/checkpoints/6ac799f837ecdf67213fdca3/best.pt"
+}

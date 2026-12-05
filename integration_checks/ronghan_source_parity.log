@@ -1,0 +1,11 @@
+test_deep_search_preserves_witness_stage_budget_and_full_trace (ronghan_parity_evidence.RonghanSourceParity.test_deep_search_preserves_witness_stage_budget_and_full_trace) ... ok
+test_marked_hints_preserve_conditioned_scores_and_order (ronghan_parity_evidence.RonghanSourceParity.test_marked_hints_preserve_conditioned_scores_and_order) ... ok
+test_original_checkpoint_bytes_load_strictly_and_match_outputs (ronghan_parity_evidence.RonghanSourceParity.test_original_checkpoint_bytes_load_strictly_and_match_outputs) ... ok
+test_reporting_preserves_existing_quantities (ronghan_parity_evidence.RonghanSourceParity.test_reporting_preserves_existing_quantities) ... ok
+test_seeded_models_preserve_batched_and_unbatched_outputs (ronghan_parity_evidence.RonghanSourceParity.test_seeded_models_preserve_batched_and_unbatched_outputs) ... ok
+test_training_losses_and_every_parameter_gradient_are_preserved (ronghan_parity_evidence.RonghanSourceParity.test_training_losses_and_every_parameter_gradient_are_preserved) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.712s
+
+OK
