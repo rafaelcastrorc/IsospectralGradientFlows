@@ -1,3 +1,6 @@
 # Folders written by an interrupted save of trained weights or stored results.
 *.partial/
 *.replaced/
+
+# Local extraction of the transfer pairs (real_world_graphs)
+runs/

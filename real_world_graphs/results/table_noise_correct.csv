@@ -1,0 +1,20 @@
+set,polymer,polymer,polymer,polymer,nci,nci,nci,nci
+level,1 swap,2%,5%,10%,1 swap,2%,5%,10%
+method,,,,,,,,
+faq_spectral,11.0,3.4,1.4,0.2,17.4,17.0,10.4,3.8
+faq_uniform,0.6,0.0,0.4,0.0,3.8,3.0,4.0,2.8
+fixed_brockett,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+fixed_nonnegative,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+grampa,0.2,0.0,0.0,0.0,0.6,0.6,0.2,0.2
+hf_anchor_supervised_network,4.8,2.2,0.6,0.0,13.0,12.0,8.2,3.2
+hf_anchor_supervised_network_anchor_search,4.8,2.2,0.6,0.0,13.0,12.0,8.2,3.2
+hf_learned_flow,0.0,0.2,0.2,0.0,2.2,1.2,1.6,0.8
+hf_score_only,0.0,0.0,0.0,0.0,0.8,0.8,0.4,0.2
+hf_spectral_score_network,3.8,2.2,0.2,0.0,13.6,13.6,8.2,3.4
+hf_spectral_score_network_anchor_search,3.8,2.2,0.2,0.0,13.6,13.6,8.2,3.4
+learned_flow,0.2,0.4,0.4,0.2,6.0,3.8,3.8,1.8
+score_only,0.0,0.0,0.0,0.0,1.0,0.8,1.2,0.4
+spectral_any_spectra,1.4,0.2,0.2,0.0,4.2,3.2,2.0,1.8
+spectral_score_network,2.0,1.0,0.2,0.0,10.6,12.0,5.6,2.6
+spectral_score_network_anchor_search,2.0,1.0,0.2,0.0,10.6,12.0,5.6,2.6
+spectral_scores,0.4,0.0,0.0,0.0,3.6,2.8,3.2,1.4
