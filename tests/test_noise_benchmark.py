@@ -373,14 +373,15 @@ class RepositoryRounds(unittest.TestCase):
             with self.subTest(round=str(path.parent.relative_to(TRAINED_WEIGHTS))):
                 self.assertEqual((record["model"], f"round_{record['round']}"), (name, folder))
                 self.assertTrue(record["dataset_id"].startswith(dataset))
-                self.assertEqual(record["training"], REFERENCE_MODELS[name].training)
+                # A round records the complete settings it was trained with.
+                self.assertEqual(set(record["training"]), set(REFERENCE_MODELS[name].training))
                 self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
 
-    def test_every_reference_model_uses_the_reference_training_settings(self):
+    def test_every_reference_model_trains_for_40000_updates(self):
         for name, reference in REFERENCE_MODELS.items():
-            # The spectral two-start learned flow trained for 40,000 updates.
-            updates = 40_000 if name == "spectral_two_start_learned_flow" else 20_000
-            self.assertEqual(reference.training, {**REFERENCE_TRAINING_SETTINGS, "updates": updates})
+            with self.subTest(model=name):
+                self.assertEqual(reference.training, REFERENCE_TRAINING_SETTINGS)
+        self.assertEqual(REFERENCE_TRAINING_SETTINGS["updates"], 40_000)
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")

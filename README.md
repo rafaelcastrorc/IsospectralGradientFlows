@@ -75,10 +75,12 @@ Retraining is off by default. To retrain, list the models in
 `"hard_families"`, keep `QUICK_CHECK = False`, and run Sections 1–8.
 
 Section 8 trains each listed model with `fit`, using its loss and the training
-settings in `REFERENCE_MODELS`. It saves the validation-selected weights as the
-next round for the selected dataset. Earlier rounds stay unchanged, and every
-later section uses the new round. If training is interrupted, run Section 8
-again to resume it.
+settings in `REFERENCE_MODELS` (40,000 updates for every model). It saves the
+validation-selected weights as the next round for the selected dataset. Earlier
+rounds stay unchanged, and every later section uses the new round. Each run of
+Section 8 trains a new round of every listed model: if training is interrupted,
+remove the models that finished from `RETRAIN_REFERENCE_MODELS` and run Section 8
+again, which resumes the interrupted one.
 
 The `trained_weights` folder must be writable. On Kaggle, copy it to
 `/kaggle/working` and set `TRAINED_WEIGHTS_INPUT`. On Colab, keep it in **My Drive**

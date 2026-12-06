@@ -54,10 +54,11 @@ def _same_loss(loss, model):
     return loss
 
 
-# Settings of the runs that produced round 1 of the trained models on both frozen datasets;
-# the spectral two-start learned flow trained for 40,000 updates.
+# Training settings of every reference model, used when one is trained again. Each round's
+# round.json records the settings it was trained with: round 1 of each model trained for
+# 20,000 updates, except the spectral two-start learned flow, which trained for 40,000.
 REFERENCE_TRAINING_SETTINGS = dict(
-    updates=20_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
+    updates=40_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
     temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
     checkpoint_every=250, log_every=50, evaluation_batch_size=16,
 )
@@ -77,7 +78,7 @@ REFERENCE_MODELS = {
         make_anchor_supervised_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True),
     "spectral_two_start_learned_flow": ReferenceModel(
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
-        partial(_same_loss, two_start_loss), {**REFERENCE_TRAINING_SETTINGS, "updates": 40_000}),
+        partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS),
 }
 
 
