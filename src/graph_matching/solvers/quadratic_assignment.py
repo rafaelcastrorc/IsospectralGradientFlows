@@ -78,7 +78,7 @@ def convex_relaxation(A, B, max_iter=1000, objective_tolerance=5e-2, stall_toler
     return P, iterations
 
 
-def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
+def faq_match(A, B, start, max_iter=30, random_starts=0):
     """FAQ from the chosen start, and optionally from random starts; returns a permutation matrix.
 
     Random starts are doubly stochastic matrices from a generator seeded by the pair, so a
@@ -92,8 +92,6 @@ def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
             solution, or "spectral" for the rounded spectral scores.
         max_iter: Largest number of FAQ iterations; 30 is SciPy's default for FAQ.
         random_starts: Number of further FAQ runs from random starts.
-        device: Evaluation device of the spectral start's scores; MPS runs on the CPU. FAQ
-            itself runs in SciPy on the CPU.
     """
     n = len(A)
     if start == "uniform":
@@ -101,7 +99,7 @@ def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
     elif start == "convex":
         initial, _ = convex_relaxation(A, B)
     elif start == "spectral":
-        scores = pair_spectral_scores(normalize_adjacency(A), normalize_adjacency(B), device=device)
+        scores = pair_spectral_scores(normalize_adjacency(A), normalize_adjacency(B))
         initial = np.eye(n)[best_assignment(scores)]
     else:
         raise ValueError(f"Unknown FAQ start {start!r}; use one of {FAQ_STARTS}.")

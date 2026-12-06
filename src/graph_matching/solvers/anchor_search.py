@@ -21,7 +21,7 @@ import torch
 
 from ..graphs import normalize_adjacency
 from ..permutations import best_assignment, permutation_matrix, verify_indices
-from .spectral import anchored_spectral_scores, float64_device, spectral_scores
+from .spectral import anchored_spectral_scores, spectral_scores
 
 # The search shape of the implementation this module was ported from, which the spectral
 # score networks were evaluated with: the two best vertices of B for the first anchor,
@@ -269,24 +269,22 @@ def anchor_guess_match(A, B, scores, *, guesses):
     return rounded, False
 
 
-def spectral_anchor_search_match(A, B, *, max_states, device="cpu"):
+def spectral_anchor_search_match(A, B, *, max_states):
     """Anchor search scored by the spectral scores of the normalized graphs.
 
     Args:
         A: Binary adjacency matrix of the first graph.
         B: Binary adjacency matrix of the second graph.
         max_states: Largest number of anchor lists the search may attempt.
-        device: Evaluation device of the spectral scores; MPS runs on the CPU.
 
     Returns:
         A permutation matrix; it fails verification when the search finds no match.
     """
-    a, b = (torch.as_tensor(normalize_adjacency(M), dtype=torch.float64,
-                            device=float64_device(device))[None] for M in (A, B))
+    a, b = (torch.as_tensor(normalize_adjacency(M), dtype=torch.float64)[None] for M in (A, B))
 
     def anchored_scores(anchors):
-        return anchored_spectral_scores(a, b, [anchors])[0].cpu().numpy()
+        return anchored_spectral_scores(a, b, [anchors])[0].numpy()
 
-    indices = anchor_search_permutation(A, B, spectral_scores(a, b)[0].cpu().numpy(), anchored_scores,
+    indices = anchor_search_permutation(A, B, spectral_scores(a, b)[0].numpy(), anchored_scores,
                                         max_states=max_states)
     return permutation_matrix(indices)

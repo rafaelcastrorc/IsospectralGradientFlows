@@ -37,7 +37,7 @@ else:
         start_sensitivity_tables,
     )
     from graph_matching.solvers.quadratic_assignment import faq_match
-    from graph_matching.solvers.spectral import float64_device, spectral_match, spectral_scores
+    from graph_matching.solvers.spectral import spectral_match, spectral_scores
     from graph_matching.weight_rounds import load_round, model_folder, round_folders, train_round
 
 TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
@@ -234,10 +234,6 @@ class NonlearnedSolvers(unittest.TestCase):
         with patch.dict("graph_matching.methods.NONLEARNED_METHODS", broken), \
                 self.assertRaisesRegex(RuntimeError, "found no match"):
             evaluate_nonlearned(["nauty"], [case], anchor_states=1)
-
-    def test_float64_runs_off_mps(self):
-        self.assertEqual(float64_device("mps").type, "cpu")
-        self.assertEqual(float64_device("cpu").type, "cpu")
 
     def test_faq_random_starts(self):
         case = frozen_case(SPIDER, "spider", unique=True)

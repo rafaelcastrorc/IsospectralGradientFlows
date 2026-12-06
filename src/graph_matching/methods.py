@@ -27,9 +27,7 @@ from .solvers.anchor_search import spectral_anchor_search_match
 from .solvers.exact import bliss_match, nauty_match
 from .solvers.klus_sahai import klus_sahai_match
 from .solvers.quadratic_assignment import faq_match, grampa_match
-from .solvers.spectral import (
-    float64_device, normalized_spectral_match, spectral_match, spectral_scores_match,
-)
+from .solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
 
 
 class ReferenceModel(NamedTuple):
@@ -111,31 +109,29 @@ class Method(NamedTuple):
         exact: Whether None certifies that the graphs are not isomorphic.
         anchor_search: Whether `solve` takes the anchor-search state budget as
             `max_states`.
-        on_device: Whether `solve` takes the evaluation device as `device`.
     """
 
     solve: Callable
     recovery: str
     exact: bool = False
     anchor_search: bool = False
-    on_device: bool = False
 
 
 # Klus-Sahai runs with two state budgets: 32, the default budget of the anchor search,
 # so both searches can be compared at equal state counts, and 4,096, a resource bound;
 # the paper's algorithm has no budget.
 NONLEARNED_METHODS = {
-    "spectral": Method(spectral_match, "spectral_hungarian", on_device=True),
+    "spectral": Method(spectral_match, "spectral_hungarian"),
     # `spectral` returns None when the spectra differ, as they do for almost every noisy
     # pair (Section 12); this variant returns a permutation for every pair.
     "spectral_any_spectra": Method(partial(spectral_match, compare_spectra=False),
-                                   "spectral_hungarian", on_device=True),
+                                   "spectral_hungarian"),
     "nauty": Method(nauty_match, "canonical_label", exact=True),
     "bliss": Method(bliss_match, "canonical_label", exact=True),
-    "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian", on_device=True),
-    "spectral_scores": Method(spectral_scores_match, "spectral_hungarian", on_device=True),
+    "spectral_normalized": Method(normalized_spectral_match, "spectral_hungarian"),
+    "spectral_scores": Method(spectral_scores_match, "spectral_hungarian"),
     "spectral_anchor_search": Method(spectral_anchor_search_match, "anchor_search",
-                                     anchor_search=True, on_device=True),
+                                     anchor_search=True),
     "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "marked_vertex_search"),
     "klus_sahai_4096": Method(partial(klus_sahai_match, max_states=4096),
                               "marked_vertex_search"),
@@ -143,7 +139,7 @@ NONLEARNED_METHODS = {
     "faq_uniform": Method(partial(faq_match, start="uniform"), "faq"),
     "faq_10_starts": Method(partial(faq_match, start="uniform", random_starts=9), "faq"),
     "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
-    "faq_spectral": Method(partial(faq_match, start="spectral"), "faq", on_device=True),
+    "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
 }
 
 
@@ -184,14 +180,13 @@ METHOD_NAMES = {
 }
 
 
-def evaluate_nonlearned(names, cases, *, anchor_states, device="cpu", seed=0):
+def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
     """Evaluate the named nonlearned methods, one pair at a time.
 
     Args:
         names: Keys of `NONLEARNED_METHODS`.
         cases: Frozen isomorphic pairs, or noisy copies of them.
         anchor_states: State budget of every anchor search (`ANCHOR_STATES`).
-        device: Evaluation device, passed to the methods with `on_device`.
         seed: Seed recorded in every row.
 
     Raises:
@@ -209,10 +204,7 @@ def evaluate_nonlearned(names, cases, *, anchor_states, device="cpu", seed=0):
         solve = method.solve
         if method.anchor_search:
             solve = partial(solve, max_states=anchor_states)
-        if method.on_device:
-            solve = partial(solve, device=device)
-        timing = f"single_pair_{float64_device(device).type}" if method.on_device else "single_pair_cpu"
-        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing=timing).assign(
+        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing="single_pair_cpu").assign(
             recovery=method.recovery)
         # Check exact methods on the pairs the planted permutation still maps A onto. A noisy
         # copy isomorphic to A only under another permutation is not checked.
@@ -264,7 +256,7 @@ def evaluate_baselines(models, names, cases, *, device, seed, anchor_states, set
     return pd.concat([
         *[evaluate_model_with_recovery(model, cases, device, name=name, seed=seed, **settings)
           for name, model in models.items()],
-        evaluate_nonlearned(names, cases, anchor_states=anchor_states, device=device, seed=seed),
+        evaluate_nonlearned(names, cases, anchor_states=anchor_states, seed=seed),
         *[evaluate_network_anchor_search(models[name], cases, name=name,
                                          anchor_states=anchor_states, seed=seed)
           for name in anchor_search_networks(models)],

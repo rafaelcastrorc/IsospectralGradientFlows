@@ -37,7 +37,8 @@ else:
     from graph_matching.solvers.anchor_search import (
         anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )
-    from graph_matching.solvers.spectral import isospectral_scores, spectral_scores
+    from graph_matching.solvers.spectral import (anchored_spectral_scores, isospectral_scores,
+                                                 spectral_scores)
 
 
 def adjacency(graph):
@@ -109,28 +110,6 @@ class MatchingMethods(unittest.TestCase):
         alone = spectral_scores(A[:1], B[:1])[0]
         for scores in spectral_scores(A, B):
             self.assertTrue(torch.equal(scores, alone))
-
-    def test_a_matrix_the_device_solver_fails_on_is_decomposed_on_the_cpu(self):
-        # The CUDA solver failed to converge on an anchor-marked matrix during training;
-        # here the first call of each route stands in for that failure.
-        raw = adjacency(nx.path_graph(6))
-        case = relabeled_pair(raw, seed=0)
-        A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
-        solve = torch.linalg.eigh
-        for route in (spectral_scores, isospectral_scores):
-            with self.subTest(route=route.__name__):
-                expected = route(A, B)
-                failures = iter([True])
-
-                def failing_once(M):
-                    if next(failures, False):
-                        raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
-                    return solve(M)
-
-                with patch.object(torch.linalg, "eigh", side_effect=failing_once) as eigh:
-                    scores = route(A, B)
-                self.assertEqual(eigh.call_count, 3)
-                self.assertTrue(torch.equal(scores, expected))
 
     def test_spectral_anchor_search_uses_the_budget_it_is_given(self):
         # Rounding and color refinement cannot match this relabeled Petersen graph; the
@@ -282,97 +261,56 @@ class AcceleratorScoring(unittest.TestCase):
                                                   max_states=32)
         self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
 
-    def test_scores_return_to_cuda_when_its_solver_fails(self):
-        if self.device.type != "cuda":
-            self.skipTest("Requires CUDA")
-        case = relabeled_pair(adjacency(nx.gnp_random_graph(10, 0.4, seed=2)), seed=5)
-        A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
-        solve = torch.linalg.eigh
+    def test_every_spectral_route_computes_on_the_cpu(self):
+        # On this cycle |U| |V|^T is singular, so another SVD implementation, such as the
+        # accelerator's, would give other scores; the accelerator's scores must equal the
+        # CPU's bit for bit.
+        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=7)
+        _, U = torch.linalg.eigh(torch.as_tensor(case["A"], dtype=torch.float64))
+        _, V = torch.linalg.eigh(torch.as_tensor(case["B"], dtype=torch.float64))
+        singular_values = torch.linalg.svdvals(U.abs() @ V.abs().T)
+        self.assertLess(float(singular_values[-1] / singular_values[0]), 1e-12)
+        # Float32, as the models give them; MPS cannot hold float64.
+        A, B = (torch.as_tensor(case[key], dtype=torch.float32)[None] for key in ("A", "B"))
+        eigh, svd = torch.linalg.eigh, torch.linalg.svd
+        devices = set()
 
-        def failing_on_cuda(M):
-            if M.is_cuda:
-                raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
-            return solve(M)
-
-        for route in (spectral_scores, isospectral_scores):
-            with self.subTest(route=route.__name__):
-                with patch.object(torch.linalg, "eigh", side_effect=failing_on_cuda):
-                    scores = route(A.to(self.device), B.to(self.device))
-                self.assertEqual(scores.device.type, "cuda")
-                np.testing.assert_allclose(scores.cpu().numpy(), route(A, B).numpy(),
-                                           rtol=0, atol=1e-12)
-
-    def test_every_spectral_score_starts_from_the_evaluation_device(self):
-        # On CUDA the CPU eigensolver gives other scores for pairs with repeated eigenvalues,
-        # so the networks' anchor search and training loss, and the nonlearned methods built
-        # on spectral scores, must compute them from the evaluation device.
-        import graph_matching.losses as losses
-        import graph_matching.models.spectral_scores as networks
-        import graph_matching.solvers.anchor_search as anchor_search
-        import graph_matching.solvers.quadratic_assignment as quadratic_assignment
-        devices = {}
-
-        def recorded(route, function, device_of):
-            def call(*args, **kwargs):
-                devices.setdefault(route, set()).add(torch.device(device_of(*args, **kwargs)).type)
-                return function(*args, **kwargs)
+        def recorded(function):
+            def call(M, *args, **kwargs):
+                devices.add(M.device.type)
+                return function(M, *args, **kwargs)
             return call
 
-        def first_tensor(A, *args, **kwargs):
-            return A.device
-
-        def device_argument(A, B, device="cpu"):
-            return device
-
-        case = relabeled_pair(adjacency(nx.cycle_graph(8)), seed=7)
+        routes = {"spectral_scores": spectral_scores, "isospectral_scores": isospectral_scores,
+                  "anchored_spectral_scores":
+                      lambda A, B: anchored_spectral_scores(A, B, [((0, 0), (1, 1))])}
         model = AnchorSupervisedScoreNetwork(width=4, depth=2, seed=0).to(self.device).train()
         batch = {key: torch.as_tensor(np.stack([case[key]] * 2), device=self.device)
                  for key in ("A", "B", "T0", "P")}
         batch["unique"] = torch.zeros(2, device=self.device)
-        spies = [
-            patch.object(networks, "spectral_scores",
-                         recorded("network scores", networks.spectral_scores, first_tensor)),
-            patch.object(networks, "anchored_spectral_scores",
-                         recorded("network anchored scores", networks.anchored_spectral_scores,
-                                  first_tensor)),
-            patch.object(losses, "anchored_spectral_scores",
-                         recorded("training loss", losses.anchored_spectral_scores, first_tensor)),
-            patch.object(anchor_search, "float64_device",
-                         recorded("spectral_anchor_search", anchor_search.float64_device,
-                                  lambda device: device)),
-            patch.object(quadratic_assignment, "pair_spectral_scores",
-                         recorded("faq_spectral", quadratic_assignment.pair_spectral_scores,
-                                  device_argument)),
-        ]
-        for spy in spies:
-            spy.start()
-            self.addCleanup(spy.stop)
-        output = model(batch["A"], batch["B"], batch["T0"])
-        make_anchor_supervised_loss(model, unmarked_probability=0.0)(output, batch, 0.5)
-
-        def search_with_one_anchor(A, B, initial_scores, anchored_scores, **settings):
-            # Rounding alone may already match; score one anchor so that path runs too.
-            anchored_scores(((0, 0),))
-            return np.arange(len(A))
-
-        with torch.no_grad(), patch.object(networks, "anchor_search_permutation",
-                                           search_with_one_anchor):
-            network_anchor_search_match(model.eval(), case["A_raw"], case["B_raw"], case["T0"],
-                                        max_states=4)
-        evaluate_nonlearned(["spectral_anchor_search", "faq_spectral"], [case], anchor_states=4,
-                            device=self.device)
-        self.assertEqual(devices, {route: {self.device.type} for route in (
-            "network scores", "network anchored scores", "training loss",
-            "spectral_anchor_search", "faq_spectral")})
+        with patch.object(torch.linalg, "eigh", recorded(eigh)), \
+                patch.object(torch.linalg, "svd", recorded(svd)):
+            device_scores = {name: route(A.to(self.device), B.to(self.device))
+                             for name, route in routes.items()}
+            output = model(batch["A"], batch["B"], batch["T0"])
+            make_anchor_supervised_loss(model, unmarked_probability=0.0)(output, batch, 0.5)
+            with torch.no_grad():
+                network_anchor_search_match(model.eval(), case["A_raw"], case["B_raw"],
+                                            case["T0"], max_states=4)
+        self.assertEqual(devices, {"cpu"})
+        for name, route in routes.items():
+            with self.subTest(route=name):
+                self.assertEqual(device_scores[name].device.type, self.device.type)
+                self.assertTrue(torch.equal(device_scores[name].cpu(), route(A, B)))
 
 
 # Portable fingerprints of the code the comparison and the trainer identify. A saved
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "5cb72cdee198e74cf053ccfebcb5b40a6bc0d4ad8a9adaf2dbf6896745d2612d"
-SPECTRAL_NETWORKS_IDENTITY = "69ed1bbfd5e64547a0b89957860fd894d18bea8bf1d89e75c601707af83b0069"
-TWO_START_FLOW_IDENTITY = "fe077d67139573ad295978560d3cf57b5deabbfaa7d9fbefc9c5f84630dfed8b"
+COMPARISON_METHODS_IDENTITY = "13c6d68bb22ccc2e3e3dcf4074eb6d1a4a0c490f88c479a37a00305299bf1865"
+SPECTRAL_NETWORKS_IDENTITY = "a8d8ffe30a75446c06d92b4924073d8af4855b32cdc6b456037bdfe797148d7a"
+TWO_START_FLOW_IDENTITY = "c7c099f95f1ef964c07e358324e641bbfd539575a08c79fea342205fafbee34c"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
