@@ -1,5 +1,79 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
+## Completed spectral model and trained weights
+
+[Open the executed test notebook](Spectral_Best_Model_Test_Executed.ipynb) to view
+the completed results. [Download the model and results archive](Spectral_Best_Model_Test_Results.zip)
+for the actual trained `inputs/best.pt`, the completed training notebook, its
+loader, per-pair results, the evaluation protocol, and the file integrity manifest.
+The notebook and archive are preserved exactly as exported from the completed run.
+
+This is the spectral single-network model with sign-supervised two-start training
+(B), no orbit supervision, and supervision + reconstruction + 0.05 entropy loss.
+The validation-selected checkpoint is update **29,000**, from training completed
+through 40,000 updates. It has 16,225 parameters and uses 45 Cayley steps of size
+0.5. Evaluation uses the original two-start WL/Hungarian decoder with up to four
+anchor guesses per start. Loading the weights requires no retraining.
+
+| Frozen test result | Exact graph matches | Accuracy |
+| --- | --- | --- |
+| All test pairs | 1,292 / 1,302 | 99.23195% |
+| Random, SBM, regular, and tree, each | 320 / 320 | 100% |
+| Structured | 12 / 22 | 54.54545% |
+| Unseen graph size 64, across all families | 256 / 261 | 98.08429% |
+
+The mean accuracy across the 25 nonempty family/size groups is **91.4%**.
+These are exact whole-graph matches, including the decoder. The saved test used
+an NVIDIA A40. Validation was 273/276 on the original Blackwell GPU and 268/276
+in two matching A40 replays; the package records that numerical portability
+difference. The evaluation notebook retains its strict validation check and stops
+if it reproduces neither the original outcomes nor the documented A40 outcomes.
+
+The checkpoint SHA256 is
+`57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770`.
+Its experiment ID is
+`fbfd886f17425bdde2075892f28f92d4219141162bd693c5d24ab6dc713ffeb0`.
+
+### Load or replay the saved spectral model
+
+Reading the saved outputs needs no GPU. Replaying the evaluation requires CUDA
+and the scientific dependencies recorded in `results/backend.json` inside the
+archive. The original run used Python 3.12.3, PyTorch 2.8.0+cu128, cuSOLVER,
+deterministic algorithms, and TF32 disabled; the notebook sets and records its
+numerical policy. Hardware or dependency changes can affect the replay.
+
+The exact dataset is already in this branch's `gi_experiments.zip`, at
+`gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`. Its SHA256 is
+`2eab78aad9cf3266aa61d4237d2cad5cfce59619f22c0ca23b2f21dbcc62dd4f`.
+
+Start a notebook kernel in the repository root and run this setup cell before
+the existing cells of the executed test notebook. It extracts the saved model
+and only the required dataset, then uses the notebook's existing path overrides.
+The archive retains the original results while a replay writes to the extracted
+copy under `runs/`.
+
+```python
+import os
+from pathlib import Path
+from zipfile import ZipFile
+
+repo = Path.cwd().resolve()
+run_root = repo / "runs" / "spectral_best_model_20261202"
+dataset_member = "gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl"
+with ZipFile(repo / "Spectral_Best_Model_Test_Results.zip") as archive:
+    archive.extractall(run_root)
+with ZipFile(repo / "gi_experiments.zip") as archive:
+    archive.extract(dataset_member, repo)
+os.environ["ISO_TEST_ROOT"] = str(run_root)
+os.environ["ISO_TEST_DATASET"] = str(repo / dataset_member)
+```
+
+Run the first two existing code cells to verify the input hashes and load the
+frozen model. The remaining cells replay validation and evaluate the frozen test
+split. The completed training notebook is retained at
+`inputs/SRE_Completed_Training.ipynb` inside the archive as the exact source used
+by the loader; it is not necessary to run its training cells.
+
 ## Evaluate the baselines using saved weights
 
 The archive contains the reference dataset, both original trained baseline
