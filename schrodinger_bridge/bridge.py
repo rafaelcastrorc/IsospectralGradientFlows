@@ -1,11 +1,40 @@
 """Run a Schrodinger-bridge sampler through the shared benchmark interface, model(A, B, T0) -> scores."""
 import hashlib
+import json
+import linecache
+import math
+from pathlib import Path
 
+import numpy as np
 import torch
+import torch.nn.functional as F
+from scipy.optimize import linear_sum_assignment
 from torch import nn
 
+MODEL_DIR = Path(__file__).resolve().parent / "model"
+NOTEBOOK = MODEL_DIR / "Schrodinger_Bridge_On.ipynb"
+CHECKPOINT = MODEL_DIR / "sbgi_On_out/sbgi_On_ckpt.pt"  # where the notebook saves and resumes training
+# Text that identifies the notebook cells with the settings, the O(n) tools, the network and the sampler.
+CELLS = ("D_MODEL = ", "def so_log(", "class GroupBridgeNet(", "def run_bridge(")
 
-def load_sampler():
+
+def load_notebook(path=NOTEBOOK):
+    """Execute the notebook cells that define the network and the sampler; return their namespace."""
+    ns = dict(__name__="bridge_notebook", math=math, np=np, torch=torch, nn=nn, F=F,
+              linear_sum_assignment=linear_sum_assignment, DEVICE=torch.device("cpu"))
+    found = []
+    for index, cell in enumerate(json.load(open(path))["cells"]):
+        text = "".join(cell["source"])
+        if cell["cell_type"] == "code" and any(key in text for key in CELLS):
+            name = f"<bridge notebook cell {index}>"
+            linecache.cache[name] = (len(text), None, text.splitlines(True), name)
+            exec(compile(text, name, "exec"), ns)
+            found += [key for key in CELLS if key in text]
+    assert sorted(found) == sorted(CELLS), f"expected one cell for each of {CELLS}, found {found}"
+    return ns
+
+
+def load_sampler(notebook=NOTEBOOK, checkpoint=CHECKPOINT):
     """Return sample(A, B, T0, steps) -> scores, using the trained weights.
 
     A, B: [n, n] adjacency matrices divided by their spectral radius, with A = P B P^T. (A > 0) is the binary graph.
@@ -14,7 +43,21 @@ def load_sampler():
     scores: [n, n]; a larger scores[i, j] means vertex i of A is more likely vertex j of B.
     One call is one try. The benchmark does the rounding, the repeated tries and the choice of the best try.
     """
-    raise NotImplementedError("No trained model yet; use --placeholder to test the pipeline.")
+    ns = load_notebook(notebook)
+    saved = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    settings = {key: ns[key] for key in saved["cfg"]}
+    assert settings == saved["cfg"], f"notebook settings {settings} differ from the checkpoint's {saved['cfg']}"
+    network = ns["GroupBridgeNet"]()
+    network.load_state_dict(saved["ema"])  # the notebook evaluates the moving-average weights
+    network.eval()
+
+    def sample(A, B, T0, steps):
+        # run_bridge draws its own Haar start and step noise from torch's generator, which BridgeModel seeds from T0.
+        A, B = ((X > 0).to(torch.float32)[None] for X in (A, B))
+        Q, _, _ = ns["run_bridge"](network, A, B, n_steps=steps)
+        return (Q[0] ** 2).to(T0.dtype)  # the notebook rounds Q o Q: the bridge ends at a permutation up to signs
+
+    return sample
 
 
 def placeholder_sampler(A, B, T0, steps):
