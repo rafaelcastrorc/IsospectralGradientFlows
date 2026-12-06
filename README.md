@@ -1,5 +1,109 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
+## Professor Model A: adapt both best spectral models
+
+Open [Model_A_Flow_Matching.ipynb](Model_A_Flow_Matching.ipynb) to add
+intermediate rotation supervision to the **same trained correction network**,
+then fine-tune with each model's existing terminal loss. This is the professor's
+Model A flow-matching proposal, separate from our previous sign-selection A.
+
+| Variant | Exact starting checkpoint | Existing rollout | Terminal fine-tuning loss |
+|---|---:|---|---|
+| SR | Validation-best update 7,000 | 45 steps, step size 0.25, one training start | Supervision + reconstruction |
+| SRE | Validation-best update 29,000 | 45 steps, step size 0.5, sign-supervised two-start B | Supervision + reconstruction + 0.05 entropy |
+
+Both architectures have **16,225 parameters**. The new
+[Model_A_Warmstart_Inputs.zip](Model_A_Warmstart_Inputs.zip) contains the exact
+two checkpoints, untouched completed notebooks, static source definitions,
+original settings/results, and a SHA256 manifest. The loader verifies the
+archive and individual artifacts, then loads the trained tensors with
+`weights_only=True`. It does not execute notebook setup or training cells.
+The old checkpoint files and saved test results remain the original baselines.
+
+### Training and comparison
+
+For each loss, the notebook evaluates the frozen model and trains two arms from
+the same best weights:
+
+1. **Flow matching → original terminal loss.**
+2. **Original terminal loss → original terminal loss**, as a continuation control.
+
+The default additional budget is 5,000 updates per stage, or 10,000 per arm,
+with Adam at `1e-4`, cosine decay to 5%, gradient clipping at 1, and the original
+terminal temperature schedule from 0.5 to 0.1. These are configurable defaults
+for the adaptation. Both arms use equal stage budgets, sampler seeds, optimizer
+resets, and evaluation settings. This matches optimizer updates, not wall time:
+an FM update calls the correction network once instead of unrolling 45 steps.
+
+Following Model A equations (3)–(5), the additional loss compares the target
+`Omega = log(Q0.T @ P)` with the model's effective **right** angular velocity:
+
+```text
+Q_t = Q0 @ exp(t * Omega)
+Omega_hat = 45 * step_size * skew(Q_t.T @ (A @ Q_t @ B + same_network_output))
+loss = mean_over_pairs(sum_over_matrix_entries((Omega_hat - Omega)**2))
+```
+
+The classical field and learned correction are both included in the supervised
+generator. The implementation samples `k` uniformly from `0,...,44`, uses path
+time `t=k/45`, and passes the original network time feature `(k+1)/45`. This
+discrete sampling preserves the unchanged rollout's time convention. The
+target-compatible first-column reflection of the original Haar draw resolves
+the two determinant components. Float64 geometry uses real torch
+decompositions on the input device, handles exact/near 180-degree rotations,
+and checks `exp(Omega)` against the intended rotation. Targets and spectral
+features are detached; gradients update the existing network only.
+
+FM uses the planted training permutation on every pair, including symmetric
+graphs. The later SR/SRE losses keep their original unique-correspondence and
+sign rules. Labels never enter inference. Stage two starts from the **last**
+stage-one weights in both arms, resets Adam, and selects its best checkpoint by
+the source variant's full two-start WL/Hungarian/anchor4 validation decoder.
+SR preserves separate-start inference batches and its original nondeterministic
+policy; SRE preserves concatenated starts and strict determinism. Both disable
+TF32 and select cuSOLVER on CUDA. The frozen model is re-evaluated on the current backend so hardware
+changes are visible in the paired comparison.
+
+### Run from the checkout
+
+Use Python 3.11+ with CUDA-enabled PyTorch and the existing scientific
+dependencies: NumPy, SciPy, pandas, NetworkX, pynauty, and IPython. The notebook
+loads the new package from `src/`; it does not need the old runtime wheel.
+
+```bash
+PYTHONPATH=src python -m isospectral_flow_matching.training \
+  --repo-root . --output-root runs/model_a \
+  --loss both --fm-updates 5000 --terminal-updates 5000 --learning-rate 0.0001
+```
+
+On Runpod or another hosted runtime, choose an output directory on persistent
+storage. Supply `--dataset-path /path/to/data.pkl` if the original frozen
+dataset is already available; otherwise the loader extracts the exact member
+from this branch's `gi_experiments.zip`. Its byte hash is verified before
+deserialization. Only training pools and frozen validation cases are passed to
+the trainer; the test split is neither evaluated nor used for selection.
+
+Re-run the same command to resume. Per-stage `latest.pt` files preserve the
+optimizer and sampling/RNG states, while `best.pt` records validation-selected
+weights. Each experiment writes its protocol, input/code hashes, backend and
+source provenance, histories, validation-pair CSVs, and comparison JSON.
+Changing code or settings creates a distinct experiment identity. The final
+stage-two checkpoint uses the original model's state-dictionary keys and can
+be loaded into that original architecture. `--stop-after N` bounds a stage for
+resume checks without changing its schedule or labeling it completed.
+
+Run the focused implementation checks with:
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -p 'test_flow_matching_*.py' -v
+```
+
+The notebook is intentionally unexecuted: **no new training improvement or
+test score is claimed**. Source: *ML-HD-DM-LIST-2026.pdf*, §1.2, equations
+(3)–(6). The source proposes the geodesic/velocity objective; warm-starting the
+two existing models, determinant handling, discrete time sampling, and the
+stage schedule are choices made for this adaptation.
+
 ## Completed spectral model and trained weights
 
 [Open the executed test notebook](Spectral_Best_Model_Test_Executed.ipynb) to view
