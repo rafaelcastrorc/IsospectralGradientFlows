@@ -79,6 +79,39 @@ The `trained_weights` folder must be writable. On Kaggle, copy it to
 `/kaggle/working` and set `TRAINED_WEIGHTS_INPUT`. On Colab, keep it in **My Drive**
 so new rounds outlast the session. Commit the new round folders to share them.
 
+## Stored baseline results
+
+The notebook does not evaluate the baselines by default. Sections 10 and 12 load
+the results stored in `benchmark_results/<dataset>/<benchmark>/`, beside
+`trained_weights`. Each benchmark folder holds the following files:
+
+- `pair_results.csv.gz`: every baseline's per-pair rows.
+- `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
+  transfer pair sets.
+- `comparison.json`: what the rows depend on (the pairs, the evaluation settings,
+  the method and model code, the hashes of the trained weights) and the runtime
+  that produced them.
+
+A model from Section 11 still runs and is compared with these rows.
+
+When the stored results no longer match, for example after a reference model is
+retrained or a method is edited, the notebook stops and names what changed. To
+evaluate and store the results:
+
+1. In Section 7.1, set `STORE_BENCHMARK_RESULTS = True`, keep
+   `QUICK_CHECK = False`, and set `DATA_SOURCE` to `"reference"` or
+   `"hard_families"`.
+2. Run Sections 1–12. They evaluate every baseline benchmark of that dataset:
+   validation, held-out test, the three transfer pair sets, noise and larger
+   graphs on validation and test, and the starting-matrix benchmark. The `TEST`
+   prompt is not shown.
+3. Commit the `benchmark_results` folder.
+
+The folder must be writable, like `trained_weights`; `BENCHMARK_RESULTS_INPUT`
+points to another copy. A quick check or a custom dataset has no stored results:
+its baselines are evaluated once in the workspace, and that saved comparison is
+reused.
+
 ## Evaluate on the hard-families dataset and the transfer pairs
 
 [`gi_experiments_hard_families.zip`](gi_experiments_hard_families.zip) holds a
@@ -97,22 +130,19 @@ polymer chain pairs. The last two include non-isomorphic pairs.
    above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
    their paths.
 2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
-   Section 10.1 compares every baseline on the validation pairs, including the
-   nonlearned methods listed in Section 5 and the anchor search scored by each
-   spectral score network. Choose the nonlearned methods with `BASELINE_METHODS`
-   and the number of anchor lists each anchor search may try per pair with
-   `ANCHOR_STATES` (32 by default, the budget the spectral score networks were
-   evaluated with).
-3. To evaluate the frozen baselines on the held-out test pairs, set
-   `EVALUATE_BASELINE_TEST = True` in Section 10.2 and type `TEST` at the
-   prompt. For the transfer pairs, set `EVALUATE_TRANSFER = True` in Section
+   Section 10.1 shows the stored results of every baseline on the validation
+   pairs, including the nonlearned methods listed in Section 5 and the anchor
+   search scored by each spectral score network. `BASELINE_METHODS` selects the
+   nonlearned methods shown. `ANCHOR_STATES` is the number of anchor lists each
+   anchor search may try per pair (32 by default, the budget the spectral score
+   networks were evaluated with).
+3. To show the frozen baselines on the held-out test pairs, set
+   `SHOW_BASELINE_TEST = True` in Section 10.2 and type `TEST` at the prompt.
+   For the transfer pairs, set `SHOW_TRANSFER_BASELINES = True` in Section
    10.3. Accuracy counts isomorphic pairs; a separate table reports which exact
    methods certify the non-isomorphic pairs.
 
-Each baseline comparison is saved under the workspace and named by its pairs,
-methods and evaluation code. Running Section 10 again, or evaluating a custom
-model in Section 11.4 on the same pairs, loads the saved comparison instead of
-evaluating the nonlearned methods again.
+The baseline rows come from the stored results (see Stored baseline results).
 
 ```text
 gi_experiments/
@@ -134,8 +164,9 @@ round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
 
 ## Compare a model on noisy and larger graphs
 
-Section 12 evaluates every baseline, and the model selected in Section 11.3,
-on noisy copies of the frozen pairs and on larger generated graphs.
+Section 12 shows the stored results of every baseline, and evaluates the model
+selected in Section 11.3, on noisy copies of the frozen pairs and on larger
+generated graphs.
 
 - Each noisy copy removes random edges of `B` and adds as many random
   nonedges: one swap, or 2%, 5%, 10%, or 20% of the edges, with three copies
@@ -147,17 +178,18 @@ on noisy copies of the frozen pairs and on larger generated graphs.
 
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
-graph size, and family. The per-pair rows are saved with every comparison.
+graph size, and family. The per-pair rows are in the stored results and in
+every comparison saved with a selected model.
 
 1. Select or load a model in Section 11.3. To compare only the baselines, leave
    `CUSTOM_MODE = "skip"`.
-2. In Section 12.1, set `RUN_NOISE_VALIDATION = True` and run Section 12.2
+2. In Section 12.1, set `SHOW_NOISE_VALIDATION = True` and run Section 12.2
    for the validation comparison.
-3. For final reporting, set `EVALUATE_NOISE_TEST = True` in Section 12.4
+3. For final reporting, set `SHOW_NOISE_TEST = True` in Section 12.4
    and type `TEST` at the prompt.
 
 Section 12.5 is a separate benchmark of how each model depends on its starting
-matrix. Set `RUN_START_SENSITIVITY = True` in Section 12.1 to run it on the
+matrix. Set `SHOW_START_SENSITIVITY = True` in Section 12.1 to show it on the
 validation split. Each model runs from its frozen `T0` and from seeded Haar
 matrices, up to the largest of `START_BUDGETS`. The report shows the accuracy
 from each start, and its mean, minimum, and maximum. On clean pairs it shows
