@@ -15,7 +15,7 @@ from graph_matching.identity import _fingerprint, _public_library_module
 
 IDENTITY = {
     "pairs": {"split": "validation", "cases": "a1"},
-    "trained weights": {"learned_flow": "f00", "spectral_score_network": "b42"},
+    "trained weights": {"learned_flow_with_recovery": "f00", "spectral_score_network": "b42"},
     "method code": "c0de",
     "evaluation settings": {"anchor_states": 32, "budgets": (1, 3, 10)},
 }

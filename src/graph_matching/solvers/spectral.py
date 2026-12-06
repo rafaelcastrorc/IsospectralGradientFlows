@@ -100,9 +100,9 @@ def spectral_match(A, B, tolerance=1e-7, compare_spectra=True, device="cpu"):
 def isospectral_scores(A, B, tolerance=1e-7):
     """`spectral_match` scores of a batch before rounding, zero for a pair whose spectra differ.
 
-    The spectral two-start flow reads these scores. Like `spectral_scores`, each pair is
-    decomposed on its own in float64 on the device of A, or on the CPU for MPS, and the
-    scores return with the device and dtype of A.
+    The spectral two-start learned flow reads these scores. Like `spectral_scores`, each
+    pair is decomposed on its own in float64 on the device of A, or on the CPU for MPS, and
+    the scores return with the device and dtype of A.
 
     Args:
         A: Adjacency matrices of the first graphs, [batch, n, n], usually normalized by
@@ -204,7 +204,7 @@ def anchored_spectral_scores(A, B, anchors, marker_weight=0.25):
         anchors: For each pair, its (vertex of A, vertex of B) anchors in the order they
             were chosen; a pair may have none.
         marker_weight: Diagonal increment per anchor position. Part of the method, not a
-            tuning knob: the anchor-supervised network was trained on scores marked
+            tuning knob: the anchor-supervised score network was trained on scores marked
             with 0.25, so another value changes what its inputs mean.
     """
     device = float64_device(A.device)

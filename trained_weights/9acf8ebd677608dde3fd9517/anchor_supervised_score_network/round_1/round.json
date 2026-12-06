@@ -1,12 +1,12 @@
 {
-  "model": "learned_flow",
+  "model": "anchor_supervised_score_network",
   "round": 1,
-  "experiment_id": "c349ae57becab7362b39e724062b3df858363721ac9c34c9b21fcbaba332533d",
-  "step": 18000,
-  "validation_score": 0.23076923076923078,
-  "sha256": "a869c758b4a4f6ca334084cc8666f36dc3816e0cd51ef251d968cf1eb7b47e53",
+  "experiment_id": "f565d4a1833e5b51b2563d2c1f2f502d98458467b0535266f12eb2944661311d",
+  "step": 10000,
+  "validation_score": 0.6975961538461538,
+  "sha256": "5bd0ed4cee6242780cc5b3de95a4431d1a374806dd951d5b528376fad02d38c3",
   "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
-  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/learned_flow.pt",
+  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/anchor_nn.pt",
   "training": {
     "updates": 20000,
     "learning_rate": 0.0003,

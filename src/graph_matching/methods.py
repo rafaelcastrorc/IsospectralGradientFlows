@@ -55,27 +55,27 @@ def _same_loss(loss, model):
 
 
 # Settings of the runs that produced round 1 of the trained models on both frozen datasets;
-# the spectral two-start flow trained for 40,000 updates.
+# the spectral two-start learned flow trained for 40,000 updates.
 REFERENCE_TRAINING_SETTINGS = dict(
     updates=20_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
     temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
     checkpoint_every=250, log_every=50, evaluation_batch_size=16,
 )
 REFERENCE_MODELS = {
-    "learned_flow": ReferenceModel(
+    "learned_flow_with_recovery": ReferenceModel(
         partial(ReferenceLearnedFlow, steps=30, flow_width=32, flow_depth=3,
                 recovery_width=32, recovery_depth=3, checkpoint_steps=True),
         partial(_same_loss, reference_flow_loss), REFERENCE_TRAINING_SETTINGS),
-    "score_only": ReferenceModel(
+    "recovery_network": ReferenceModel(
         partial(ReferenceScoreNetwork, width=32, depth=3),
         partial(_same_loss, reference_score_loss), REFERENCE_TRAINING_SETTINGS),
     "spectral_score_network": ReferenceModel(
         partial(SpectralScoreNetwork, width=32, depth=3),
         partial(_same_loss, reference_score_loss), REFERENCE_TRAINING_SETTINGS, anchor_search=True),
-    "anchor_supervised_network": ReferenceModel(
+    "anchor_supervised_score_network": ReferenceModel(
         partial(AnchorSupervisedScoreNetwork, width=32, depth=3),
         make_anchor_supervised_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True),
-    "spectral_two_start_flow": ReferenceModel(
+    "spectral_two_start_learned_flow": ReferenceModel(
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
         partial(_same_loss, two_start_loss), {**REFERENCE_TRAINING_SETTINGS, "updates": 40_000}),
 }
@@ -98,8 +98,8 @@ class FixedFlowMethod(NamedTuple):
 # The settings selected on the reference validation pairs; `select_fixed_flow` repeats such
 # a selection over other step sizes and penalties.
 FIXED_FLOWS = {
-    "fixed_brockett": FixedFlowMethod(30, 0.25, 0.0),
-    "fixed_nonnegative": FixedFlowMethod(30, 0.25, 0.1),
+    "brockett_fixed_flow": FixedFlowMethod(30, 0.25, 0.0),
+    "nonnegative_fixed_flow": FixedFlowMethod(30, 0.25, 0.1),
 }
 
 
@@ -151,13 +151,13 @@ NONLEARNED_METHODS = {
 # Table labels are kept apart from the definitions above: a saved comparison is named by
 # the fingerprint of the code that produced it, and renaming a label must not discard it.
 _LABELS = {
-    "learned_flow": "Learned flow + recovery",
-    "score_only": "Recovery only",
-    "spectral_score_network": "Spectral score network",
-    "anchor_supervised_network": "Anchor-supervised network",
-    "spectral_two_start_flow": "Spectral two-start flow",
-    "fixed_brockett": "Brockett",
-    "fixed_nonnegative": "Nonnegative flow",
+    "learned_flow_with_recovery": "Learned flow + recovery network",
+    "recovery_network": "Recovery network (no flow)",
+    "spectral_score_network": "Spectral score network (no flow)",
+    "anchor_supervised_score_network": "Anchor-supervised score network (no flow)",
+    "spectral_two_start_learned_flow": "Spectral learned flow, two starts",
+    "brockett_fixed_flow": "Brockett flow (fixed)",
+    "nonnegative_fixed_flow": "Nonnegative flow (fixed)",
     "spectral": "Spectral",
     "spectral_any_spectra": "Spectral, spectra not compared",
     "nauty": "Nauty",

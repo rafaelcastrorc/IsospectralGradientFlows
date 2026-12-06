@@ -1,5 +1,5 @@
-"""The spectral two-start flow: a single-network Cayley flow that reads the spectral scores
-and runs from two starts of opposite determinant.
+"""The spectral two-start learned flow: a single-network Cayley flow that reads the
+spectral scores and runs from two starts of opposite determinant.
 
 A Cayley step keeps the determinant of the orthogonal matrix, so a flow from `T0` reaches
 only permutations whose sign equals det(T0). The model therefore also runs from the

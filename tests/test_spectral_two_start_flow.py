@@ -1,4 +1,4 @@
-"""The spectral two-start flow: trained weights, decoder, spectral inputs and training objective."""
+"""The spectral two-start learned flow: trained weights, decoder, spectral inputs and training objective."""
 import contextlib
 import io
 from pathlib import Path
@@ -27,7 +27,7 @@ else:
     from graph_matching.weight_rounds import load_round
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-ROUND = REPOSITORY / "trained_weights/9624d142d7f6d6f3f1ba5aff/spectral_two_start_flow/round_1"
+ROUND = REPOSITORY / "trained_weights/9624d142d7f6d6f3f1ba5aff/spectral_two_start_learned_flow/round_1"
 # Four reference validation pairs with the scores of the original implementation on the
 # feature/new_benchmarks branch, one pair at a time on the CPU.
 PAIRS = np.load(REPOSITORY / "tests/data/spectral_two_start_flow_pairs.npz")
@@ -47,7 +47,7 @@ def pinned_pair(k):
 
 
 def round_1_model():
-    model, _ = load_round(REFERENCE_MODELS["spectral_two_start_flow"].build(seed=0), ROUND,
+    model, _ = load_round(REFERENCE_MODELS["spectral_two_start_learned_flow"].build(seed=0), ROUND,
                           dataset_id="9624d142d7f6d6f3f1ba5aff", device="cpu")
     return model
 
@@ -69,10 +69,10 @@ def relabeled_case(raw, seed, case_id="pair"):
     return make_case(record, np.random.default_rng(seed), case_id=case_id)
 
 
-@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start flow")
+@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start learned flow")
 class TrainedWeights(unittest.TestCase):
     def test_round_1_reproduces_the_original_scores(self):
-        model, metadata = load_round(REFERENCE_MODELS["spectral_two_start_flow"].build(seed=0), ROUND,
+        model, metadata = load_round(REFERENCE_MODELS["spectral_two_start_learned_flow"].build(seed=0), ROUND,
                                      dataset_id="9624d142d7f6d6f3f1ba5aff", device="cpu")
         self.assertEqual(metadata["best_step"], 29_000)
         self.assertEqual(sum(p.numel() for p in model.parameters()), 16_225)
@@ -85,7 +85,7 @@ class TrainedWeights(unittest.TestCase):
                         np.testing.assert_allclose(output[key].numpy(), pair[key], rtol=0, atol=1e-3)
 
 
-@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start flow")
+@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start learned flow")
 class Decoder(unittest.TestCase):
     def test_each_start_verifies_as_in_the_original_decoder(self):
         for k, expected in enumerate(VERIFIED):
@@ -132,7 +132,7 @@ class Decoder(unittest.TestCase):
         self.assertEqual(rows["recovery"].tolist(), [SpectralTwoStartFlow.recovery_label] * 2)
 
 
-@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start flow")
+@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start learned flow")
 class SpectralInputs(unittest.TestCase):
     def test_scores_round_to_the_spectral_match_and_vanish_for_other_spectra(self):
         cases = [relabeled_case(adjacency(nx.gnp_random_graph(10, 0.4, seed=seed)), seed=seed)
@@ -154,7 +154,7 @@ class SpectralInputs(unittest.TestCase):
         self.assertEqual(float(signs[0] * signs[1]), -1.0)
 
 
-@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start flow")
+@unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start learned flow")
 class TrainingObjective(unittest.TestCase):
     def test_odd_automorphisms(self):
         rigid = adjacency(nx.gnp_random_graph(8, 0.5, seed=4))

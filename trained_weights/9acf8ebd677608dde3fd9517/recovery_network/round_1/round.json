@@ -1,12 +1,12 @@
 {
-  "model": "anchor_supervised_network",
+  "model": "recovery_network",
   "round": 1,
-  "experiment_id": "f565d4a1833e5b51b2563d2c1f2f502d98458467b0535266f12eb2944661311d",
-  "step": 10000,
-  "validation_score": 0.6975961538461538,
-  "sha256": "5bd0ed4cee6242780cc5b3de95a4431d1a374806dd951d5b528376fad02d38c3",
+  "experiment_id": "a98d416197c64ddf96581540ccfefd4a07a6a151956d1dd3bb493734b1d0e2d4",
+  "step": 14000,
+  "validation_score": 0.4230769230769231,
+  "sha256": "53b109752e196c763d056a1665357ece4b4387ab97e004d956ec432903232cde",
   "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
-  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/anchor_nn.pt",
+  "source": "Run on the ronghan/opc-anchor branch, commit 87e1be1de749, weights/common20k/score_only.pt",
   "training": {
     "updates": 20000,
     "learning_rate": 0.0003,

@@ -192,7 +192,7 @@ class ReferenceModels(unittest.TestCase):
         cls.batch["unique"] = torch.zeros(1)
         # The first activation-checkpointed forward pass in a process imports torch.distributed
         # (about 2 s); the learned flow checkpoints its steps.
-        REFERENCE_MODELS["learned_flow"].build(seed=0)(*(cls.batch[k] for k in ("A", "B", "T0")))
+        REFERENCE_MODELS["learned_flow_with_recovery"].build(seed=0)(*(cls.batch[k] for k in ("A", "B", "T0")))
 
     def test_every_reference_model_trains_with_its_own_loss(self):
         # Sections 8 and 11 train these from a seed; each loss must reach the model's weights.
@@ -211,10 +211,10 @@ class ReferenceModels(unittest.TestCase):
     def test_baselines_include_the_anchor_search_of_spectral_networks(self):
         case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
         models = {"spectral_score_network": SpectralScoreNetwork(width=4, depth=2, seed=0).eval(),
-                  "score_only": REFERENCE_MODELS["score_only"].build(seed=0).eval()}
+                  "recovery_network": REFERENCE_MODELS["recovery_network"].build(seed=0).eval()}
         rows = evaluate_baselines(models, ["nauty"], [case], device=torch.device("cpu"), seed=0,
                                   anchor_states=1, settings={})
-        self.assertEqual(sorted(rows["method"]), ["nauty", "score_only", "spectral_score_network",
+        self.assertEqual(sorted(rows["method"]), ["nauty", "recovery_network", "spectral_score_network",
                                                   "spectral_score_network_anchor_search"])
         # One anchor list cannot match this relabeled Petersen graph: the budget reached it.
         self.assertFalse(rows.set_index("method").loc["spectral_score_network_anchor_search",
@@ -327,8 +327,8 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "a23e4745d1798591d19c7dd77e6eff9e66f8d4d4b4eff7db272239d980e981eb"
-SPECTRAL_NETWORKS_IDENTITY = "7fc9600b3fdb31f404055d0c385776988e7ac164a2cd1aec43382b99b21e1dfc"
+COMPARISON_METHODS_IDENTITY = "cbf66e72f17e1b8f52a6c0b2b4e8df4e03f5cfe4eed7437d3845cb6a526284e7"
+SPECTRAL_NETWORKS_IDENTITY = "ed3bc848dc237f30e40982d56d31b452602622981c97149b5ad6e48f82317a64"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")

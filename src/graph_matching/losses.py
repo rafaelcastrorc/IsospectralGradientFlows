@@ -86,8 +86,9 @@ def reference_flow_loss(output, batch, temperature):
 
 
 def reference_score_loss(output, batch, temperature):
-    """Terminal objective of the score networks (score_only and the spectral score networks):
-    Sinkhorn reconstruction, 0.05 times the entropy, and supervision."""
+    """Terminal objective of the networks without a flow (the recovery network and the
+    spectral score networks): Sinkhorn reconstruction, 0.05 times the entropy, and
+    supervision."""
     parts = {name: batch["A"].new_zeros(()) for name in
              ("path_reconstruction", "path_nonnegative", "path_supervision")}
     parts.update(assignment_losses(output["scores"], batch, temperature))
@@ -175,9 +176,9 @@ def _reachable_starts(batch):
 
 
 def two_start_loss(output, batch, temperature):
-    """Objective of the spectral two-start flow: supervision, reconstruction and 0.05 times
-    the entropy of the Sinkhorn assignment, averaged over the starts that can reach a
-    correct permutation.
+    """Objective of the spectral two-start learned flow: supervision, reconstruction and
+    0.05 times the entropy of the Sinkhorn assignment, averaged over the starts that can
+    reach a correct permutation.
 
     Each term is computed for both starts of every pair; a pair's term is its mean over
     the starts that `_reachable_starts` allows, so a flow is never trained toward a

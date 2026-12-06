@@ -349,19 +349,19 @@ class MethodLabels(unittest.TestCase):
         self.assertEqual(method_display_name("faq_10_starts"),
                          "FAQ, uniform start and 9 random starts")
         self.assertEqual(method_display_name("my model"), "my model")
-        methods = ["my model", "faq_uniform", "nauty", "fixed_brockett", "learned_flow"]
+        methods = ["my model", "faq_uniform", "nauty", "brockett_fixed_flow", "learned_flow_with_recovery"]
         self.assertEqual(sorted(methods, key=method_order),
-                         ["learned_flow", "fixed_brockett", "nauty", "faq_uniform", "my model"])
+                         ["learned_flow_with_recovery", "brockett_fixed_flow", "nauty", "faq_uniform", "my model"])
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
 class RepositoryRounds(unittest.TestCase):
     def test_every_round_matches_its_record_and_model(self):
         first_rounds = {
-            "9624d142d7f6d6f3f1ba5aff": ("learned_flow", "score_only", "spectral_score_network",
-                                         "spectral_two_start_flow"),
-            "9acf8ebd677608dde3fd9517": ("learned_flow", "score_only", "spectral_score_network",
-                                         "anchor_supervised_network"),
+            "9624d142d7f6d6f3f1ba5aff": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
+                                         "spectral_two_start_learned_flow"),
+            "9acf8ebd677608dde3fd9517": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
+                                         "anchor_supervised_score_network"),
         }
         for dataset, names in first_rounds.items():
             for name in names:
@@ -378,8 +378,8 @@ class RepositoryRounds(unittest.TestCase):
 
     def test_every_reference_model_uses_the_reference_training_settings(self):
         for name, reference in REFERENCE_MODELS.items():
-            # The spectral two-start flow trained for 40,000 updates.
-            updates = 40_000 if name == "spectral_two_start_flow" else 20_000
+            # The spectral two-start learned flow trained for 40,000 updates.
+            updates = 40_000 if name == "spectral_two_start_learned_flow" else 20_000
             self.assertEqual(reference.training, {**REFERENCE_TRAINING_SETTINGS, "updates": updates})
 
 
@@ -399,13 +399,13 @@ class WeightRounds(unittest.TestCase):
         patcher = patch.object(weight_rounds, "load_checkpoint", load_checkpoint)
         patcher.start()
         self.addCleanup(patcher.stop)
-        self.folder = model_folder(self.root, self.DATASET, "score_only")
+        self.folder = model_folder(self.root, self.DATASET, "recovery_network")
 
     def add_round(self, number, weights=b"weights", dataset_id=DATASET):
         folder = self.folder / f"round_{number}"
         folder.mkdir(parents=True)
         (folder / "best.pt").write_bytes(weights)
-        record = dict(model="score_only", round=number, experiment_id=f"id{number}",
+        record = dict(model="recovery_network", round=number, experiment_id=f"id{number}",
                       step=number * 100, sha256=hashlib.sha256(weights).hexdigest(),
                       dataset_id=dataset_id)
         (folder / "round.json").write_text(json.dumps(record))
@@ -418,7 +418,7 @@ class WeightRounds(unittest.TestCase):
         self.assertEqual([path.name for path in round_folders(self.folder)],
                          ["round_1", "round_2", "round_10"])
         self.assertEqual(self.folder.relative_to(self.root).parts,
-                         (self.DATASET[:24], "score_only"))
+                         (self.DATASET[:24], "recovery_network"))
         self.assertEqual(round_folders(self.root / "missing"), [])
 
     def test_round_is_loaded_against_its_record(self):
@@ -439,20 +439,20 @@ class WeightRounds(unittest.TestCase):
         built = []
         reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}")
         models, checkpoints, missing = weight_rounds.load_latest_rounds(
-            {"score_only": reference, "learned_flow": reference}, self.root, self.DATASET,
+            {"recovery_network": reference, "learned_flow_with_recovery": reference}, self.root, self.DATASET,
             seed=3, device="cpu")
-        self.assertEqual(models, {"score_only": "model 3"})
-        self.assertEqual(checkpoints, {"score_only": {"best_step": 1000, "round": 10}})
-        self.assertEqual(missing, ["learned_flow"])
+        self.assertEqual(models, {"recovery_network": "model 3"})
+        self.assertEqual(checkpoints, {"recovery_network": {"best_step": 1000, "round": 10}})
+        self.assertEqual(missing, ["learned_flow_with_recovery"])
         self.assertEqual(built, [3])
 
     def test_retraining_needs_known_models_and_a_full_frozen_dataset(self):
         with self.assertRaisesRegex(ValueError, "Unknown reference models"):
             weight_rounds.check_retraining(("faq_uniform",), REFERENCE_MODELS, full_frozen_dataset=True)
         with self.assertRaisesRegex(ValueError, "full frozen dataset"):
-            weight_rounds.check_retraining(("score_only",), REFERENCE_MODELS, full_frozen_dataset=False)
+            weight_rounds.check_retraining(("recovery_network",), REFERENCE_MODELS, full_frozen_dataset=False)
         weight_rounds.check_retraining((), REFERENCE_MODELS, full_frozen_dataset=False)
-        weight_rounds.check_retraining(("score_only",), REFERENCE_MODELS, full_frozen_dataset=True)
+        weight_rounds.check_retraining(("recovery_network",), REFERENCE_MODELS, full_frozen_dataset=True)
 
     def test_rounds_of_another_dataset_are_rejected(self):
         folder = self.add_round(1, dataset_id="f" * 64)
@@ -489,7 +489,7 @@ class WeightRounds(unittest.TestCase):
         self.assertFalse((self.folder / "round_2.partial").exists())
         record = json.loads((second / "round.json").read_text())
         self.assertEqual({key: record[key] for key in ("model", "round", "experiment_id", "step")},
-                         dict(model="score_only", round=2, experiment_id="new", step=7))
+                         dict(model="recovery_network", round=2, experiment_id="new", step=7))
         self.assertEqual((record["sha256"], record["training"], record["source"]),
                          (hashlib.sha256(b"retrained").hexdigest(), training, "test"))
         loss_fn, output_dir, settings = fitted[0]
