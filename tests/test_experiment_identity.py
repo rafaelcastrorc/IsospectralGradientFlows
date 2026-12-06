@@ -27,7 +27,7 @@ else:
 # resuming existing ones. VERSION_4_TRAINING_IDENTITY is the trainer fingerprint that version 4
 # runs recorded; `fit` accepts it, so a version 4 run resumes under the version 5 trainer when
 # its other fingerprints still match.
-TRAINING_IDENTITY = "2b759eddf679e2fd61d7ccd84afac43f5ce522fce4a888e820122e3bc293fbba"
+TRAINING_IDENTITY = "7a095f6092937514b476c2dddc069ff80f8421bdfde0175b7caf264114103b1b"
 VERSION_4_TRAINING_IDENTITY = "7214c31e03448e3c02091e5b9fe1d4fd7d4a08676dd5c3553b6fe65881130519"
 REFERENCE_LOSS_IDENTITY = "d24cf486231c9fc4ffa2b3abf42c426a96e88ad4af34881ff2d552c905589c80"
 REFERENCE_MODEL_IDENTITY = "bef145e5dc8d12811404210a7af51ceddb6b94f1e0caf56091cdc71294b4a1cd"

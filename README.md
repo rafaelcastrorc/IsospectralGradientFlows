@@ -86,12 +86,14 @@ The notebook does not evaluate the baselines by default. Sections 10 and 12 load
 the results stored in the repository's `benchmark_results/<dataset>/<benchmark>/`.
 Each benchmark folder holds the following files:
 
-- `pair_results.csv.gz`: every baseline's per-pair rows.
+- `pairs.csv.gz`: what describes each pair, such as its family, size and noise.
+- `pair_results.csv.gz`: every baseline's results on each pair.
 - `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
   transfer pair sets.
 - `comparison.json`: what the rows depend on (the pairs, the evaluation settings,
   the method and model code, the hashes of the trained weights) and the runtime
-  that produced them.
+  that produced them. Library functions are identified by their public names, so
+  other library versions load the same results.
 
 A model from Section 11 still runs and is compared with these rows.
 

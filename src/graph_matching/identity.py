@@ -67,11 +67,44 @@ def _library_identity(module_name):
     return root, str(version)
 
 
-def _fingerprint(*objects, portable=False, model_class=None):
+def _public_library_module(module, name, value):
+    """The shortest parent of `module` that exposes `value` under `name`, such as
+    "scipy.optimize" for `scipy.optimize._lsap.linear_sum_assignment`.
+
+    Libraries move objects between internal modules across versions while keeping the
+    public path. Only modules that are already imported are searched; `module` itself is
+    returned when no parent exposes `value`.
+
+    Args:
+        module: The object's `__module__`.
+        name: The object's qualified name within that module.
+        value: The object.
+    """
+    parts = module.split(".")
+    for end in range(1, len(parts)):
+        found = sys.modules.get(".".join(parts[:end]))
+        for attribute in name.split("."):
+            found = getattr(found, attribute, None)
+        if found is value:
+            return ".".join(parts[:end])
+    return module
+
+
+def _fingerprint(*objects, portable=False, model_class=None, public_library_paths=False):
     """Hash code, configuration, and tensor values without executing user code.
 
     Python functions include referenced globals, defaults and closures. Unsupported
     opaque objects raise an error rather than risk reusing an unrelated checkpoint.
+
+    Args:
+        objects: The code, configuration and values to identify.
+        portable: Identify functions by their source and libraries by name only, so the
+            fingerprint is the same on every machine and Python version.
+        model_class: Class to identify the first object by, for a checkpoint written before
+            a model stopped storing its flow path.
+        public_library_paths: Identify a library object by the public module that exposes
+            it rather than the internal module that defines it, so a library version that
+            moves it internally gives the same fingerprint.
     """
     active = set()
 
@@ -234,6 +267,8 @@ def _fingerprint(*objects, portable=False, model_class=None):
                 # Python 3.13 moved the public Path class into an internal module.
                 if portable and root == "pathlib":
                     module = root
+                if public_library_paths:
+                    module = _public_library_module(module, name, value)
                 return ["library", module, name, library_key(module)]
             if isinstance(value, types.FunctionType):
                 names, attributes = code_references(value.__code__, value.__globals__)
@@ -252,6 +287,8 @@ def _fingerprint(*objects, portable=False, model_class=None):
                               if k not in ignored}
                 return ["class", value.__qualname__, encode(value.__bases__), encode(attributes)]
             if isinstance(value, (types.BuiltinFunctionType, types.BuiltinMethodType)) and name and module:
+                if public_library_paths:
+                    module = _public_library_module(module, name, value)
                 return ["builtin", module, name, library_key(module)]
             if hasattr(value, "__dict__"):
                 return ["object", encode(type(value)), encode(vars(value))]

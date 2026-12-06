@@ -5,10 +5,13 @@ import unittest
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
+from torch import nn
 
 from graph_matching.benchmark_results import (
-    StaleBenchmarkResults, load_results, results_folder, store_results,
+    PAIRS, StaleBenchmarkResults, load_results, read_results, results_folder, store_results,
 )
+from graph_matching.identity import _fingerprint, _public_library_module
 
 IDENTITY = {
     "pairs": {"split": "validation", "cases": "a1"},
@@ -39,6 +42,20 @@ class StoredResults(unittest.TestCase):
         self.assertEqual(record["runtime"], {"device": "cuda"})
         self.assertFalse(self.folder.with_name("validation.partial").exists())
 
+    def test_each_pair_is_described_once(self):
+        rows = pd.DataFrame({
+            "method": ["spectral", "nauty", "spectral", "nauty"],
+            "case_id": ["v0", "v0", "v1", "v1"], "family": ["cfi", "cfi", "srg", "srg"],
+            "n": [16, 16, 25, 25], "correct": [True, True, False, True],
+            "seconds": [0.001, 0.02, 0.0015, 0.03]})
+        store_results(self.folder, rows, IDENTITY, provenance={})
+        pairs = pd.read_csv(self.folder / PAIRS)
+        self.assertEqual(list(pairs.columns), ["case_id", "family", "n"])
+        self.assertEqual(list(pairs["case_id"]), ["v0", "v1"])
+        loaded, _, _ = load_results(self.folder, IDENTITY)
+        pd.testing.assert_frame_equal(loaded, rows)
+        pd.testing.assert_frame_equal(read_results(self.folder)[0], rows)
+
     def test_changed_parts_are_named_and_stop_the_load(self):
         store_results(self.folder, self.rows, IDENTITY, provenance={})
         retrained = {**IDENTITY, "method code": "new",
@@ -64,6 +81,29 @@ class StoredResults(unittest.TestCase):
         self.assertEqual(json.loads((self.folder / "comparison.json").read_text())["identity"],
                          record["identity"])
         self.assertEqual(sorted(path.name for path in self.folder.parent.iterdir()), ["validation"])
+
+
+def assign(cost):
+    return linear_sum_assignment(cost)
+
+
+class PublicLibraryPaths(unittest.TestCase):
+    def test_library_objects_are_named_by_their_public_module(self):
+        self.assertEqual(_public_library_module("scipy.optimize._lsap", "linear_sum_assignment",
+                                                linear_sum_assignment), "scipy.optimize")
+        self.assertEqual(_public_library_module("torch.nn.modules.module", "Module", nn.Module),
+                         "torch.nn")
+
+    def test_a_library_object_moved_internally_keeps_the_fingerprint(self):
+        public = _fingerprint(assign, portable=True, public_library_paths=True)
+        internal = _fingerprint(assign, portable=True)
+        defined_in = linear_sum_assignment.__module__
+        linear_sum_assignment.__module__ = "scipy.optimize._moved"
+        try:
+            self.assertEqual(_fingerprint(assign, portable=True, public_library_paths=True), public)
+            self.assertNotEqual(_fingerprint(assign, portable=True), internal)
+        finally:
+            linear_sum_assignment.__module__ = defined_in
 
 
 if __name__ == "__main__":
