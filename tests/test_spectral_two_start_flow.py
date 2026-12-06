@@ -14,7 +14,7 @@ except ImportError:
 else:
     import networkx as nx
 
-    from graph_matching.evaluation import evaluate_model_with_recovery
+    from graph_matching.evaluation import evaluate_model, evaluate_model_with_recovery
     from graph_matching.graphs import has_odd_automorphism, has_unique_correspondence, normalize_adjacency
     from graph_matching.losses import two_start_loss
     from graph_matching.methods import REFERENCE_MODELS
@@ -44,6 +44,22 @@ def adjacency(graph):
 def pinned_pair(k):
     keys = ("A", "B", "T0", "A_raw", "B_raw", "scores", "opposite_scores")
     return {key: PAIRS[f"{key}_{k}"] for key in keys}
+
+
+def round_1_model():
+    model, _ = load_round(REFERENCE_MODELS["spectral_two_start_flow"].build(seed=0), ROUND,
+                          dataset_id="9624d142d7f6d6f3f1ba5aff", device="cpu")
+    return model
+
+
+def pinned_case(k, model):
+    """Pinned pair k as an evaluation pair. Its planted permutation, which fills only the
+    rows' planted-permutation columns, is the one the decoder verifies."""
+    pair = pinned_pair(k)
+    case_id = str(PAIRS["case_ids"][k])
+    return dict(pair, P=model.decode(pair, pair), case_id=case_id, graph_id=case_id,
+                family=case_id.split("-")[1], name=case_id, n=len(pair["A"]),
+                unique=has_unique_correspondence(pair["A_raw"]))
 
 
 def relabeled_case(raw, seed, case_id="pair"):
@@ -100,17 +116,20 @@ class Decoder(unittest.TestCase):
         self.assertTrue(verify_permutation(pair["A_raw"], pair["B_raw"], model.decode(pair, broken)))
         self.assertIsNone(model.decode(pair, dict(broken, opposite_scores=broken["scores"])))
 
-    def test_comparisons_use_the_decoder_whatever_the_recovery_setting(self):
-        case = relabeled_case(adjacency(nx.petersen_graph()), seed=1)
-        model = SpectralTwoStartFlow(steps=2, width=4, depth=1, seed=0)
-        rows = evaluate_model_with_recovery(model, [case], "cpu", name="flow",
+    def test_evaluation_decodes_pairs_that_rounding_gets_wrong(self):
+        model = round_1_model()
+        # Pairs 0 and 2: rounding the scores from T0 fails, the decoder verifies.
+        cases = [pinned_case(k, model) for k in (0, 2)]
+        for case in cases:
+            rounded = round_scores(case["scores"])
+            self.assertFalse(verify_permutation(case["A_raw"], case["B_raw"], rounded))
+        # One pair per batch reproduces the pinned scores, which were computed one pair at a time.
+        rows = evaluate_model(model, cases, "cpu", name="flow", batch_size=1)
+        self.assertEqual(rows["correct"].tolist(), [True, True])
+        rows = evaluate_model_with_recovery(model, cases, "cpu", name="flow", batch_size=1,
                                             recovery_method="sinkhorn")
-        self.assertEqual(rows["recovery"].tolist(), [SpectralTwoStartFlow.recovery])
-        with torch.no_grad():
-            output = model(*(torch.as_tensor(case[key]) for key in ("A", "B", "T0")))
-        expected = model.decode(case, {key: value.numpy() for key, value in output.items()})
-        self.assertEqual(bool(rows["correct"].iloc[0]),
-                         verify_permutation(case["A_raw"], case["B_raw"], expected))
+        self.assertEqual(rows["correct"].tolist(), [True, True])
+        self.assertEqual(rows["recovery"].tolist(), [SpectralTwoStartFlow.recovery_label] * 2)
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start flow")
@@ -173,17 +192,26 @@ class TrainingObjective(unittest.TestCase):
         odd = self.batch(adjacency(nx.path_graph(6)), flip=False)
         self.assertNotEqual(self.loss(odd, 1.0), self.loss(odd, 3.0))
 
-    def test_fit_trains_and_selects_the_flow(self):
-        raw = adjacency(nx.cycle_graph(6))
-        record = dict(n=6, adj=normalize_adjacency(raw), raw=raw, unique=False, family="test",
-                      name="cycle", graph_id="cycle6")
-        validation = [make_case(record, np.random.default_rng(0), case_id="validation")]
+    def test_fit_trains_and_selects_the_flow_by_its_decoder(self):
+        class PlantedDecoder(SpectralTwoStartFlow):
+            """Decodes every pair to its planted permutation, whatever the scores."""
+
+            def decode(self, case, output):
+                return case["P"]
+
+        raw = adjacency(nx.gnp_random_graph(10, 0.4, seed=1))
+        record = dict(n=10, adj=normalize_adjacency(raw), raw=raw, unique=False, family="test",
+                      name="gnp", graph_id="gnp10")
+        validation = [make_case(record, np.random.default_rng(k), case_id=f"validation{k}")
+                      for k in range(4)]
         with TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
-            trained = fit(SpectralTwoStartFlow(steps=2, width=4, depth=1, seed=0), two_start_loss,
-                          {6: [record]}, validation, device="cpu", output_dir=folder, updates=2,
+            trained = fit(PlantedDecoder(steps=2, width=4, depth=1, seed=0), two_start_loss,
+                          {10: [record]}, validation, device="cpu", output_dir=folder, updates=2,
                           validate_every=1, checkpoint_every=1, log_every=1, batch_max=2)
         self.assertEqual(trained["updates"], 2)
         self.assertIn("both_starts_reachable_fraction", trained["history"])
+        # Rounding the untrained scores matches none of these pairs.
+        self.assertEqual(trained["best_validation"], 1.0)
 
 
 if __name__ == "__main__":

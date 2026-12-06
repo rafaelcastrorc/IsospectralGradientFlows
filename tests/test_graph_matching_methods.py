@@ -327,7 +327,7 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "201ff38645329345e40013d92443a3a67d13d9a5f291ce36b51630fc0d5b2cc0"
+COMPARISON_METHODS_IDENTITY = "a23e4745d1798591d19c7dd77e6eff9e66f8d4d4b4eff7db272239d980e981eb"
 SPECTRAL_NETWORKS_IDENTITY = "7fc9600b3fdb31f404055d0c385776988e7ac164a2cd1aec43382b99b21e1dfc"
 
 

@@ -24,6 +24,7 @@ from torch import nn
 from ..permutations import permutation_matrix
 from ..solvers.anchor_search import anchor_guess_match
 from ..solvers.spectral import isospectral_scores
+from .decoding import DecodingModel
 from .flows import LearnedFlowNetwork, _batch_inputs, _positive_integer, cayley_step
 
 
@@ -88,13 +89,30 @@ class SpectralCayleyFlow(nn.Module):
     """Cayley flow whose every step adds the correction of one `SpectralFlowNetwork`."""
 
     def __init__(self, *, steps, step_size, seed, width=32, depth=3):
+        """Build the flow.
+
+        Args:
+            steps: Number of Cayley steps.
+            step_size: Multiplier on each step's proposed direction.
+            seed: Initialization seed; the correction network is drawn with seed 2 * seed,
+                as in the implementation the trained weights come from.
+            width: Channels of each hidden layer.
+            depth: Number of hidden layers.
+        """
         super().__init__()
         self.steps = _positive_integer(steps, "steps")
         self.step_size = float(step_size)
         self.flow = SpectralFlowNetwork(width=width, depth=depth, seed=2 * int(seed))
 
     def forward(self, A, B, theta, spectral):
-        """Final orthogonal matrices of the flow from theta; all inputs are [batch, n, n]."""
+        """Final orthogonal matrices of the flow from theta.
+
+        Args:
+            A: Normalized adjacency matrices, [batch, n, n].
+            B: Normalized adjacency matrices of the relabeled graphs, [batch, n, n].
+            theta: Starting orthogonal matrices, [batch, n, n].
+            spectral: `isospectral_scores` of each pair, [batch, n, n], read at every step.
+        """
         identity = torch.eye(theta.shape[-1], device=theta.device, dtype=theta.dtype)
         for k in range(self.steps):
             proposal = A @ theta @ B + self.flow(A, B, theta, (k + 1) / self.steps, spectral)
@@ -109,15 +127,14 @@ def opposite_start(theta):
     return theta * signs
 
 
-class SpectralTwoStartFlow(nn.Module):
+class SpectralTwoStartFlow(DecodingModel):
     """Spectral Cayley flow from `T0` and from its opposite start, with its own decoder.
 
     Returns {"scores": final matrix from T0, "opposite_scores": final matrix from the
     opposite start}.
     """
 
-    # Recorded in the `recovery` column of every result row.
-    recovery = "two_starts_color_classes_anchor_guesses"
+    recovery_label = "two_starts_color_classes_anchor_guesses"
 
     def __init__(self, *, steps=45, step_size=0.5, seed=0, width=32, depth=3, anchor_guesses=4):
         """Build the flow.

@@ -5,8 +5,8 @@ in `noise_benchmark` adds further starts. Tables include the
 successful pairs and denominators, separately by graph family and size.
 Validation selects checkpoints by the mean accuracy across family/size groups.
 
-A model with a `decode(case, output)` method recovers its own permutations, in training
-validation and in every comparison; Hungarian and Sinkhorn recovery apply to the others.
+A `DecodingModel` recovers its own permutations, in training validation and in every
+comparison; Hungarian and Sinkhorn recovery apply to the other models.
 """
 from collections import defaultdict
 from contextlib import contextmanager
@@ -18,6 +18,7 @@ import pandas as pd
 import torch
 
 from .losses import log_sinkhorn
+from .models.decoding import DecodingModel
 from .models.flows import FixedFlow
 from .permutations import (
     adjacency_mismatches, is_permutation_matrix, round_scores, sinkhorn_permutation,
@@ -128,7 +129,7 @@ def _batch_rows(selected, matrices, finite, recover, model_seconds, *, method, s
     Args:
         selected: The pairs of the batch.
         matrices: The model's output for each pair: a NumPy matrix, or for a model with
-            `decode` a dict of NumPy arrays.
+            `DecodingModel` a dict of NumPy arrays.
         finite: Whether each output is finite enough to recover; otherwise the pair gets
             no permutation.
         recover: Function from (pair, output) to a permutation matrix.
@@ -160,8 +161,7 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     """Evaluate matches and optionally measure the objective on the same forward pass.
 
     Pairs run in batches of one graph size; each pair's time is its share of the batch's
-    model time plus its own Hungarian rounding, or its own `decode` for a model that
-    recovers its permutations.
+    model time plus its own Hungarian rounding, or its own `decode` for a `DecodingModel`.
 
     Args:
         model: Model returning scores, or a dict with "scores".
@@ -187,8 +187,8 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     rows = []
     loss_sum = 0.0
     return_path = loss_fn is not None and getattr(loss_fn, "requires_path", True)
-    decode = getattr(model, "decode", None)
-    recover = decode if decode is not None else lambda case, scores: round_scores(scores)
+    decoding = isinstance(model, DecodingModel)
+    recover = model.decode if decoding else lambda case, scores: round_scores(scores)
     with _evaluation_mode(model, device):
         for selected in _batches(cases, batch_size):
             n = selected[0]["n"]
@@ -213,7 +213,7 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
             scores = output_scores(output)
             if scores.shape != A.shape:
                 raise ValueError(f"Expected scores of shape {tuple(A.shape)}, got {tuple(scores.shape)}.")
-            if decode is None:
+            if not decoding:
                 matrices = scores.cpu().numpy()
                 finite = np.isfinite(matrices).all(axis=(-2, -1))
             else:
@@ -329,8 +329,8 @@ def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, batch_si
                                  sinkhorn_iterations=50):
     """Evaluate frozen graph pairs with the requested recovery rule.
 
-    A model with a `decode` method recovers its own permutations; its rows record the
-    model's `recovery`, and the recovery settings do not apply.
+    A `DecodingModel` recovers its own permutations; its rows record its
+    `recovery_label`, and the recovery settings do not apply.
 
     Args:
         model: Model returning scores, or a dict with "scores".
@@ -344,9 +344,9 @@ def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, batch_si
         sinkhorn_temperature: Temperature of the Sinkhorn assignment.
         sinkhorn_iterations: Normalization rounds of the Sinkhorn assignment.
     """
-    if getattr(model, "decode", None) is not None:
+    if isinstance(model, DecodingModel):
         rows = evaluate_model(model, cases, device, name=name, seed=seed, batch_size=batch_size)
-        return rows.assign(recovery=model.recovery)
+        return rows.assign(recovery=model.recovery_label)
     if recovery_method == "hungarian":
         rows = evaluate_model(model, cases, device, name=name, seed=seed, batch_size=batch_size)
         return rows.assign(recovery="hungarian")
