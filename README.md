@@ -11,26 +11,27 @@ tables. [Download the experiment archive](gi_experiments.zip).
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
    and get the [runtime library wheel](dist/notebook_runtime-0.4.1-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel, the `trained_weights` folder, and the archive where the notebook
-   can find them.
+2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
+   archive where the notebook can find them.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
-   | Colab | Upload the wheel through the Files pane. Put the `trained_weights` folder in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
-   | Kaggle | Attach the wheel, the `trained_weights` folder, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
-   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights` folder, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
-   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+   | Colab | Upload the wheel through the Files pane. Put the `trained_weights` and `benchmark_results` folders in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel, the `trained_weights` and `benchmark_results` folders, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
+   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, Section 10 finds `benchmark_results/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
 
    Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
    `LIBRARY_WHEEL` to point to a wheel in a different location. Use
    `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder,
-   and `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location.
+   `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location, and
+   `BENCHMARK_RESULTS_INPUT` for a `benchmark_results` folder in a different location.
 
 3. For the reference comparison, use the defaults in the first cell of
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
    order. Section 8 loads and verifies the latest round of weights of each
-   reference model trained on the selected dataset. Section 10.1 reports scores
-   on the frozen validation pairs. Section 10.2 shows the recorded test results
+   reference model trained on the selected dataset. Section 10.1 shows the stored
+   baseline results on the frozen validation pairs. Section 10.2 shows the recorded test results
    for the reference baselines.
 
 The weights of each model are stored by dataset, with one subfolder per round:
@@ -82,8 +83,8 @@ so new rounds outlast the session. Commit the new round folders to share them.
 ## Stored baseline results
 
 The notebook does not evaluate the baselines by default. Sections 10 and 12 load
-the results stored in `benchmark_results/<dataset>/<benchmark>/`, beside
-`trained_weights`. Each benchmark folder holds the following files:
+the results stored in the repository's `benchmark_results/<dataset>/<benchmark>/`.
+Each benchmark folder holds the following files:
 
 - `pair_results.csv.gz`: every baseline's per-pair rows.
 - `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
@@ -107,8 +108,8 @@ evaluate and store the results:
    prompt is not shown.
 3. Commit the `benchmark_results` folder.
 
-The folder must be writable, like `trained_weights`; `BENCHMARK_RESULTS_INPUT`
-points to another copy. A quick check or a custom dataset has no stored results:
+Loading only reads the folder; storing needs it writable, like `trained_weights`.
+`BENCHMARK_RESULTS_INPUT` points to a copy elsewhere. A quick check or a custom dataset has no stored results:
 its baselines are evaluated once in the workspace, and that saved comparison is
 reused.
 

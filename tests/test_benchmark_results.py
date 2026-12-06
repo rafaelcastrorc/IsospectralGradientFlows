@@ -54,7 +54,8 @@ class StoredResults(unittest.TestCase):
         self.assertEqual(raised.exception.changed, [])
 
     def test_storing_again_replaces_the_results(self):
-        store_results(self.folder, self.rows, IDENTITY, provenance={})
+        store_results(self.folder, self.rows, IDENTITY, provenance={},
+                      certificates=pd.DataFrame({"method": ["nauty"], "certified": [True]}))
         store_results(self.folder, self.rows.iloc[:1], {**IDENTITY, "method code": "new"},
                       provenance={})
         rows, certificates, record = load_results(self.folder, {**IDENTITY, "method code": "new"})
@@ -62,6 +63,7 @@ class StoredResults(unittest.TestCase):
         self.assertIsNone(certificates)
         self.assertEqual(json.loads((self.folder / "comparison.json").read_text())["identity"],
                          record["identity"])
+        self.assertEqual(sorted(path.name for path in self.folder.parent.iterdir()), ["validation"])
 
 
 if __name__ == "__main__":

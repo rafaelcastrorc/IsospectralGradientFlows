@@ -77,7 +77,8 @@ def store_results(folder, rows, identity, *, provenance, certificates=None):
     """Write one benchmark's rows with their identity, replacing earlier results.
 
     The files are written to a `.partial` folder that replaces the old one when complete, so
-    an interrupted write never leaves a partly written results folder.
+    an interrupted write never leaves a partly written results folder. The old folder is
+    renamed aside before the new one takes its place and deleted afterwards.
 
     Args:
         folder: `results_folder` of the benchmark.
@@ -88,7 +89,9 @@ def store_results(folder, rows, identity, *, provenance, certificates=None):
     """
     folder = Path(folder)
     staging = folder.with_name(f"{folder.name}.partial")
+    replaced = folder.with_name(f"{folder.name}.replaced")
     shutil.rmtree(staging, ignore_errors=True)
+    shutil.rmtree(replaced, ignore_errors=True)
     staging.mkdir(parents=True)
     # A fixed gzip time makes identical rows give identical files.
     compression = {"method": "gzip", "mtime": 0}
@@ -97,8 +100,10 @@ def store_results(folder, rows, identity, *, provenance, certificates=None):
         certificates.to_csv(staging / CERTIFICATES, index=False, compression=compression)
     record = {"identity": _plain(identity), **_plain(provenance)}
     (staging / RECORD).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    shutil.rmtree(folder, ignore_errors=True)
+    if folder.exists():
+        folder.rename(replaced)
     staging.rename(folder)
+    shutil.rmtree(replaced, ignore_errors=True)
 
 
 def load_results(folder, identity):
