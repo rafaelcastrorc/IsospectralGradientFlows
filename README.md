@@ -43,7 +43,8 @@ trained_weights/
 │   │   ├── best.pt
 │   │   └── round.json
 │   ├── score_only/round_1/
-│   └── spectral_score_network/round_1/
+│   ├── spectral_score_network/round_1/
+│   └── spectral_two_start_flow/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
     ├── learned_flow/round_1/
     ├── score_only/round_1/
@@ -52,8 +53,9 @@ trained_weights/
 ```
 
 On the reference dataset, round 1 holds the reference run's learned-flow (update
-16,000) and recovery-only (update 13,000) weights, and the spectral score network
-weights of a separate run (update 6,000). `round.json` records the experiment identifier, the selected
+16,000) and recovery-only (update 13,000) weights, the spectral score network
+weights of a separate run (update 6,000), and the spectral two-start flow weights
+(update 29,000 of 40,000) from the `feature/new_benchmarks` branch. `round.json` records the experiment identifier, the selected
 update, the validation score, the SHA-256 hash of `best.pt`, the dataset, the
 training settings, and where the run came from. The hard-families rounds also keep
 the `settings.json` their training run wrote. The archive stores the reference
@@ -61,7 +63,9 @@ dataset at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 
 On pairs with repeated eigenvalues the spectral score networks' scores depend on
 the eigenvector basis the solver returns, so their validation score can differ from
-the one in their `round.json`.
+the one in their `round.json`. The spectral two-start flow (notebook Section 3.3)
+takes 45 steps from each of two starts, so its results can also differ between
+devices on some pairs.
 
 ### Retrain the reference models
 
@@ -159,10 +163,11 @@ gi_experiments/
 ## Train a model of Section 8 again
 
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
-`"learned_flow"`, `"score_only"`, `"spectral_score_network"` or
-`"anchor_supervised_network"`. Section 11.3 trains that model with its own loss
-on the selected dataset, and the spectral score networks are also compared with
-their anchor search. The sweep below varies single-network flows only. To add a
+`"learned_flow"`, `"score_only"`, `"spectral_score_network"`,
+`"anchor_supervised_network"` or `"spectral_two_start_flow"`. Section 11.3 trains
+that model with its own loss on the selected dataset, and the spectral score
+networks are also compared with their anchor search. The spectral two-start flow
+selects its checkpoints and is compared with its own decoder. The sweep below varies single-network flows only. To add a
 round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
 
 ## Compare a model on noisy and larger graphs

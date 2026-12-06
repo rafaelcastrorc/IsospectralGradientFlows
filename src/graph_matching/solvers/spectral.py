@@ -57,6 +57,26 @@ def spectral_alignment(values_b, U, V, thresholds):
     return W @ V.transpose(-2, -1)
 
 
+def _pair_alignment(A, B, tolerance, compare_spectra):
+    """`spectral_alignment` of one pair with the reference tolerances.
+
+    Args:
+        A: Float64 adjacency matrix of the first graph, [1, n, n].
+        B: Float64 adjacency matrix of the second graph, [1, n, n].
+        tolerance: Relative tolerance for equal spectra and for repeated eigenvalues.
+        compare_spectra: Return None when the spectra of A and B differ.
+
+    Returns:
+        The [1, n, n] scores, or None.
+    """
+    values_a, U = torch.linalg.eigh(A)
+    values_b, V = torch.linalg.eigh(B)
+    if compare_spectra and not torch.allclose(values_a, values_b, rtol=tolerance, atol=tolerance):
+        return None
+    threshold = tolerance * max(1.0, float(values_b.abs().max()))
+    return spectral_alignment(values_b, U, V, [threshold])
+
+
 def spectral_match(A, B, tolerance=1e-7, compare_spectra=True, device="cpu"):
     """Reference heuristic: eigenvector magnitudes, block alignment, then Hungarian.
 
@@ -73,12 +93,31 @@ def spectral_match(A, B, tolerance=1e-7, compare_spectra=True, device="cpu"):
         return None
     device = float64_device(device)
     A, B = (torch.as_tensor(np.asarray(M), dtype=torch.float64, device=device)[None] for M in (A, B))
-    values_a, U = torch.linalg.eigh(A)
-    values_b, V = torch.linalg.eigh(B)
-    if compare_spectra and not torch.allclose(values_a, values_b, rtol=tolerance, atol=tolerance):
-        return None
-    threshold = tolerance * max(1.0, float(values_b.abs().max()))
-    return round_scores(spectral_alignment(values_b, U, V, [threshold])[0].cpu().numpy())
+    scores = _pair_alignment(A, B, tolerance, compare_spectra)
+    return None if scores is None else round_scores(scores[0].cpu().numpy())
+
+
+def isospectral_scores(A, B, tolerance=1e-7):
+    """`spectral_match` scores of a batch before rounding, zero for a pair whose spectra differ.
+
+    The spectral two-start flow reads these scores. Like `spectral_scores`, each pair is
+    decomposed on its own in float64 on the device of A, or on the CPU for MPS, and the
+    scores return with the device and dtype of A.
+
+    Args:
+        A: Adjacency matrices of the first graphs, [batch, n, n], usually normalized by
+            their spectral radius.
+        B: Adjacency matrices of the second graphs, normalized the same way.
+        tolerance: Relative tolerance for equal spectra and for repeated eigenvalues.
+    """
+    device = float64_device(A.device)
+    # Move before casting: MPS cannot hold float64.
+    A64, B64 = A.to(device).double(), B.to(device).double()
+    scores = []
+    for k in range(len(A64)):
+        pair = _pair_alignment(A64[k:k + 1], B64[k:k + 1], tolerance, compare_spectra=True)
+        scores.append(torch.zeros_like(A64[k:k + 1]) if pair is None else pair)
+    return torch.cat(scores).to(A.device, A.dtype)
 
 
 def normalized_spectral_match(A, B, device="cpu"):

@@ -4,6 +4,9 @@ All methods share the same frozen pairs and starting matrices; `evaluate_model_s
 in `noise_benchmark` adds further starts. Tables include the
 successful pairs and denominators, separately by graph family and size.
 Validation selects checkpoints by the mean accuracy across family/size groups.
+
+A model with a `decode(case, output)` method recovers its own permutations, in training
+validation and in every comparison; Hungarian and Sinkhorn recovery apply to the others.
 """
 from collections import defaultdict
 from contextlib import contextmanager
@@ -120,13 +123,15 @@ def _batches(cases, batch_size):
 
 
 def _batch_rows(selected, matrices, finite, recover, model_seconds, *, method, seed, parameters):
-    """Result rows of one batch: recover each finite matrix and time the recovery.
+    """Result rows of one batch: recover each finite output and time the recovery.
 
     Args:
         selected: The pairs of the batch.
-        matrices: The model's matrix for each pair, as NumPy arrays.
-        finite: Whether each matrix is finite; a nonfinite matrix gives no permutation.
-        recover: Function from a matrix to a permutation matrix.
+        matrices: The model's output for each pair: a NumPy matrix, or for a model with
+            `decode` a dict of NumPy arrays.
+        finite: Whether each output is finite enough to recover; otherwise the pair gets
+            no permutation.
+        recover: Function from (pair, output) to a permutation matrix.
         model_seconds: The batch's model time per pair, added to each pair's recovery time.
         method: Method name recorded in every row.
         seed: Training seed recorded in every row.
@@ -135,7 +140,7 @@ def _batch_rows(selected, matrices, finite, recover, model_seconds, *, method, s
     rows = []
     for case, matrix, is_finite in zip(selected, matrices, finite):
         started = time.perf_counter()
-        permutation = recover(matrix) if is_finite else None
+        permutation = recover(case, matrix) if is_finite else None
         row = result_row(case, method, seed, permutation, parameters)
         row.update(seconds=model_seconds + time.perf_counter() - started,
                    timing="batch_amortized", finite_scores=bool(is_finite))
@@ -155,7 +160,8 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     """Evaluate matches and optionally measure the objective on the same forward pass.
 
     Pairs run in batches of one graph size; each pair's time is its share of the batch's
-    model time plus its own Hungarian rounding.
+    model time plus its own Hungarian rounding, or its own `decode` for a model that
+    recovers its permutations.
 
     Args:
         model: Model returning scores, or a dict with "scores".
@@ -181,6 +187,8 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     rows = []
     loss_sum = 0.0
     return_path = loss_fn is not None and getattr(loss_fn, "requires_path", True)
+    decode = getattr(model, "decode", None)
+    recover = decode if decode is not None else lambda case, scores: round_scores(scores)
     with _evaluation_mode(model, device):
         for selected in _batches(cases, batch_size):
             n = selected[0]["n"]
@@ -205,11 +213,20 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
             scores = output_scores(output)
             if scores.shape != A.shape:
                 raise ValueError(f"Expected scores of shape {tuple(A.shape)}, got {tuple(scores.shape)}.")
-            scores = scores.cpu().numpy()
+            if decode is None:
+                matrices = scores.cpu().numpy()
+                finite = np.isfinite(matrices).all(axis=(-2, -1))
+            else:
+                arrays = {key: value.cpu().numpy() for key, value in output.items()}
+                matrices = [{key: value[k] for key, value in arrays.items()}
+                            for k in range(len(selected))]
+                # The decoder skips a nonfinite matrix and uses the model's others.
+                finite = [any(np.isfinite(value).all() for value in matrix.values())
+                          for matrix in matrices]
             synchronize(device)
             model_seconds = (time.perf_counter() - started) / len(selected)
-            rows += _batch_rows(selected, scores, np.isfinite(scores).all(axis=(-2, -1)), round_scores,
-                                model_seconds, method=name, seed=seed, parameters=parameters)
+            rows += _batch_rows(selected, matrices, finite, recover, model_seconds,
+                                method=name, seed=seed, parameters=parameters)
     frame = pd.DataFrame(rows)
     if loss_fn is not None:
         frame.attrs["objective_loss"] = loss_sum / len(cases)
@@ -312,6 +329,9 @@ def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, batch_si
                                  sinkhorn_iterations=50):
     """Evaluate frozen graph pairs with the requested recovery rule.
 
+    A model with a `decode` method recovers its own permutations; its rows record the
+    model's `recovery`, and the recovery settings do not apply.
+
     Args:
         model: Model returning scores, or a dict with "scores".
         cases: Frozen evaluation pairs with distinct case IDs.
@@ -324,6 +344,9 @@ def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, batch_si
         sinkhorn_temperature: Temperature of the Sinkhorn assignment.
         sinkhorn_iterations: Normalization rounds of the Sinkhorn assignment.
     """
+    if getattr(model, "decode", None) is not None:
+        rows = evaluate_model(model, cases, device, name=name, seed=seed, batch_size=batch_size)
+        return rows.assign(recovery=model.recovery)
     if recovery_method == "hungarian":
         rows = evaluate_model(model, cases, device, name=name, seed=seed, batch_size=batch_size)
         return rows.assign(recovery="hungarian")
@@ -347,6 +370,7 @@ def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, batch_si
             assignments = log_assignment.cpu().numpy()
             synchronize(device)
             model_seconds = (time.perf_counter() - started) / len(selected)
-            rows += _batch_rows(selected, assignments, finite, sinkhorn_permutation, model_seconds,
-                                method=name, seed=seed, parameters=parameters)
+            rows += _batch_rows(selected, assignments, finite,
+                                lambda case, assignment: sinkhorn_permutation(assignment),
+                                model_seconds, method=name, seed=seed, parameters=parameters)
     return pd.DataFrame(rows).assign(recovery="sinkhorn")

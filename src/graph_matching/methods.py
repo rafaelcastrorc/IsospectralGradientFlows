@@ -15,11 +15,14 @@ from typing import Callable, NamedTuple
 import pandas as pd
 
 from .evaluation import evaluate_model_with_recovery, evaluate_solver
-from .losses import make_anchor_supervised_loss, reference_flow_loss, reference_score_loss
+from .losses import (
+    make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
+)
 from .models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
 from .models.spectral_scores import (
     AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
 )
+from .models.spectral_two_start_flow import SpectralTwoStartFlow
 from .solvers.anchor_search import spectral_anchor_search_match
 from .solvers.exact import bliss_match, nauty_match
 from .solvers.klus_sahai import klus_sahai_match
@@ -51,7 +54,8 @@ def _same_loss(loss, model):
     return loss
 
 
-# Settings of the runs that produced round 1 of every trained model, on both frozen datasets.
+# Settings of the runs that produced round 1 of the trained models on both frozen datasets;
+# the spectral two-start flow trained for 40,000 updates.
 REFERENCE_TRAINING_SETTINGS = dict(
     updates=20_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
     temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
@@ -71,6 +75,9 @@ REFERENCE_MODELS = {
     "anchor_supervised_network": ReferenceModel(
         partial(AnchorSupervisedScoreNetwork, width=32, depth=3),
         make_anchor_supervised_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True),
+    "spectral_two_start_flow": ReferenceModel(
+        partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
+        partial(_same_loss, two_start_loss), {**REFERENCE_TRAINING_SETTINGS, "updates": 40_000}),
 }
 
 
@@ -148,6 +155,7 @@ _LABELS = {
     "score_only": "Recovery only",
     "spectral_score_network": "Spectral score network",
     "anchor_supervised_network": "Anchor-supervised network",
+    "spectral_two_start_flow": "Spectral two-start flow",
     "fixed_brockett": "Brockett",
     "fixed_nonnegative": "Nonnegative flow",
     "spectral": "Spectral",

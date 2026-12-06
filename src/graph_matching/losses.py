@@ -1,8 +1,10 @@
 """Trajectory and soft-assignment losses, and the reference objectives."""
 import math
 
+import numpy as np
 import torch
 
+from .graphs import has_odd_automorphism
 from .models.flows import _positive_integer
 from .solvers.spectral import anchored_spectral_scores
 
@@ -129,3 +131,76 @@ def make_anchor_supervised_loss(model, unmarked_probability=0.5):
 
     anchor_supervised_loss.requires_path = False
     return anchor_supervised_loss
+
+
+def _pair_assignment_losses(scores, batch, temperature):
+    """The terms of `assignment_losses` for each pair, before the mean over the batch.
+
+    The reference objectives keep their own code: their source is part of the identity of
+    their training runs.
+    """
+    A, B, P, unique, denominator = _loss_inputs(batch)
+    n = A.shape[-1]
+    log_assignment = log_sinkhorn(scores, temperature)
+    assignment = log_assignment.exp()
+    residual = A - (assignment @ B) @ assignment.transpose(-2, -1)
+    return {
+        "terminal_supervision": unique * -(P * log_assignment).sum(dim=(-2, -1)) / n,
+        "terminal_reconstruction": .5 * residual.square().sum(dim=(-2, -1)) / denominator,
+        "terminal_entropy": -(assignment * log_assignment).sum(dim=(-2, -1)) / (n * math.log(n)),
+    }
+
+
+def _reachable_starts(batch):
+    """Which of the two starts of each pair can reach a correct permutation.
+
+    A Cayley step keeps the determinant of the orthogonal matrix, so a flow from `T0` can
+    only reach permutations whose sign equals det(T0), and the opposite start only the
+    others. The planted permutation P has one sign; when B has an odd automorphism, a
+    correct permutation of the other sign also exists, and both starts can reach one.
+
+    Returns:
+        Two [batch] boolean tensors, for T0 and for its opposite start, and the [batch]
+        boolean tensor of pairs whose graph has an odd automorphism.
+    """
+    P, T0 = batch["P"], batch["T0"]
+    # The nonzero entries of the normalized B are its edges.
+    graphs = (batch["B"].detach() != 0).cpu().numpy().astype(np.float32)
+    odd = torch.tensor([has_odd_automorphism(raw) for raw in graphs], device=P.device)
+    order = P.argmax(dim=-1)
+    inversions = torch.triu(order.unsqueeze(-1) > order.unsqueeze(-2), diagonal=1)
+    planted_sign = 1 - 2 * inversions.sum(dim=(-2, -1)).remainder(2).to(T0.dtype)
+    flip = torch.linalg.slogdet(T0).sign != planted_sign
+    return ~flip | odd, flip | odd, odd
+
+
+def two_start_loss(output, batch, temperature):
+    """Objective of the spectral two-start flow: supervision, reconstruction and 0.05 times
+    the entropy of the Sinkhorn assignment, averaged over the starts that can reach a
+    correct permutation.
+
+    Each term is computed for both starts of every pair; a pair's term is its mean over
+    the starts that `_reachable_starts` allows, so a flow is never trained toward a
+    permutation it cannot reach.
+
+    Args:
+        output: Model output with "scores" from T0 and "opposite_scores" from the
+            opposite start.
+        batch: Training batch with A, B, T0, P and unique.
+        temperature: Sinkhorn temperature.
+    """
+    base_reachable, opposite_reachable, odd = _reachable_starts(batch)
+    base = _pair_assignment_losses(output["scores"], batch, temperature)
+    opposite = _pair_assignment_losses(output["opposite_scores"], batch, temperature)
+    base_weight = base_reachable.to(output["scores"].dtype)
+    opposite_weight = opposite_reachable.to(output["scores"].dtype)
+    parts = {name: ((base_weight * base[name] + opposite_weight * opposite[name])
+                    / (base_weight + opposite_weight)).mean() for name in base}
+    loss = (parts["terminal_supervision"] + parts["terminal_reconstruction"]
+            + 0.05 * parts["terminal_entropy"])
+    metrics = {name: value.detach() for name, value in {**parts, "loss": loss}.items()}
+    metrics["both_starts_reachable_fraction"] = odd.float().mean()
+    return loss, metrics
+
+
+two_start_loss.requires_path = False

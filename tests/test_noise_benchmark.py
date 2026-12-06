@@ -358,7 +358,8 @@ class MethodLabels(unittest.TestCase):
 class RepositoryRounds(unittest.TestCase):
     def test_every_round_matches_its_record_and_model(self):
         first_rounds = {
-            "9624d142d7f6d6f3f1ba5aff": ("learned_flow", "score_only", "spectral_score_network"),
+            "9624d142d7f6d6f3f1ba5aff": ("learned_flow", "score_only", "spectral_score_network",
+                                         "spectral_two_start_flow"),
             "9acf8ebd677608dde3fd9517": ("learned_flow", "score_only", "spectral_score_network",
                                          "anchor_supervised_network"),
         }
@@ -376,8 +377,10 @@ class RepositoryRounds(unittest.TestCase):
                 self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
 
     def test_every_reference_model_uses_the_reference_training_settings(self):
-        for reference in REFERENCE_MODELS.values():
-            self.assertEqual(reference.training, REFERENCE_TRAINING_SETTINGS)
+        for name, reference in REFERENCE_MODELS.items():
+            # The spectral two-start flow trained for 40,000 updates.
+            updates = 40_000 if name == "spectral_two_start_flow" else 20_000
+            self.assertEqual(reference.training, {**REFERENCE_TRAINING_SETTINGS, "updates": updates})
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
