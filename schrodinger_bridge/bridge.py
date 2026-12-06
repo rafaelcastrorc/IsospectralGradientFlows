@@ -96,3 +96,12 @@ def build(steps=(1, 50), placeholder=False):
     prefix = "placeholder" if placeholder else "Schrodinger bridge"
     # No ", " in names: the benchmark uses it to append the number of starts.
     return {f"{prefix} {k} step{'s' if k > 1 else ''}": ("model", BridgeModel(sample, k).eval()) for k in steps}
+
+
+def with_faq(registry, ns):
+    """One FAQ run after each bridge, started from its scores as for the benchmark's other models + FAQ.
+
+    check_faq_start.py compares other starts on validation; none is clearly better.
+    """
+    import methods  # from ../noisy_size_benchmark/harness, which every script here puts on the path
+    return {f"{name} + FAQ": ("model", methods.FAQRefinement(model, ns)) for name, (_, model) in registry.items()}

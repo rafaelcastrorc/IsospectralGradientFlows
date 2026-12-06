@@ -1,0 +1,181 @@
+method,start,temperature,mix,level,clean_match,edge_correctness
+Schrodinger bridge 1 step,exp,0.03,0.0,1 swap,58.46,92.26
+Schrodinger bridge 1 step,exp,0.03,0.0,10%,7.11,73.84
+Schrodinger bridge 1 step,exp,0.03,0.0,2%,55.27,90.82
+Schrodinger bridge 1 step,exp,0.03,0.0,20%,0.25,69.82
+Schrodinger bridge 1 step,exp,0.03,0.0,5%,30.76,82.78
+Schrodinger bridge 1 step,exp,0.03,0.0,clean,95.96,99.13
+Schrodinger bridge 1 step,exp,0.03,0.5,1 swap,57.84,92.0
+Schrodinger bridge 1 step,exp,0.03,0.5,10%,7.72,73.94
+Schrodinger bridge 1 step,exp,0.03,0.5,2%,56.0,91.09
+Schrodinger bridge 1 step,exp,0.03,0.5,20%,0.12,69.77
+Schrodinger bridge 1 step,exp,0.03,0.5,5%,31.5,83.08
+Schrodinger bridge 1 step,exp,0.03,0.5,clean,95.59,99.18
+Schrodinger bridge 1 step,exp,0.1,0.0,1 swap,59.8,92.56
+Schrodinger bridge 1 step,exp,0.1,0.0,10%,8.58,74.13
+Schrodinger bridge 1 step,exp,0.1,0.0,2%,59.56,91.58
+Schrodinger bridge 1 step,exp,0.1,0.0,20%,0.25,70.08
+Schrodinger bridge 1 step,exp,0.1,0.0,5%,35.05,83.81
+Schrodinger bridge 1 step,exp,0.1,0.0,clean,94.12,98.94
+Schrodinger bridge 1 step,exp,0.1,0.5,1 swap,61.03,92.53
+Schrodinger bridge 1 step,exp,0.1,0.5,10%,10.29,74.72
+Schrodinger bridge 1 step,exp,0.1,0.5,2%,58.7,91.5
+Schrodinger bridge 1 step,exp,0.1,0.5,20%,0.12,70.13
+Schrodinger bridge 1 step,exp,0.1,0.5,5%,36.03,84.15
+Schrodinger bridge 1 step,exp,0.1,0.5,clean,95.22,99.05
+Schrodinger bridge 1 step,exp,0.3,0.0,1 swap,61.15,92.85
+Schrodinger bridge 1 step,exp,0.3,0.0,10%,11.76,75.19
+Schrodinger bridge 1 step,exp,0.3,0.0,2%,60.17,91.77
+Schrodinger bridge 1 step,exp,0.3,0.0,20%,0.37,70.46
+Schrodinger bridge 1 step,exp,0.3,0.0,5%,38.6,85.0
+Schrodinger bridge 1 step,exp,0.3,0.0,clean,95.59,99.0
+Schrodinger bridge 1 step,exp,0.3,0.5,1 swap,61.52,92.9
+Schrodinger bridge 1 step,exp,0.3,0.5,10%,12.62,75.33
+Schrodinger bridge 1 step,exp,0.3,0.5,2%,59.93,92.02
+Schrodinger bridge 1 step,exp,0.3,0.5,20%,0.12,70.41
+Schrodinger bridge 1 step,exp,0.3,0.5,5%,40.56,85.08
+Schrodinger bridge 1 step,exp,0.3,0.5,clean,95.59,99.0
+Schrodinger bridge 1 step,exp,2.0,0.0,1 swap,62.87,93.02
+Schrodinger bridge 1 step,exp,2.0,0.0,10%,11.52,74.28
+Schrodinger bridge 1 step,exp,2.0,0.0,2%,60.91,92.16
+Schrodinger bridge 1 step,exp,2.0,0.0,20%,0.12,68.81
+Schrodinger bridge 1 step,exp,2.0,0.0,5%,38.11,84.54
+Schrodinger bridge 1 step,exp,2.0,0.0,clean,95.96,99.23
+Schrodinger bridge 1 step,exp,2.0,0.5,1 swap,62.75,92.42
+Schrodinger bridge 1 step,exp,2.0,0.5,10%,10.91,72.9
+Schrodinger bridge 1 step,exp,2.0,0.5,2%,60.91,91.7
+Schrodinger bridge 1 step,exp,2.0,0.5,20%,0.12,67.59
+Schrodinger bridge 1 step,exp,2.0,0.5,5%,38.11,83.79
+Schrodinger bridge 1 step,exp,2.0,0.5,clean,95.22,98.42
+Schrodinger bridge 1 step,no FAQ,,,1 swap,7.48,57.07
+Schrodinger bridge 1 step,no FAQ,,,10%,0.0,32.85
+Schrodinger bridge 1 step,no FAQ,,,2%,0.0,45.69
+Schrodinger bridge 1 step,no FAQ,,,20%,0.0,32.0
+Schrodinger bridge 1 step,no FAQ,,,5%,0.0,37.41
+Schrodinger bridge 1 step,no FAQ,,,clean,84.93,95.76
+Schrodinger bridge 1 step,power,0.5,0.0,1 swap,59.31,92.33
+Schrodinger bridge 1 step,power,0.5,0.0,10%,7.72,74.09
+Schrodinger bridge 1 step,power,0.5,0.0,2%,58.09,91.88
+Schrodinger bridge 1 step,power,0.5,0.0,20%,0.37,69.77
+Schrodinger bridge 1 step,power,0.5,0.0,5%,35.78,83.93
+Schrodinger bridge 1 step,power,0.5,0.0,clean,95.59,99.14
+Schrodinger bridge 1 step,power,0.5,0.5,1 swap,59.56,92.31
+Schrodinger bridge 1 step,power,0.5,0.5,10%,8.46,74.11
+Schrodinger bridge 1 step,power,0.5,0.5,2%,57.48,91.53
+Schrodinger bridge 1 step,power,0.5,0.5,20%,0.37,70.12
+Schrodinger bridge 1 step,power,0.5,0.5,5%,35.91,83.9
+Schrodinger bridge 1 step,power,0.5,0.5,clean,95.59,99.11
+Schrodinger bridge 1 step,power,1.0,0.0,1 swap,58.7,92.55
+Schrodinger bridge 1 step,power,1.0,0.0,10%,8.82,74.22
+Schrodinger bridge 1 step,power,1.0,0.0,2%,59.19,91.62
+Schrodinger bridge 1 step,power,1.0,0.0,20%,0.49,69.99
+Schrodinger bridge 1 step,power,1.0,0.0,5%,37.25,83.96
+Schrodinger bridge 1 step,power,1.0,0.0,clean,95.22,99.12
+Schrodinger bridge 1 step,power,1.0,0.5,1 swap,59.8,92.64
+Schrodinger bridge 1 step,power,1.0,0.5,10%,10.42,74.8
+Schrodinger bridge 1 step,power,1.0,0.5,2%,59.44,91.56
+Schrodinger bridge 1 step,power,1.0,0.5,20%,0.49,70.16
+Schrodinger bridge 1 step,power,1.0,0.5,5%,37.62,84.28
+Schrodinger bridge 1 step,power,1.0,0.5,clean,95.59,99.18
+Schrodinger bridge 1 step,power,2.0,0.0,1 swap,59.8,92.41
+Schrodinger bridge 1 step,power,2.0,0.0,10%,8.95,74.51
+Schrodinger bridge 1 step,power,2.0,0.0,2%,59.68,91.51
+Schrodinger bridge 1 step,power,2.0,0.0,20%,0.37,69.91
+Schrodinger bridge 1 step,power,2.0,0.0,5%,37.25,83.87
+Schrodinger bridge 1 step,power,2.0,0.0,clean,94.49,98.93
+Schrodinger bridge 1 step,power,2.0,0.5,1 swap,60.66,92.44
+Schrodinger bridge 1 step,power,2.0,0.5,10%,10.42,74.54
+Schrodinger bridge 1 step,power,2.0,0.5,2%,59.44,91.61
+Schrodinger bridge 1 step,power,2.0,0.5,20%,0.12,70.12
+Schrodinger bridge 1 step,power,2.0,0.5,5%,38.85,84.32
+Schrodinger bridge 1 step,power,2.0,0.5,clean,95.96,99.11
+Schrodinger bridge 50 steps,exp,0.03,0.0,1 swap,69.98,94.92
+Schrodinger bridge 50 steps,exp,0.03,0.0,10%,15.69,77.18
+Schrodinger bridge 50 steps,exp,0.03,0.0,2%,69.85,94.19
+Schrodinger bridge 50 steps,exp,0.03,0.0,20%,0.61,70.64
+Schrodinger bridge 50 steps,exp,0.03,0.0,5%,50.98,88.42
+Schrodinger bridge 50 steps,exp,0.03,0.0,clean,97.43,99.64
+Schrodinger bridge 50 steps,exp,0.03,0.5,1 swap,70.47,95.06
+Schrodinger bridge 50 steps,exp,0.03,0.5,10%,15.93,77.31
+Schrodinger bridge 50 steps,exp,0.03,0.5,2%,69.49,94.24
+Schrodinger bridge 50 steps,exp,0.03,0.5,20%,0.61,70.8
+Schrodinger bridge 50 steps,exp,0.03,0.5,5%,50.25,88.33
+Schrodinger bridge 50 steps,exp,0.03,0.5,clean,97.06,99.63
+Schrodinger bridge 50 steps,exp,0.1,0.0,1 swap,70.22,94.92
+Schrodinger bridge 50 steps,exp,0.1,0.0,10%,21.32,78.49
+Schrodinger bridge 50 steps,exp,0.1,0.0,2%,70.34,94.38
+Schrodinger bridge 50 steps,exp,0.1,0.0,20%,0.49,70.86
+Schrodinger bridge 50 steps,exp,0.1,0.0,5%,51.84,88.7
+Schrodinger bridge 50 steps,exp,0.1,0.0,clean,97.43,99.64
+Schrodinger bridge 50 steps,exp,0.1,0.5,1 swap,70.59,95.04
+Schrodinger bridge 50 steps,exp,0.1,0.5,10%,19.73,78.35
+Schrodinger bridge 50 steps,exp,0.1,0.5,2%,70.34,94.5
+Schrodinger bridge 50 steps,exp,0.1,0.5,20%,0.49,70.86
+Schrodinger bridge 50 steps,exp,0.1,0.5,5%,53.06,88.79
+Schrodinger bridge 50 steps,exp,0.1,0.5,clean,97.43,99.64
+Schrodinger bridge 50 steps,exp,0.3,0.0,1 swap,71.57,95.11
+Schrodinger bridge 50 steps,exp,0.3,0.0,10%,20.71,78.49
+Schrodinger bridge 50 steps,exp,0.3,0.0,2%,70.96,94.58
+Schrodinger bridge 50 steps,exp,0.3,0.0,20%,0.61,71.11
+Schrodinger bridge 50 steps,exp,0.3,0.0,5%,54.41,89.01
+Schrodinger bridge 50 steps,exp,0.3,0.0,clean,97.43,99.64
+Schrodinger bridge 50 steps,exp,0.3,0.5,1 swap,71.81,95.16
+Schrodinger bridge 50 steps,exp,0.3,0.5,10%,22.18,78.79
+Schrodinger bridge 50 steps,exp,0.3,0.5,2%,71.57,94.61
+Schrodinger bridge 50 steps,exp,0.3,0.5,20%,0.37,71.07
+Schrodinger bridge 50 steps,exp,0.3,0.5,5%,54.66,89.02
+Schrodinger bridge 50 steps,exp,0.3,0.5,clean,97.43,99.64
+Schrodinger bridge 50 steps,exp,2.0,0.0,1 swap,72.43,95.06
+Schrodinger bridge 50 steps,exp,2.0,0.0,10%,21.57,78.31
+Schrodinger bridge 50 steps,exp,2.0,0.0,2%,71.69,94.81
+Schrodinger bridge 50 steps,exp,2.0,0.0,20%,0.37,70.87
+Schrodinger bridge 50 steps,exp,2.0,0.0,5%,55.88,88.89
+Schrodinger bridge 50 steps,exp,2.0,0.0,clean,97.43,99.63
+Schrodinger bridge 50 steps,exp,2.0,0.5,1 swap,72.43,94.81
+Schrodinger bridge 50 steps,exp,2.0,0.5,10%,20.83,78.11
+Schrodinger bridge 50 steps,exp,2.0,0.5,2%,71.32,94.81
+Schrodinger bridge 50 steps,exp,2.0,0.5,20%,0.37,70.5
+Schrodinger bridge 50 steps,exp,2.0,0.5,5%,55.76,88.64
+Schrodinger bridge 50 steps,exp,2.0,0.5,clean,97.43,99.63
+Schrodinger bridge 50 steps,no FAQ,,,1 swap,37.62,81.35
+Schrodinger bridge 50 steps,no FAQ,,,10%,0.0,43.98
+Schrodinger bridge 50 steps,no FAQ,,,2%,12.13,74.32
+Schrodinger bridge 50 steps,no FAQ,,,20%,0.0,39.33
+Schrodinger bridge 50 steps,no FAQ,,,5%,0.74,54.56
+Schrodinger bridge 50 steps,no FAQ,,,clean,94.49,99.47
+Schrodinger bridge 50 steps,power,0.5,0.0,1 swap,71.32,95.0
+Schrodinger bridge 50 steps,power,0.5,0.0,10%,18.5,77.9
+Schrodinger bridge 50 steps,power,0.5,0.0,2%,70.34,94.33
+Schrodinger bridge 50 steps,power,0.5,0.0,20%,0.49,70.73
+Schrodinger bridge 50 steps,power,0.5,0.0,5%,51.1,88.6
+Schrodinger bridge 50 steps,power,0.5,0.0,clean,97.43,99.63
+Schrodinger bridge 50 steps,power,0.5,0.5,1 swap,71.08,95.05
+Schrodinger bridge 50 steps,power,0.5,0.5,10%,19.0,78.04
+Schrodinger bridge 50 steps,power,0.5,0.5,2%,70.59,94.41
+Schrodinger bridge 50 steps,power,0.5,0.5,20%,0.74,70.97
+Schrodinger bridge 50 steps,power,0.5,0.5,5%,52.33,88.68
+Schrodinger bridge 50 steps,power,0.5,0.5,clean,97.43,99.63
+Schrodinger bridge 50 steps,power,1.0,0.0,1 swap,71.45,94.93
+Schrodinger bridge 50 steps,power,1.0,0.0,10%,20.34,78.33
+Schrodinger bridge 50 steps,power,1.0,0.0,2%,71.32,94.45
+Schrodinger bridge 50 steps,power,1.0,0.0,20%,0.25,70.86
+Schrodinger bridge 50 steps,power,1.0,0.0,5%,53.92,89.01
+Schrodinger bridge 50 steps,power,1.0,0.0,clean,97.43,99.63
+Schrodinger bridge 50 steps,power,1.0,0.5,1 swap,71.32,95.06
+Schrodinger bridge 50 steps,power,1.0,0.5,10%,19.85,78.32
+Schrodinger bridge 50 steps,power,1.0,0.5,2%,70.96,94.55
+Schrodinger bridge 50 steps,power,1.0,0.5,20%,0.37,70.94
+Schrodinger bridge 50 steps,power,1.0,0.5,5%,54.53,89.08
+Schrodinger bridge 50 steps,power,1.0,0.5,clean,97.43,99.63
+Schrodinger bridge 50 steps,power,2.0,0.0,1 swap,72.06,95.1
+Schrodinger bridge 50 steps,power,2.0,0.0,10%,20.71,78.38
+Schrodinger bridge 50 steps,power,2.0,0.0,2%,71.81,94.54
+Schrodinger bridge 50 steps,power,2.0,0.0,20%,0.25,70.84
+Schrodinger bridge 50 steps,power,2.0,0.0,5%,54.53,88.96
+Schrodinger bridge 50 steps,power,2.0,0.0,clean,97.43,99.65
+Schrodinger bridge 50 steps,power,2.0,0.5,1 swap,71.94,95.13
+Schrodinger bridge 50 steps,power,2.0,0.5,10%,20.1,78.16
+Schrodinger bridge 50 steps,power,2.0,0.5,2%,72.18,94.63
+Schrodinger bridge 50 steps,power,2.0,0.5,20%,0.49,70.92
+Schrodinger bridge 50 steps,power,2.0,0.5,5%,55.15,89.04
+Schrodinger bridge 50 steps,power,2.0,0.5,clean,97.43,99.65
