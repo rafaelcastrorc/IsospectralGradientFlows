@@ -1,0 +1,121 @@
+method,temperature,mix,level,clean_match,edge_correctness
+learned flow + recovery,0.2,0.0,1 swap,60.05,90.47
+learned flow + recovery,0.2,0.0,10%,18.87,78.16
+learned flow + recovery,0.2,0.0,2%,56.99,89.5
+learned flow + recovery,0.2,0.0,20%,0.98,71.44
+learned flow + recovery,0.2,0.0,5%,47.3,86.37
+learned flow + recovery,0.2,0.0,clean,75.0,93.04
+learned flow + recovery,0.2,0.5,1 swap,60.29,90.45
+learned flow + recovery,0.2,0.5,10%,19.12,78.15
+learned flow + recovery,0.2,0.5,2%,56.62,89.55
+learned flow + recovery,0.2,0.5,20%,1.1,71.33
+learned flow + recovery,0.2,0.5,5%,47.3,86.31
+learned flow + recovery,0.2,0.5,clean,75.0,93.04
+learned flow + recovery,0.5,0.0,1 swap,60.42,90.42
+learned flow + recovery,0.5,0.0,10%,20.22,78.36
+learned flow + recovery,0.5,0.0,2%,57.35,89.55
+learned flow + recovery,0.5,0.0,20%,0.98,71.51
+learned flow + recovery,0.5,0.0,5%,48.41,86.46
+learned flow + recovery,0.5,0.0,clean,75.37,93.04
+learned flow + recovery,0.5,0.5,1 swap,60.66,90.45
+learned flow + recovery,0.5,0.5,10%,20.47,78.51
+learned flow + recovery,0.5,0.5,2%,57.48,89.56
+learned flow + recovery,0.5,0.5,20%,0.74,71.48
+learned flow + recovery,0.5,0.5,5%,48.65,86.43
+learned flow + recovery,0.5,0.5,clean,75.37,93.03
+learned flow + recovery,1.0,0.0,1 swap,60.66,90.41
+learned flow + recovery,1.0,0.0,10%,20.83,78.7
+learned flow + recovery,1.0,0.0,2%,56.74,89.36
+learned flow + recovery,1.0,0.0,20%,1.23,71.44
+learned flow + recovery,1.0,0.0,5%,49.02,86.45
+learned flow + recovery,1.0,0.0,clean,75.74,93.07
+learned flow + recovery,1.0,0.5,1 swap,60.91,90.47
+learned flow + recovery,1.0,0.5,10%,20.59,78.59
+learned flow + recovery,1.0,0.5,2%,56.74,89.39
+learned flow + recovery,1.0,0.5,20%,1.1,71.56
+learned flow + recovery,1.0,0.5,5%,48.77,86.45
+learned flow + recovery,1.0,0.5,clean,75.74,93.07
+learned flow + recovery,2.0,0.0,1 swap,60.17,90.3
+learned flow + recovery,2.0,0.0,10%,21.32,78.78
+learned flow + recovery,2.0,0.0,2%,56.37,89.27
+learned flow + recovery,2.0,0.0,20%,0.98,71.44
+learned flow + recovery,2.0,0.0,5%,48.53,86.36
+learned flow + recovery,2.0,0.0,clean,75.74,92.98
+learned flow + recovery,2.0,0.5,1 swap,59.93,90.3
+learned flow + recovery,2.0,0.5,10%,21.2,78.78
+learned flow + recovery,2.0,0.5,2%,56.37,89.28
+learned flow + recovery,2.0,0.5,20%,1.47,71.46
+learned flow + recovery,2.0,0.5,5%,48.41,86.28
+learned flow + recovery,2.0,0.5,clean,75.74,92.99
+learned flow + recovery,5.0,0.0,1 swap,59.44,90.27
+learned flow + recovery,5.0,0.0,10%,21.57,78.53
+learned flow + recovery,5.0,0.0,2%,56.25,89.14
+learned flow + recovery,5.0,0.0,20%,0.61,71.31
+learned flow + recovery,5.0,0.0,5%,47.06,86.23
+learned flow + recovery,5.0,0.0,clean,75.74,93.07
+learned flow + recovery,5.0,0.5,1 swap,59.31,90.26
+learned flow + recovery,5.0,0.5,10%,19.61,78.12
+learned flow + recovery,5.0,0.5,2%,56.25,89.1
+learned flow + recovery,5.0,0.5,20%,0.98,71.26
+learned flow + recovery,5.0,0.5,5%,47.67,86.2
+learned flow + recovery,5.0,0.5,clean,75.74,93.08
+spectral score model,0.2,0.0,1 swap,71.2,94.64
+spectral score model,0.2,0.0,10%,5.88,74.26
+spectral score model,0.2,0.0,2%,66.3,93.32
+spectral score model,0.2,0.0,20%,0.25,70.79
+spectral score model,0.2,0.0,5%,30.39,83.07
+spectral score model,0.2,0.0,clean,97.43,99.56
+spectral score model,0.2,0.5,1 swap,71.2,94.69
+spectral score model,0.2,0.5,10%,6.0,74.37
+spectral score model,0.2,0.5,2%,67.16,93.76
+spectral score model,0.2,0.5,20%,0.25,70.93
+spectral score model,0.2,0.5,5%,30.76,83.19
+spectral score model,0.2,0.5,clean,97.43,99.56
+spectral score model,0.5,0.0,1 swap,70.71,94.59
+spectral score model,0.5,0.0,10%,6.0,74.51
+spectral score model,0.5,0.0,2%,66.79,93.41
+spectral score model,0.5,0.0,20%,0.37,71.02
+spectral score model,0.5,0.0,5%,32.97,83.74
+spectral score model,0.5,0.0,clean,97.79,99.57
+spectral score model,0.5,0.5,1 swap,71.2,94.78
+spectral score model,0.5,0.5,10%,6.86,74.69
+spectral score model,0.5,0.5,2%,67.28,93.6
+spectral score model,0.5,0.5,20%,0.49,71.15
+spectral score model,0.5,0.5,5%,33.95,83.99
+spectral score model,0.5,0.5,clean,97.79,99.57
+spectral score model,1.0,0.0,1 swap,70.83,94.67
+spectral score model,1.0,0.0,10%,7.23,74.76
+spectral score model,1.0,0.0,2%,67.16,93.35
+spectral score model,1.0,0.0,20%,0.61,71.11
+spectral score model,1.0,0.0,5%,33.7,83.97
+spectral score model,1.0,0.0,clean,97.43,99.52
+spectral score model,1.0,0.5,1 swap,71.2,94.73
+spectral score model,1.0,0.5,10%,8.33,75.06
+spectral score model,1.0,0.5,2%,67.4,93.48
+spectral score model,1.0,0.5,20%,0.49,71.2
+spectral score model,1.0,0.5,5%,35.05,84.4
+spectral score model,1.0,0.5,clean,97.43,99.52
+spectral score model,2.0,0.0,1 swap,71.2,94.65
+spectral score model,2.0,0.0,10%,8.21,75.12
+spectral score model,2.0,0.0,2%,66.54,93.24
+spectral score model,2.0,0.0,20%,0.49,71.15
+spectral score model,2.0,0.0,5%,33.95,84.16
+spectral score model,2.0,0.0,clean,97.43,99.49
+spectral score model,2.0,0.5,1 swap,71.57,94.69
+spectral score model,2.0,0.5,10%,9.07,75.36
+spectral score model,2.0,0.5,2%,67.16,93.43
+spectral score model,2.0,0.5,20%,0.37,71.25
+spectral score model,2.0,0.5,5%,36.15,84.6
+spectral score model,2.0,0.5,clean,97.43,99.49
+spectral score model,5.0,0.0,1 swap,71.45,94.46
+spectral score model,5.0,0.0,10%,8.82,75.15
+spectral score model,5.0,0.0,2%,66.3,93.34
+spectral score model,5.0,0.0,20%,0.61,71.27
+spectral score model,5.0,0.0,5%,35.29,84.33
+spectral score model,5.0,0.0,clean,97.43,99.49
+spectral score model,5.0,0.5,1 swap,71.57,94.53
+spectral score model,5.0,0.5,10%,9.07,75.1
+spectral score model,5.0,0.5,2%,66.91,93.46
+spectral score model,5.0,0.5,20%,0.37,71.35
+spectral score model,5.0,0.5,5%,36.64,84.67
+spectral score model,5.0,0.5,clean,97.43,99.49

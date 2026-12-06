@@ -6,7 +6,9 @@ from noise import LEVELS
 
 METRICS = ("clean_match", "as_good_as_planted", "edge_correctness", "node_accuracy")
 BASE_ORDER = ("learned flow + recovery", "recovery only", "spectral score model", "Brockett flow",
-              "spectral matching", "FAQ", "FAQ, 10 starts", "nauty")
+              "spectral matching", "FAQ", "FAQ, 10 starts", "GRAMPA", "degree profile", "nauty",
+              "learned flow + recovery + FAQ", "recovery only + FAQ", "spectral score model + FAQ",
+              "spectral matching + FAQ")
 ORDER = tuple(dict.fromkeys(label for name in BASE_ORDER
                             for label in ((name,) if "starts" in name else (name, f"{name}, 3 starts", f"{name}, 10 starts"))))
 
