@@ -6,19 +6,45 @@ each group of equal eigenvalues a second orthogonal alignment fixes the basis.
 The aligned eigenvectors give vertex-correspondence scores.
 
 Every computation here, eigendecompositions, SVDs, products and sign choices, runs in
-float64 PyTorch on the CPU, and only the final scores move to the device of the inputs.
-On one machine every device therefore gets the same scores. The CPU also avoids two
-limits of the GPUs: cuSOLVER's eigensolver (CUDA 12.8) fails to converge on anchor-marked
-matrices with many repeated eigenvalues, and MPS has no float64.
+float64 PyTorch on one CPU thread, and only the final scores move to the device of the
+inputs. On one machine every device therefore gets the same scores. The CPU also avoids
+two limits of the GPUs: cuSOLVER's eigensolver (CUDA 12.8) fails to converge on
+anchor-marked matrices with many repeated eigenvalues, and MPS has no float64. One thread
+keeps the scores independent of the machine's thread count, and on matrices of these
+sizes LAPACK's threaded routines gain nothing: with several training processes on one
+machine their threads wait on each other and slow every pair by orders of magnitude.
 
 When an eigenvalue repeats, or |U| |V|^T is singular, the scores depend on the basis the
 LAPACK library returns, so machines with different LAPACK builds can differ on such pairs.
 """
+from contextlib import contextmanager
+from functools import wraps
+
 import numpy as np
 import torch
 
 from ..graphs import normalize_adjacency
 from ..permutations import round_scores
+
+
+@contextmanager
+def _one_cpu_thread():
+    """Run the enclosed CPU computation on one thread, then restore the thread count."""
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(threads)
+
+
+def _single_threaded(function):
+    """Decorate `function` to run inside `_one_cpu_thread`."""
+    @wraps(function)
+    def call(*args, **kwargs):
+        with _one_cpu_thread():
+            return function(*args, **kwargs)
+    return call
 
 
 def spectral_alignment(values_b, U, V, thresholds):
@@ -76,6 +102,7 @@ def _pair_alignment(A, B, tolerance, compare_spectra):
     return spectral_alignment(values_b, U, V, [threshold])
 
 
+@_single_threaded
 def spectral_match(A, B, tolerance=1e-7, compare_spectra=True):
     """Reference heuristic: eigenvector magnitudes, block alignment, then Hungarian.
 
@@ -94,6 +121,7 @@ def spectral_match(A, B, tolerance=1e-7, compare_spectra=True):
     return None if scores is None else round_scores(scores[0].numpy())
 
 
+@_single_threaded
 def isospectral_scores(A, B, tolerance=1e-7):
     """`spectral_match` scores of a batch before rounding, zero for a pair whose spectra differ.
 
@@ -131,6 +159,7 @@ def normalized_spectral_match(A, B):
     return spectral_match(normalize_adjacency(A), normalize_adjacency(B))
 
 
+@_single_threaded
 def spectral_scores(A, B, tolerance=1e-5):
     """Spectral correspondence scores of a batch, without checking that the spectra agree.
 

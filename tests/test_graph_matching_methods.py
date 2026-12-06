@@ -38,7 +38,7 @@ else:
         anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )
     from graph_matching.solvers.spectral import (anchored_spectral_scores, isospectral_scores,
-                                                 spectral_scores)
+                                                 spectral_match, spectral_scores)
 
 
 def adjacency(graph):
@@ -110,6 +110,29 @@ class MatchingMethods(unittest.TestCase):
         alone = spectral_scores(A[:1], B[:1])[0]
         for scores in spectral_scores(A, B):
             self.assertTrue(torch.equal(scores, alone))
+
+    def test_spectral_routes_run_on_one_thread_and_restore_the_thread_count(self):
+        # Several training processes share a machine; threaded LAPACK on these small
+        # matrices made their threads wait on each other.
+        case = relabeled_pair(adjacency(nx.path_graph(6)), seed=0)
+        A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
+        previous = torch.get_num_threads()
+        self.addCleanup(torch.set_num_threads, previous)
+        torch.set_num_threads(2)
+        solve = torch.linalg.eigh
+        threads = []
+
+        def recorded(M, *args, **kwargs):
+            threads.append(torch.get_num_threads())
+            return solve(M, *args, **kwargs)
+
+        with patch.object(torch.linalg, "eigh", recorded):
+            spectral_scores(A, B)
+            isospectral_scores(A, B)
+            anchored_spectral_scores(A, B, [((0, 0),)])
+            spectral_match(case["A"], case["B"])
+        self.assertEqual(set(threads), {1})
+        self.assertEqual(torch.get_num_threads(), 2)
 
     def test_spectral_anchor_search_uses_the_budget_it_is_given(self):
         # Rounding and color refinement cannot match this relabeled Petersen graph; the
@@ -308,9 +331,9 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "13c6d68bb22ccc2e3e3dcf4074eb6d1a4a0c490f88c479a37a00305299bf1865"
-SPECTRAL_NETWORKS_IDENTITY = "a8d8ffe30a75446c06d92b4924073d8af4855b32cdc6b456037bdfe797148d7a"
-TWO_START_FLOW_IDENTITY = "c7c099f95f1ef964c07e358324e641bbfd539575a08c79fea342205fafbee34c"
+COMPARISON_METHODS_IDENTITY = "4e0c2e0b64272f5d721da4870191c0a2ffdd0b65d91045c906e85cd567b8b983"
+SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
+TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
