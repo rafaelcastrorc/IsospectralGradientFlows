@@ -23,11 +23,13 @@ else:
     from graph_matching.permutations import round_scores, verify_permutation
     from graph_matching.solvers.anchor_search import anchor_guess_match
     from graph_matching.solvers.spectral import isospectral_scores, spectral_match
+    from graph_matching.checkpoints import load_checkpoint
     from graph_matching.training import fit
-    from graph_matching.weight_rounds import load_round
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-ROUND = REPOSITORY / "trained_weights/9624d142d7f6d6f3f1ba5aff/spectral_two_start_learned_flow/round_1"
+# The owner's best model from the feature/new_benchmarks branch, update 29,000, kept here
+# unchanged so the tests do not depend on the rounds in trained_weights.
+ORIGINAL_WEIGHTS = REPOSITORY / "tests/data/spectral_two_start_flow_original.pt"
 # Four reference validation pairs with the scores of the original implementation on the
 # feature/new_benchmarks branch, one pair at a time on the CPU.
 PAIRS = np.load(REPOSITORY / "tests/data/spectral_two_start_flow_pairs.npz")
@@ -46,10 +48,11 @@ def pinned_pair(k):
     return {key: PAIRS[f"{key}_{k}"] for key in keys}
 
 
-def round_1_model():
-    model, _ = load_round(REFERENCE_MODELS["spectral_two_start_learned_flow"].build(seed=0), ROUND,
-                          dataset_id="9624d142d7f6d6f3f1ba5aff", device="cpu")
-    return model
+def original_model():
+    """The owner's best model and its checkpoint metadata."""
+    return load_checkpoint(REFERENCE_MODELS["spectral_two_start_learned_flow"].build(seed=0),
+                           ORIGINAL_WEIGHTS, device="cpu", expected_id="fbfd886f17425bdd",
+                           expected_step=29_000)
 
 
 def pinned_case(k, model):
@@ -71,10 +74,8 @@ def relabeled_case(raw, seed, case_id="pair"):
 
 @unittest.skipIf(torch is None, "PyTorch is required for the spectral two-start learned flow")
 class TrainedWeights(unittest.TestCase):
-    def test_round_1_reproduces_the_original_scores(self):
-        model, metadata = load_round(REFERENCE_MODELS["spectral_two_start_learned_flow"].build(seed=0), ROUND,
-                                     dataset_id="9624d142d7f6d6f3f1ba5aff", device="cpu")
-        self.assertEqual(metadata["best_step"], 29_000)
+    def test_the_original_weights_reproduce_the_original_scores(self):
+        model, _ = original_model()
         self.assertEqual(sum(p.numel() for p in model.parameters()), 16_225)
         with torch.no_grad():
             for k in range(len(PAIRS["case_ids"])):
@@ -117,7 +118,7 @@ class Decoder(unittest.TestCase):
         self.assertIsNone(model.decode(pair, dict(broken, opposite_scores=broken["scores"])))
 
     def test_evaluation_decodes_pairs_that_rounding_gets_wrong(self):
-        model = round_1_model()
+        model, _ = original_model()
         # Pairs 0 and 2: rounding the scores from T0 fails, the decoder verifies.
         cases = [pinned_case(k, model) for k in (0, 2)]
         for case in cases:

@@ -52,14 +52,10 @@ trained_weights/
     └── anchor_supervised_score_network/round_1/
 ```
 
-On the reference dataset, round 1 holds the reference run's weights of the learned
-flow with recovery network (update 16,000) and of the recovery network (update
-13,000), the spectral score network weights of a separate run (update 6,000), and
-the spectral two-start learned flow weights (update 29,000 of 40,000) from the `feature/new_benchmarks` branch. `round.json` records the experiment identifier, the selected
-update, the validation score, the SHA-256 hash of `best.pt`, the dataset, the
-training settings, and where the run came from. The hard-families rounds also keep
-the `settings.json` their training run wrote. The archive stores the reference
-dataset at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
+`round.json` records the experiment identifier, the selected update, the
+validation score, the SHA-256 hash of `best.pt`, the dataset, the training
+settings, and where the run came from. The archive stores the reference dataset
+at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 
 On pairs with repeated eigenvalues the spectral score networks' scores depend on
 the eigenvector basis the solver returns, so their validation score can differ from
@@ -126,9 +122,7 @@ reused.
 [`gi_experiments_hard_families.zip`](gi_experiments_hard_families.zip) holds a
 second frozen dataset: the reference generator families plus strongly regular,
 CFI and Latin square graphs (6,481 training structures, 292 validation pairs,
-1,318 test pairs). Four models were trained on it with the same trainer and
-settings: the learned flow with recovery network, the recovery network, the
-spectral score network and the anchor-supervised score network. Their weights are in
+1,318 test pairs). Its trained weights are in
 `trained_weights/9acf8ebd677608dde3fd9517/`.
 
 [`gi_transfer_pairs.zip`](gi_transfer_pairs.zip) holds three pair sets that no
