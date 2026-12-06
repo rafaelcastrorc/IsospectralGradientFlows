@@ -109,6 +109,26 @@ class MatchingMethods(unittest.TestCase):
         for scores in spectral_scores(A, B):
             self.assertTrue(torch.equal(scores, alone))
 
+    def test_a_matrix_the_device_solver_fails_on_is_decomposed_on_the_cpu(self):
+        # The CUDA solver failed to converge on an anchor-marked matrix during training;
+        # here the first call stands in for that failure.
+        raw = adjacency(nx.path_graph(6))
+        case = relabeled_pair(raw, seed=0)
+        A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
+        expected = spectral_scores(A, B)
+        solve = torch.linalg.eigh
+        failures = iter([True, False, False])
+
+        def failing_once(M):
+            if next(failures, False):
+                raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
+            return solve(M)
+
+        with patch.object(torch.linalg, "eigh", side_effect=failing_once) as eigh:
+            scores = spectral_scores(A, B)
+        self.assertEqual(eigh.call_count, 3)
+        self.assertTrue(torch.equal(scores, expected))
+
     def test_spectral_anchor_search_uses_the_budget_it_is_given(self):
         # Rounding and color refinement cannot match this relabeled Petersen graph; the
         # search needs more than one anchor list.
@@ -327,8 +347,8 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "6305632dd99aae73435aa88087ed5430319697122b9342099be0ee1190cd1134"
-SPECTRAL_NETWORKS_IDENTITY = "ed3bc848dc237f30e40982d56d31b452602622981c97149b5ad6e48f82317a64"
+COMPARISON_METHODS_IDENTITY = "5cb72cdee198e74cf053ccfebcb5b40a6bc0d4ad8a9adaf2dbf6896745d2612d"
+SPECTRAL_NETWORKS_IDENTITY = "69ed1bbfd5e64547a0b89957860fd894d18bea8bf1d89e75c601707af83b0069"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")

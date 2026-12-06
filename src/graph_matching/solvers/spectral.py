@@ -8,6 +8,8 @@ The aligned eigenvectors give vertex-correspondence scores.
 The alignment runs in float64 PyTorch on the device of the inputs, or on the CPU for
 MPS. When an eigenvalue repeats, or |U| |V|^T is singular, the scores depend on the
 basis the eigensolver returns, so they can differ between devices and library builds.
+Every eigendecomposition goes through `symmetric_eigh`, which uses the CPU's LAPACK
+solver for a matrix that the CUDA solver fails to converge on.
 """
 import numpy as np
 import torch
@@ -20,6 +22,25 @@ def float64_device(device):
     """Device for float64 linear algebra: `device` itself, or the CPU for MPS, which has no float64."""
     device = torch.device(device)
     return torch.device("cpu") if device.type == "mps" else device
+
+
+def symmetric_eigh(M):
+    """Eigenvalues in ascending order and eigenvectors of symmetric matrices, on their device.
+
+    The CUDA solver can fail to converge on a symmetric matrix with many repeated
+    eigenvalues, such as an anchor-marked adjacency matrix, where the CPU's LAPACK solver
+    converges. Such a matrix is decomposed on the CPU, and the result returns to the
+    device of M.
+
+    Args:
+        M: Float64 symmetric matrices, [..., n, n].
+    """
+    try:
+        return torch.linalg.eigh(M)
+    except torch.linalg.LinAlgError:
+        # On the CPU this repeats the failing call, which raises the same error.
+        values, vectors = torch.linalg.eigh(M.cpu())
+        return values.to(M.device), vectors.to(M.device)
 
 
 def spectral_alignment(values_b, U, V, thresholds):
@@ -69,8 +90,8 @@ def _pair_alignment(A, B, tolerance, compare_spectra):
     Returns:
         The [1, n, n] scores, or None.
     """
-    values_a, U = torch.linalg.eigh(A)
-    values_b, V = torch.linalg.eigh(B)
+    values_a, U = symmetric_eigh(A)
+    values_b, V = symmetric_eigh(B)
     if compare_spectra and not torch.allclose(values_a, values_b, rtol=tolerance, atol=tolerance):
         return None
     threshold = tolerance * max(1.0, float(values_b.abs().max()))
@@ -156,8 +177,8 @@ def spectral_scores(A, B, tolerance=1e-5):
     A64, B64 = A.to(device).double(), B.to(device).double()
     scores = []
     for k in range(len(A64)):
-        _, U = torch.linalg.eigh(A64[k:k + 1])
-        values_b, V = torch.linalg.eigh(B64[k:k + 1])
+        _, U = symmetric_eigh(A64[k:k + 1])
+        values_b, V = symmetric_eigh(B64[k:k + 1])
         scores.append(spectral_alignment(values_b, U, V, [tolerance]))
     return torch.cat(scores).to(A.device, A.dtype)
 
