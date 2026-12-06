@@ -22,7 +22,7 @@ else:
     from graph_matching.evaluation import evaluate_model
     from graph_matching.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
-    from graph_matching.losses import make_anchor_supervised_loss
+    from graph_matching.losses import make_anchor_supervised_loss, two_start_loss
     from graph_matching.methods import (
         FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, Method,
         certify_baselines, certify_non_isomorphic, evaluate_baselines,
@@ -31,12 +31,13 @@ else:
     from graph_matching.models.spectral_scores import (
         AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
     )
+    from graph_matching.models.spectral_two_start_flow import SpectralTwoStartFlow
     from graph_matching.pairs import haar_orthogonal
     from graph_matching.permutations import permutation_matrix, verify_permutation
     from graph_matching.solvers.anchor_search import (
         anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )
-    from graph_matching.solvers.spectral import spectral_scores
+    from graph_matching.solvers.spectral import isospectral_scores, spectral_scores
 
 
 def adjacency(graph):
@@ -111,23 +112,25 @@ class MatchingMethods(unittest.TestCase):
 
     def test_a_matrix_the_device_solver_fails_on_is_decomposed_on_the_cpu(self):
         # The CUDA solver failed to converge on an anchor-marked matrix during training;
-        # here the first call stands in for that failure.
+        # here the first call of each route stands in for that failure.
         raw = adjacency(nx.path_graph(6))
         case = relabeled_pair(raw, seed=0)
         A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
-        expected = spectral_scores(A, B)
         solve = torch.linalg.eigh
-        failures = iter([True, False, False])
+        for route in (spectral_scores, isospectral_scores):
+            with self.subTest(route=route.__name__):
+                expected = route(A, B)
+                failures = iter([True])
 
-        def failing_once(M):
-            if next(failures, False):
-                raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
-            return solve(M)
+                def failing_once(M):
+                    if next(failures, False):
+                        raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
+                    return solve(M)
 
-        with patch.object(torch.linalg, "eigh", side_effect=failing_once) as eigh:
-            scores = spectral_scores(A, B)
-        self.assertEqual(eigh.call_count, 3)
-        self.assertTrue(torch.equal(scores, expected))
+                with patch.object(torch.linalg, "eigh", side_effect=failing_once) as eigh:
+                    scores = route(A, B)
+                self.assertEqual(eigh.call_count, 3)
+                self.assertTrue(torch.equal(scores, expected))
 
     def test_spectral_anchor_search_uses_the_budget_it_is_given(self):
         # Rounding and color refinement cannot match this relabeled Petersen graph; the
@@ -279,6 +282,26 @@ class AcceleratorScoring(unittest.TestCase):
                                                   max_states=32)
         self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"], permutation))
 
+    def test_scores_return_to_cuda_when_its_solver_fails(self):
+        if self.device.type != "cuda":
+            self.skipTest("Requires CUDA")
+        case = relabeled_pair(adjacency(nx.gnp_random_graph(10, 0.4, seed=2)), seed=5)
+        A, B = (torch.as_tensor(case[key], dtype=torch.float64)[None] for key in ("A", "B"))
+        solve = torch.linalg.eigh
+
+        def failing_on_cuda(M):
+            if M.is_cuda:
+                raise torch.linalg.LinAlgError("linalg.eigh: failed to converge")
+            return solve(M)
+
+        for route in (spectral_scores, isospectral_scores):
+            with self.subTest(route=route.__name__):
+                with patch.object(torch.linalg, "eigh", side_effect=failing_on_cuda):
+                    scores = route(A.to(self.device), B.to(self.device))
+                self.assertEqual(scores.device.type, "cuda")
+                np.testing.assert_allclose(scores.cpu().numpy(), route(A, B).numpy(),
+                                           rtol=0, atol=1e-12)
+
     def test_every_spectral_score_starts_from_the_evaluation_device(self):
         # On CUDA the CPU eigensolver gives other scores for pairs with repeated eigenvalues,
         # so the networks' anchor search and training loss, and the nonlearned methods built
@@ -349,6 +372,7 @@ class AcceleratorScoring(unittest.TestCase):
 # value means earlier comparisons rerun or earlier runs start over.
 COMPARISON_METHODS_IDENTITY = "5cb72cdee198e74cf053ccfebcb5b40a6bc0d4ad8a9adaf2dbf6896745d2612d"
 SPECTRAL_NETWORKS_IDENTITY = "69ed1bbfd5e64547a0b89957860fd894d18bea8bf1d89e75c601707af83b0069"
+TWO_START_FLOW_IDENTITY = "fe077d67139573ad295978560d3cf57b5deabbfaa7d9fbefc9c5f84630dfed8b"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
@@ -367,6 +391,11 @@ class Identities(unittest.TestCase):
         objects = (SpectralScoreNetwork(width=32, depth=3, seed=0), model,
                    make_anchor_supervised_loss(model))
         self.assertEqual(_fingerprint(*objects, portable=True), SPECTRAL_NETWORKS_IDENTITY)
+        self.assertEqual(len(_fingerprint(*objects)), 64)
+
+    def test_training_identity_of_the_spectral_two_start_flow_is_unchanged(self):
+        objects = (SpectralTwoStartFlow(seed=0), two_start_loss)
+        self.assertEqual(_fingerprint(*objects, portable=True), TWO_START_FLOW_IDENTITY)
         self.assertEqual(len(_fingerprint(*objects)), 64)
 
 
