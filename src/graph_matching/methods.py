@@ -54,9 +54,7 @@ def _same_loss(loss, model):
     return loss
 
 
-# Training settings of every reference model, used when one is trained again. Each round's
-# round.json records the settings it was trained with: round 1 of each model trained for
-# 20,000 updates, except the spectral two-start learned flow, which trained for 40,000.
+# Training settings of every reference model.
 REFERENCE_TRAINING_SETTINGS = dict(
     updates=40_000, learning_rate=3e-4, lr_min_fraction=0.05, batch_max=32, batch_elements=32768,
     temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
