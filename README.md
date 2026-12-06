@@ -44,12 +44,10 @@ trained_weights/
 │   │   └── round.json
 │   ├── recovery_network/round_1/
 │   ├── spectral_score_network/round_1/
+│   ├── anchor_supervised_score_network/round_1/
 │   └── spectral_two_start_learned_flow/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    ├── learned_flow_with_recovery/round_1/
-    ├── recovery_network/round_1/
-    ├── spectral_score_network/round_1/
-    └── anchor_supervised_score_network/round_1/
+    └── the same five models
 ```
 
 `round.json` records the experiment identifier, the selected update, the
