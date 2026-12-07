@@ -233,9 +233,16 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     return frame
 
 
+def _timed_solve(solver, arguments):
+    """The solver's permutation for one pair and the seconds it took."""
+    started = time.perf_counter()
+    permutation = solver(*arguments)
+    return permutation, time.perf_counter() - started
+
+
 def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), parameters=0,
-                    timing="single_pair_cpu"):
-    """Run a solver on one pair at a time and verify each returned permutation.
+                    timing="single_pair_cpu", processes=1):
+    """Run a solver on each pair and verify each returned permutation.
 
     Args:
         solver: Callable that receives the case fields named in `inputs` and returns a
@@ -249,15 +256,23 @@ def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), p
         parameters: Number of trained parameters used by the solver.
         timing: Where the per-pair time was measured, recorded in every row, such as
             "single_pair_cpu".
+        processes: Number of worker processes that solve pairs at the same time, as
+            joblib's n_jobs: -1 uses every CPU the machine or container allows. Each
+            worker solves one pair at a time with one BLAS thread, and a pair's seconds
+            are measured in its worker. A solver must be picklable to run in workers.
     """
-    rows = []
-    for case in cases:
-        started = time.perf_counter()
-        permutation = solver(*(case[key] for key in inputs))
-        seconds = time.perf_counter() - started
-        rows.append(dict(result_row(case, name, seed, permutation, parameters),
-                         seconds=seconds, timing=timing))
-    return pd.DataFrame(rows)
+    arguments = [tuple(case[key] for key in inputs) for case in cases]
+    if processes == 1:
+        solved = [_timed_solve(solver, pair) for pair in arguments]
+    else:
+        # Imported on first use, like igraph for Bliss: how pairs are spread over processes
+        # does not change a row, so it stays out of the method code's fingerprint.
+        from joblib import Parallel, delayed
+        solved = Parallel(n_jobs=processes)(delayed(_timed_solve)(solver, pair)
+                                            for pair in arguments)
+    return pd.DataFrame([
+        dict(result_row(case, name, seed, permutation, parameters), seconds=seconds, timing=timing)
+        for case, (permutation, seconds) in zip(cases, solved, strict=True)])
 
 
 def validation_score(rows):

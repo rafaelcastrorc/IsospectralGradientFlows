@@ -288,8 +288,8 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
 losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
 evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
-NetworkX, pynauty, IPython (for the tables in `reports`) and, for Bliss,
-python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
+NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
+the tables in `reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
 under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 

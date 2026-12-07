@@ -181,7 +181,7 @@ METHOD_NAMES = {
 
 
 def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
-    """Evaluate the named nonlearned methods, one pair at a time.
+    """Evaluate the named nonlearned methods, with pairs solved in parallel worker processes.
 
     Args:
         names: Keys of `NONLEARNED_METHODS`.
@@ -204,8 +204,8 @@ def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
         solve = method.solve
         if method.anchor_search:
             solve = partial(solve, max_states=anchor_states)
-        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing="single_pair_cpu").assign(
-            recovery=method.recovery)
+        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing="single_pair_cpu",
+                               processes=-1).assign(recovery=method.recovery)
         # Check exact methods on the pairs the planted permutation still maps A onto. A noisy
         # copy isomorphic to A only under another permutation is not checked.
         missed = rows["planted_mismatched_edges"].eq(0) & rows["mismatched_edges"].ne(0)

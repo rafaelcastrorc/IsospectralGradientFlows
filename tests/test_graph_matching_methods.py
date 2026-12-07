@@ -1,4 +1,5 @@
 """Matching methods, anchor search and pair sets on small graphs."""
+from functools import partial
 import importlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 
 try:
     import torch
@@ -19,7 +21,7 @@ else:
     from graph_matching.datasets import (
         check_pair, pair_set_fingerprint, read_pair_set, write_pair_set,
     )
-    from graph_matching.evaluation import evaluate_model
+    from graph_matching.evaluation import evaluate_model, evaluate_solver
     from graph_matching.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
     from graph_matching.losses import make_anchor_supervised_loss, two_start_loss
@@ -37,6 +39,7 @@ else:
     from graph_matching.solvers.anchor_search import (
         anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )
+    from graph_matching.solvers.quadratic_assignment import faq_match
     from graph_matching.solvers.spectral import (anchored_spectral_scores, isospectral_scores,
                                                  spectral_match, spectral_scores)
 
@@ -77,6 +80,16 @@ class MatchingMethods(unittest.TestCase):
         failed = rows.loc[~rows["correct"], "method"].tolist()
         # FAQ from the uniform start is a local method and may stop at a wrong vertex.
         self.assertLessEqual(set(failed), {"faq_uniform"})
+
+    def test_parallel_workers_return_the_rows_of_one_process(self):
+        cases = [relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=seed)), seed=seed,
+                                case_id=f"pair {seed}") for seed in range(4)]
+        solve = partial(faq_match, start="uniform", random_starts=2)
+        serial, parallel = (evaluate_solver(solve, cases, name="faq", processes=processes)
+                            for processes in (1, 2))
+        pd.testing.assert_frame_equal(serial.drop(columns="seconds"),
+                                      parallel.drop(columns="seconds"))
+        self.assertTrue(parallel["seconds"].gt(0).all())
 
     def test_exact_methods_certify_non_isomorphic_pairs(self):
         path, star = adjacency(nx.path_graph(5)), adjacency(nx.star_graph(4))
@@ -331,7 +344,7 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "4e0c2e0b64272f5d721da4870191c0a2ffdd0b65d91045c906e85cd567b8b983"
+COMPARISON_METHODS_IDENTITY = "114acd01c7081657628dc07a3ad6b9c1c20c231280609df5b6a4e64018cff138"
 SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
 TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 
