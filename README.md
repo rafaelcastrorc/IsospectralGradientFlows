@@ -31,8 +31,11 @@ tables. [Download the experiment archive](gi_experiments.zip).
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
    order. Section 8 loads and verifies the latest round of weights of each
    reference model trained on the selected dataset. Section 10.1 shows the stored
-   baseline results on the frozen validation pairs. Sections 10.2, 10.3 and 12.3 show the
-   recorded held-out test, transfer and noise test results of the baselines of both datasets.
+   baseline results on the frozen validation pairs. The notebook also records, without
+   running, the macro accuracy of the baselines of both datasets on validation (Section
+   10.1), held-out test (10.2), the transfer pair sets (10.3), noise validation (12.2) and
+   noise test (12.3), and the starting-matrix tables of the reference models and fixed
+   flows (12.5).
 
 The weights of each model are stored by dataset, with one subfolder per round:
 
@@ -136,7 +139,8 @@ names each such method and what changed. To evaluate and store them:
    only the methods whose rows are missing or no longer match, and load the
    others. The `TEST` prompt is not shown.
 3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
-   into the recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
+   into the recorded tables of Sections 10.1, 10.2, 10.3, 12.2, 12.3 and 12.5, below each
+   heading and note.
    `tests/test_benchmark_results.py` fails while they differ from the stored results.
 4. Commit the `benchmark_results` folder and the notebook.
 

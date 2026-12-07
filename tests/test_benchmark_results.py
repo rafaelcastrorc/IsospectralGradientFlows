@@ -12,6 +12,7 @@ from graph_matching.benchmarks.benchmark_results import (
     PAIRS, StaleBenchmarkResults, load_method_results, read_results, results_folder,
     stale_methods, store_method_results,
 )
+from graph_matching.data.datasets import FrozenDataset
 from graph_matching.identity import _fingerprint, _public_library_module
 from graph_matching.benchmarks.reports import recorded_results_markdown
 
@@ -158,11 +159,14 @@ class RecordedNotebookTables(unittest.TestCase):
         cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
         tables = recorded_results_markdown(
             REPOSITORY / "benchmark_results",
-            (("Reference dataset", "9624d142d7f6d6f3f1ba5aff"),
-             ("Hard-families dataset", "9acf8ebd677608dde3fd9517")),
+            (("Reference dataset", FrozenDataset.REFERENCE),
+             ("Hard-families dataset", FrozenDataset.HARD_FAMILIES)),
             ("larger_hard_graphs_and_molecules", "nci_molecule_pairs", "polymer_chain_pairs"))
-        for cell_id, part in (("recorded-baseline-test", "test"), ("recorded-transfer", "transfer"),
-                              ("noise-recorded-test", "noise_test")):
+        for cell_id, part in (("recorded-validation", "validation"),
+                              ("recorded-baseline-test", "test"), ("recorded-transfer", "transfer"),
+                              ("noise-recorded-validation", "noise_validation"),
+                              ("noise-recorded-test", "noise_test"),
+                              ("start-sensitivity-recorded", "start_sensitivity")):
             with self.subTest(cell=cell_id):
                 text = cells[cell_id]
                 self.assertTrue(text.endswith("\n\n" + tables[part]),
