@@ -1,1 +1,1 @@
-"""Graphs, pairs, frozen datasets and permutation utilities."""
+"""Graphs, pairs, frozen datasets, permutation utilities and non-isomorphic training pairs."""

@@ -45,9 +45,10 @@ trained_weights/
 │   ├── recovery_network/round_1/
 │   ├── spectral_score_network/round_1/
 │   ├── anchor_supervised_score_network/round_1/
-│   └── spectral_two_start_learned_flow/round_1/
+│   ├── spectral_two_start_learned_flow/round_1/
+│   └── schrodinger_bridge/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    └── the same five models
+    └── the same six models
 ```
 
 `round.json` records the experiment identifier, the selected update, the
@@ -58,8 +59,9 @@ at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 On pairs with repeated eigenvalues the spectral score networks' scores depend on
 the eigenvector basis the solver returns, so their validation score can differ from
 the one in their `round.json`. The spectral two-start learned flow (notebook Section 3.3)
-takes 45 steps from each of two starts, so its results can also differ between
-devices on some pairs.
+takes 45 steps from each of two starts, and the Schrödinger bridge (Section 3.4)
+takes 50 steps, so their results can also differ between devices on some pairs. The
+bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Retrain the reference models
 
@@ -165,10 +167,11 @@ gi_experiments/
 
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
 `"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
-`"anchor_supervised_score_network"` or `"spectral_two_start_learned_flow"`. Section 11.3 trains
-that model with its own loss on the selected dataset, and the spectral score
-networks are also compared with their anchor search. The spectral two-start learned flow
-selects its checkpoints and is compared with its own decoder. The sweep below varies single-network flows only. To add a
+`"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"` or
+`"schrodinger_bridge"`. Section 11.3 trains that model with its own loss on the selected
+dataset, and the spectral score networks are also compared with their anchor search. The
+spectral two-start learned flow and the Schrödinger bridge select their checkpoints and are
+compared with their own decoders. The sweep below varies single-network flows only. To add a
 round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
 
 ## Compare a model on noisy and larger graphs
@@ -292,11 +295,13 @@ The wheel installs three import packages. `experiment_runtime` provides device
 selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `notebook_runtime` adds Colab and Kaggle adapters and provider detection.
 `graph_matching` holds the research code the notebook imports, in five
-subpackages: `data` (graph generators, pairs, frozen datasets and permutation
-utilities), `models`, `solvers` (the matching algorithms), `training` (the
-trainer, the reference objectives, checkpoints and saved rounds) and
-`benchmarks` (evaluation, the compared methods, the noise benchmark, stored
-results and reports); `identity` fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
+subpackages: `data` (graph generators, pairs, frozen datasets, permutation
+utilities and the non-isomorphic pairs that train the Schrödinger bridge's gate),
+`models` (the score networks, the learned flows and the Schrödinger bridge),
+`solvers` (the matching algorithms), `training` (the trainer, the reference
+objectives, checkpoints and saved rounds) and `benchmarks` (evaluation, the
+compared methods, the noise benchmark, stored results and reports); `identity`
+fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
 NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
 the tables in `benchmarks.reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
 under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.

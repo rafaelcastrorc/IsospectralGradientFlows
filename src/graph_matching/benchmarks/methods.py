@@ -26,6 +26,7 @@ from ..models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
 from ..models.spectral_scores import (
     AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
 )
+from ..models.schrodinger_bridge import SchrodingerBridge, make_bridge_loss
 from ..models.spectral_two_start_flow import SpectralTwoStartFlow
 from ..solvers.anchor_search import spectral_anchor_search_match
 from ..solvers.exact import bliss_match, nauty_match
@@ -43,12 +44,19 @@ class ReferenceModel(NamedTuple):
         training: Complete training settings passed to `fit` when the model is retrained.
         anchor_search: Whether the trained model also scores the anchor search; its
             rows are named "<name>_anchor_search".
+        flow: Whether the model is a learned flow, which moves a matrix through steps;
+            the tables group it with the learned flows.
+        variants: Other methods built from the same trained weights, keyed by the suffix
+            of their names ("<name>_<suffix>"), each with the keyword arguments `build`
+            takes for it.
     """
 
     build: Callable
     make_loss: Callable
     training: dict
     anchor_search: bool = False
+    flow: bool = False
+    variants: dict = {}
 
 
 def _same_loss(loss, model):
@@ -66,7 +74,7 @@ REFERENCE_MODELS = {
     "learned_flow_with_recovery": ReferenceModel(
         partial(ReferenceLearnedFlow, steps=30, flow_width=32, flow_depth=3,
                 recovery_width=32, recovery_depth=3, checkpoint_steps=True),
-        partial(_same_loss, reference_flow_loss), REFERENCE_TRAINING_SETTINGS),
+        partial(_same_loss, reference_flow_loss), REFERENCE_TRAINING_SETTINGS, flow=True),
     "recovery_network": ReferenceModel(
         partial(ReferenceScoreNetwork, width=32, depth=3),
         partial(_same_loss, reference_score_loss), REFERENCE_TRAINING_SETTINGS),
@@ -78,7 +86,13 @@ REFERENCE_MODELS = {
         make_anchor_supervised_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True),
     "spectral_two_start_learned_flow": ReferenceModel(
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
-        partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS),
+        partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS, flow=True),
+    # Validation selects the weights with the 50-step bridge and Hungarian decoding; the
+    # variants run the same weights with one step, or refine the scores with FAQ.
+    "schrodinger_bridge": ReferenceModel(
+        partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
+        flow=True, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
+                  "1_step_faq": dict(steps=1, faq=True)}),
 }
 
 
@@ -155,6 +169,10 @@ _LABELS = {
     "spectral_score_network": "Spectral score network (no flow)",
     "anchor_supervised_score_network": "Anchor-supervised score network (no flow)",
     "spectral_two_start_learned_flow": "Spectral learned flow, two starts",
+    "schrodinger_bridge": "Schrödinger bridge (50 steps)",
+    "schrodinger_bridge_1_step": "Schrödinger bridge (1 step)",
+    "schrodinger_bridge_faq": "Schrödinger bridge (50 steps) + FAQ",
+    "schrodinger_bridge_1_step_faq": "Schrödinger bridge (1 step) + FAQ",
     "brockett_fixed_flow": "Brockett flow (fixed)",
     "nonnegative_fixed_flow": "Nonnegative flow (fixed)",
     "spectral": "Spectral",
@@ -172,12 +190,15 @@ _LABELS = {
     "faq_convex": "FAQ, convex-relaxation start",
     "faq_spectral": "FAQ, spectral start",
 }
-_mismatched = {*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS)
+REFERENCE_VARIANTS = {f"{name}_{suffix}": name for name, model in REFERENCE_MODELS.items()
+                      for suffix in model.variants}
+_mismatched = {*REFERENCE_MODELS, *REFERENCE_VARIANTS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS)
 if _mismatched:
     raise RuntimeError(f"Every method needs exactly one table label: {sorted(_mismatched)}")
 
 METHOD_NAMES = {
     **{name: _LABELS[name] for name in REFERENCE_MODELS},
+    **{name: _LABELS[name] for name in REFERENCE_VARIANTS},
     **{f"{name}_anchor_search": f"{_LABELS[name]} + anchor search"
        for name, model in REFERENCE_MODELS.items() if model.anchor_search},
     **{name: _LABELS[name] for name in (*FIXED_FLOWS, *NONLEARNED_METHODS)},

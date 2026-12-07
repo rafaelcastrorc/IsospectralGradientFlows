@@ -436,7 +436,8 @@ class WeightRounds(unittest.TestCase):
         for number in (1, 2, 10):
             self.add_round(number)
         built = []
-        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}")
+        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}",
+                                          variants={})
         models, checkpoints, missing = weight_rounds.load_latest_rounds(
             {"recovery_network": reference, "learned_flow_with_recovery": reference}, self.root, self.DATASET,
             seed=3, device="cpu")
@@ -444,6 +445,21 @@ class WeightRounds(unittest.TestCase):
         self.assertEqual(checkpoints, {"recovery_network": {"best_step": 1000, "round": 10}})
         self.assertEqual(missing, ["learned_flow_with_recovery"])
         self.assertEqual(built, [3])
+
+    def test_variants_load_the_latest_round_of_their_model(self):
+        self.add_round(1)
+        second = self.add_round(2)
+
+        def build(seed, steps=50):
+            return f"{steps} steps"
+
+        reference = types.SimpleNamespace(build=build, variants={"1_step": dict(steps=1)})
+        models, checkpoints, _ = weight_rounds.load_latest_rounds(
+            {"recovery_network": reference}, self.root, self.DATASET, seed=0, device="cpu")
+        self.assertEqual(models, {"recovery_network": "50 steps",
+                                  "recovery_network_1_step": "1 steps"})
+        self.assertEqual(set(checkpoints), set(models))
+        self.assertEqual([path for path, *_ in self.loaded], [second / "best.pt"] * 2)
 
     def test_retraining_needs_known_models_and_a_full_frozen_dataset(self):
         with self.assertRaisesRegex(ValueError, "Unknown reference models"):

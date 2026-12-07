@@ -7,7 +7,9 @@ import pandas as pd
 
 from .benchmark_results import read_results, results_folder
 from .evaluation import result_tables
-from .methods import FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS
+from .methods import (
+    FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_VARIANTS,
+)
 from .noise_benchmark import noise_tables
 
 
@@ -265,16 +267,26 @@ def show_start_sensitivity(tables, title, *, split):
 
 # The reference models that are learned flows; every other reference model and its anchor
 # search is a learned model without a flow.
-LEARNED_FLOWS = ("learned_flow_with_recovery", "spectral_two_start_learned_flow")
-if not set(LEARNED_FLOWS) <= set(REFERENCE_MODELS):
-    raise RuntimeError(f"Unknown learned flows: {sorted(set(LEARNED_FLOWS) - set(REFERENCE_MODELS))}")
+LEARNED_FLOWS = tuple(name for name, model in REFERENCE_MODELS.items() if model.flow)
+
+
+def _reference_model(name):
+    """The reference model a method's rows come from, or None for a method without one.
+
+    A variant, such as the bridge with one step, and an anchor search scored by a network
+    come from their reference model.
+    """
+    name = REFERENCE_VARIANTS.get(name, name)
+    if name.endswith("_anchor_search") and name.removesuffix("_anchor_search") in REFERENCE_MODELS:
+        name = name.removesuffix("_anchor_search")
+    return name if name in REFERENCE_MODELS else None
+
+
 METHOD_GROUPS = (
-    ("Learned flows", set(LEARNED_FLOWS)),
+    ("Learned flows", {name for name in METHOD_NAMES if _reference_model(name) in LEARNED_FLOWS}),
     ("Fixed flows", set(FIXED_FLOWS)),
-    ("Learned, no flow", {name for name in METHOD_NAMES if name not in LEARNED_FLOWS
-                          and (name in REFERENCE_MODELS
-                               or (name.endswith("_anchor_search")
-                                   and name.removesuffix("_anchor_search") in REFERENCE_MODELS))}),
+    ("Learned, no flow", {name for name in METHOD_NAMES if _reference_model(name) is not None
+                          and _reference_model(name) not in LEARNED_FLOWS}),
     ("Not learned, no flow", set(NONLEARNED_METHODS)),
 )
 

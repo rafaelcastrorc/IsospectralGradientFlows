@@ -73,7 +73,8 @@ def load_latest_rounds(reference_models, root, dataset_id, *, seed, device):
 
     Returns:
         The loaded models and their `load_round` metadata, both keyed by name, and the
-        names of the models with no round for this dataset.
+        names of the models with no round for this dataset. A model's variants load the
+        same round, under "<name>_<suffix>".
     """
     models, checkpoints, missing = {}, {}, []
     for name, entry in reference_models.items():
@@ -81,8 +82,12 @@ def load_latest_rounds(reference_models, root, dataset_id, *, seed, device):
         if not rounds:
             missing.append(name)
             continue
-        models[name], checkpoints[name] = load_round(entry.build(seed=seed), rounds[-1],
-                                                     dataset_id=dataset_id, device=device)
+        builds = {name: {}, **{f"{name}_{suffix}": options
+                               for suffix, options in entry.variants.items()}}
+        for method, options in builds.items():
+            models[method], checkpoints[method] = load_round(
+                entry.build(seed=seed, **options), rounds[-1], dataset_id=dataset_id,
+                device=device)
     return models, checkpoints, missing
 
 

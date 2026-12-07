@@ -369,9 +369,21 @@ class ReferenceModels(unittest.TestCase):
     def test_every_method_has_one_table_label(self):
         names = [*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS,
                  *(f"{name}_anchor_search" for name, model in REFERENCE_MODELS.items()
-                   if model.anchor_search)]
+                   if model.anchor_search),
+                 *(f"{name}_{suffix}" for name, model in REFERENCE_MODELS.items()
+                   for suffix in model.variants)]
         self.assertEqual(sorted(METHOD_NAMES), sorted(names))
         self.assertEqual(len(set(METHOD_NAMES.values())), len(METHOD_NAMES))
+
+    def test_every_method_is_in_one_table_group(self):
+        from graph_matching.benchmarks.reports import METHOD_GROUPS
+        groups = [members for _, members in METHOD_GROUPS]
+        self.assertEqual(sum(len(members) for members in groups), len(METHOD_NAMES))
+        self.assertEqual(set().union(*groups), set(METHOD_NAMES))
+        learned_flows = dict(METHOD_GROUPS)["Learned flows"]
+        for name, model in REFERENCE_MODELS.items():
+            with self.subTest(model=name):
+                self.assertEqual(name in learned_flows, model.flow)
 
 
 class AcceleratorScoring(unittest.TestCase):
