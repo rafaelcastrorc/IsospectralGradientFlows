@@ -1,0 +1,24 @@
+{
+  "model": "schrodinger_bridge",
+  "round": 1,
+  "experiment_id": "ece65550b90e11874ab86ef2aee3ba8b954f8797e0d52b43b2e04f2664efcfb4",
+  "step": 21000,
+  "validation_score": 0.93,
+  "sha256": "16ff8857f1eafbb0696a391730e39002b2afcca381fdb46bdcd290861794d8d6",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Retrained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}
