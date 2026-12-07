@@ -4,6 +4,7 @@ import importlib
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import time
 import unittest
 from unittest.mock import patch
 
@@ -88,9 +89,30 @@ class MatchingMethods(unittest.TestCase):
         solve = partial(faq_match, start="uniform", random_starts=2)
         serial, parallel = (evaluate_solver(solve, cases, name="faq", processes=processes)
                             for processes in (1, 2))
-        pd.testing.assert_frame_equal(serial.drop(columns="seconds"),
-                                      parallel.drop(columns="seconds"))
+        pd.testing.assert_frame_equal(serial.drop(columns=["seconds", "timing"]),
+                                      parallel.drop(columns=["seconds", "timing"]))
         self.assertTrue(parallel["seconds"].gt(0).all())
+
+    def test_parallel_timing_names_the_workers(self):
+        cases = [relabeled_pair(adjacency(nx.path_graph(5)), seed=0)]
+        rows = evaluate_solver(lambda P: P, cases, name="identity", inputs=("P",), processes=2)
+        self.assertEqual(rows["timing"].tolist(), ["single_pair_cpu_2_workers"])
+
+    def test_the_first_call_of_a_method_in_a_process_is_not_timed(self):
+        calls = []
+
+        def solve(P):
+            calls.append(P)
+            if len(calls) == 1:
+                time.sleep(0.2)  # A one-time cost, such as importing the solver's library.
+            return P
+
+        cases = [relabeled_pair(adjacency(nx.path_graph(5)), seed=seed, case_id=f"pair {seed}")
+                 for seed in range(2)]
+        rows = evaluate_solver(solve, cases, name="slow first call", inputs=("P",))
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(rows["seconds"].lt(0.1).all())
+        self.assertEqual(rows["timing"].tolist(), ["single_pair_cpu"] * 2)
 
     def test_parallel_workers_use_one_blas_thread(self):
         cases = [relabeled_pair(adjacency(nx.path_graph(5)), seed=seed, case_id=f"pair {seed}")
@@ -354,7 +376,7 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "d56a734a02968fd6bc0b43ebd6617cd0fff26f54e37ff1e28e41d6a2af9a9511"
+COMPARISON_METHODS_IDENTITY = "8d9d791198c23410bfe8684751c6bf34aaa2a6184529bb56663ac4dd763818eb"
 SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
 TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 

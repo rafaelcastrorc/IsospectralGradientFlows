@@ -233,11 +233,22 @@ def evaluate_model(model, cases, device, *, name="model", seed=0, batch_size=16,
     return frame
 
 
-def _timed_solve(solver, arguments):
-    """The solver's permutation for one pair and the seconds it took."""
+def _timed_solve(solver, arguments, name):
+    """The solver's permutation for one pair and the seconds it took.
+
+    The first pair a process solves with a method is solved once untimed before it is timed,
+    so one-time costs, such as importing the solver's library, are not counted in its seconds.
+    """
+    if name not in _timed_solve.methods_run:
+        solver(*arguments)
+        _timed_solve.methods_run.add(name)
     started = time.perf_counter()
     permutation = solver(*arguments)
     return permutation, time.perf_counter() - started
+
+
+# Methods this process has already run once.
+_timed_solve.methods_run = set()
 
 
 def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), parameters=0,
@@ -255,23 +266,26 @@ def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), p
             binary adjacency matrices; a learned solver can also take "T0".
         parameters: Number of trained parameters used by the solver.
         timing: Where the per-pair time was measured, recorded in every row, such as
-            "single_pair_cpu".
+            "single_pair_cpu". With several processes, the number of worker processes
+            is added, as in "single_pair_cpu_14_workers".
         processes: Number of worker processes that solve pairs at the same time, as
             joblib's n_jobs: -1 uses every CPU the machine or container allows. Each
             worker solves one pair at a time with one BLAS thread, and a pair's seconds
-            are measured in its worker. A solver must be picklable to run in workers.
+            are measured in its worker while the other workers run. A solver must be
+            picklable to run in workers.
     """
     arguments = [tuple(case[key] for key in inputs) for case in cases]
     if processes == 1:
-        solved = [_timed_solve(solver, pair) for pair in arguments]
+        solved = [_timed_solve(solver, pair, name) for pair in arguments]
     else:
-        # Imported on first use, like igraph for Bliss: how pairs are spread over processes
-        # does not change a row, so it stays out of the method code's fingerprint.
-        from joblib import Parallel, delayed, parallel_config
+        # Imported here, like igraph for Bliss, so the method code's fingerprint reaches no
+        # joblib object.
+        from joblib import Parallel, delayed, effective_n_jobs, parallel_config
         # One BLAS thread per worker, even where the environment sets more for one process.
         with parallel_config(backend="loky", inner_max_num_threads=1):
-            solved = Parallel(n_jobs=processes)(delayed(_timed_solve)(solver, pair)
+            solved = Parallel(n_jobs=processes)(delayed(_timed_solve)(solver, pair, name)
                                                 for pair in arguments)
+        timing = f"{timing}_{effective_n_jobs(processes)}_workers"
     return pd.DataFrame([
         dict(result_row(case, name, seed, permutation, parameters), seconds=seconds, timing=timing)
         for case, (permutation, seconds) in zip(cases, solved, strict=True)])
