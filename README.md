@@ -31,8 +31,8 @@ tables. [Download the experiment archive](gi_experiments.zip).
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
    order. Section 8 loads and verifies the latest round of weights of each
    reference model trained on the selected dataset. Section 10.1 shows the stored
-   baseline results on the frozen validation pairs. Section 10.2 shows the recorded test results
-   for the reference baselines.
+   baseline results on the frozen validation pairs. Sections 10.2, 10.3 and 12.3 show the
+   recorded held-out test, transfer and noise test results of the baselines of both datasets.
 
 The weights of each model are stored by dataset, with one subfolder per round:
 
