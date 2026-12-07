@@ -46,6 +46,8 @@ class ReferenceModel(NamedTuple):
             rows are named "<name>_anchor_search".
         flow: Whether the model is a learned flow, which moves a matrix through steps;
             the tables group it with the learned flows.
+        noise_benchmarks: Whether the noise, larger-graph and starting-matrix benchmarks
+            evaluate the model and its variants.
         variants: Other methods built from the same trained weights, keyed by the suffix
             of their names ("<name>_<suffix>"), each with the keyword arguments `build`
             takes for it.
@@ -56,6 +58,7 @@ class ReferenceModel(NamedTuple):
     training: dict
     anchor_search: bool = False
     flow: bool = False
+    noise_benchmarks: bool = True
     variants: dict = {}
 
 
@@ -88,10 +91,12 @@ REFERENCE_MODELS = {
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
         partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS, flow=True),
     # Validation selects the weights with the 50-step bridge and Hungarian decoding; the
-    # variants run the same weights with one step, or refine the scores with FAQ.
+    # variants run the same weights with one step, or refine the scores with FAQ. The noise
+    # and starting-matrix benchmarks leave the bridge out: its 50 steps on their graphs of
+    # up to 256 vertices would take about 60 hours on one GPU (README).
     "schrodinger_bridge": ReferenceModel(
         partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
-        flow=True, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
+        flow=True, noise_benchmarks=False, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
                   "1_step_faq": dict(steps=1, faq=True)}),
 }
 
@@ -306,7 +311,8 @@ def _model_settings(model, settings):
     return {key: settings[key] for key in keys}
 
 
-def baseline_evaluations(models, names, *, device, seed, anchor_states, settings, starts=None):
+def baseline_evaluations(models, names, *, device, seed, anchor_states, settings, starts=None,
+                         noise=False):
     """Every baseline method of a comparison, each with the identity of its own rows.
 
     A method's identity covers only its own code, model and the settings it reads, so
@@ -324,12 +330,17 @@ def baseline_evaluations(models, names, *, device, seed, anchor_states, settings
         starts: For the starting-matrix benchmark, the number of starts per pair; it
             evaluates only the models, with `evaluate_model_starts`. None evaluates every
             baseline once per pair.
+        noise: Whether the comparison is a noise or starting-matrix benchmark, which
+            leaves out the reference models without `noise_benchmarks` and their variants.
     """
     unknown = [name for name in names if name not in NONLEARNED_METHODS]
     if unknown:
         raise ValueError(f"Unknown nonlearned methods: {unknown}")
     evaluations = []
     for name, model in models.items():
+        entry = REFERENCE_MODELS.get(REFERENCE_VARIANTS.get(name, name))
+        if noise and entry is not None and not entry.noise_benchmarks:
+            continue
         identity = dict(model=_code(model), settings=_model_settings(model, settings), seed=seed)
         if starts is None:
             identity["code"] = _code(evaluate_model_with_recovery)

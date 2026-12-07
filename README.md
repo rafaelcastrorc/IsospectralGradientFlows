@@ -188,6 +188,13 @@ generated graphs.
   families; its larger hard graphs are in the transfer pair sets.
 - Every model runs once per pair from its frozen `T0`.
 
+Section 12 leaves out the Schrödinger bridge and its three variants. Their 50-step
+bridge takes about 2 seconds per 256-vertex pair on an RTX 5090. On both datasets the
+noise and starting-matrix benchmarks would take about 60 hours, about $83 at the
+$1.39 an hour the RTX 5090 rented for: per dataset, 19.8 hours for the starting
+matrices, 7.9 hours for the noise test and 2.0 hours for noise validation. Sections
+10.1–10.3 include them.
+
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
 graph size, and family. The per-pair rows are in the stored results and in

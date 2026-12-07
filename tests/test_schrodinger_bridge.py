@@ -236,6 +236,15 @@ class Registration(unittest.TestCase):
                                            settings={})
         identities = [evaluation.identity["model"] for evaluation in evaluations]
         self.assertEqual(len(set(identities)), 4)
+        # The noise and starting-matrix benchmarks leave out the bridge and its variants.
+        flow = REFERENCE_MODELS["learned_flow_with_recovery"].build(seed=0).eval()
+        for starts in (None, 3):
+            with self.subTest(starts=starts):
+                kept = baseline_evaluations({**models, "learned_flow_with_recovery": flow}, [],
+                                            device="cpu", seed=0, anchor_states=32, settings={},
+                                            starts=starts, noise=True)
+                self.assertEqual([evaluation.name for evaluation in kept],
+                                 ["learned_flow_with_recovery"])
 
     def test_training_identity_of_the_bridge_is_unchanged(self):
         model = SchrodingerBridge(seed=0)
