@@ -51,6 +51,12 @@ trained_weights/
     └── the same six models
 ```
 
+A round is one complete training run of a model. Its `best.pt` holds the
+weights of the update with the highest validation score. Retraining a model in
+Section 8 adds the next round, such as `round_2`, and leaves earlier rounds
+unchanged. Section 8 and `graph_matching.training.weight_rounds.load_latest_rounds`
+always load the latest round of each model.
+
 `round.json` records the experiment identifier, the selected update, the
 validation score, the SHA-256 hash of `best.pt`, the dataset, the training
 settings, and where the run came from. The archive stores the reference dataset
