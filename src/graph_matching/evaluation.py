@@ -267,9 +267,11 @@ def evaluate_solver(solver, cases, *, name, seed=0, inputs=("A_raw", "B_raw"), p
     else:
         # Imported on first use, like igraph for Bliss: how pairs are spread over processes
         # does not change a row, so it stays out of the method code's fingerprint.
-        from joblib import Parallel, delayed
-        solved = Parallel(n_jobs=processes)(delayed(_timed_solve)(solver, pair)
-                                            for pair in arguments)
+        from joblib import Parallel, delayed, parallel_config
+        # One BLAS thread per worker, even where the environment sets more for one process.
+        with parallel_config(backend="loky", inner_max_num_threads=1):
+            solved = Parallel(n_jobs=processes)(delayed(_timed_solve)(solver, pair)
+                                                for pair in arguments)
     return pd.DataFrame([
         dict(result_row(case, name, seed, permutation, parameters), seconds=seconds, timing=timing)
         for case, (permutation, seconds) in zip(cases, solved, strict=True)])

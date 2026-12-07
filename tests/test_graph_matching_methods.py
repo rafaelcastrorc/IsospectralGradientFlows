@@ -1,6 +1,7 @@
 """Matching methods, anchor search and pair sets on small graphs."""
 from functools import partial
 import importlib
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -90,6 +91,15 @@ class MatchingMethods(unittest.TestCase):
         pd.testing.assert_frame_equal(serial.drop(columns="seconds"),
                                       parallel.drop(columns="seconds"))
         self.assertTrue(parallel["seconds"].gt(0).all())
+
+    def test_parallel_workers_use_one_blas_thread(self):
+        cases = [relabeled_pair(adjacency(nx.path_graph(5)), seed=seed, case_id=f"pair {seed}")
+                 for seed in range(2)]
+        with patch.dict(os.environ, OMP_NUM_THREADS="13", OPENBLAS_NUM_THREADS="13"):
+            rows = evaluate_solver(
+                lambda P: P if os.environ["OMP_NUM_THREADS"] == os.environ["OPENBLAS_NUM_THREADS"] == "1"
+                else None, cases, name="threads", inputs=("P",), processes=2)
+        self.assertTrue(rows["correct"].all())
 
     def test_exact_methods_certify_non_isomorphic_pairs(self):
         path, star = adjacency(nx.path_graph(5)), adjacency(nx.star_graph(4))
@@ -344,7 +354,7 @@ class AcceleratorScoring(unittest.TestCase):
 # baseline comparison is reused only while its identity is unchanged, and a training run
 # resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "114acd01c7081657628dc07a3ad6b9c1c20c231280609df5b6a4e64018cff138"
+COMPARISON_METHODS_IDENTITY = "d56a734a02968fd6bc0b43ebd6617cd0fff26f54e37ff1e28e41d6a2af9a9511"
 SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
 TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 
