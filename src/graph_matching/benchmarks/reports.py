@@ -10,7 +10,7 @@ from .evaluation import result_tables
 from .methods import (
     FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_VARIANTS,
 )
-from .noise_benchmark import noise_tables
+from .noise_benchmark import noise_tables, start_sensitivity_tables
 
 
 FAMILY_NAMES = {
@@ -159,14 +159,13 @@ def show_results(tables, title, *, split):
     }), "Macro accuracy")
 
 
-def _pivot_by_method(table, columns, cell, heading, order=None):
-    """Show one row per method and seed, one column per value of `columns`.
+def _pivot(table, columns, cell, order=None):
+    """One row per method and seed, one column per value of `columns`.
 
     Args:
         table: Summary rows with "method" and "seed" columns.
         columns: Column whose values become the table's columns.
         cell: Function from a summary row to the text of its cell.
-        heading: Title of the table.
         order: Order of the columns; None keeps the order of their first appearance.
     """
     table = sort_by_method(table)
@@ -177,7 +176,12 @@ def _pivot_by_method(table, columns, cell, heading, order=None):
     result = table.pivot(index="Method", columns=columns, values="value")
     result = result.reindex(index=list(dict.fromkeys(labels)),
                             columns=order if order is not None else list(dict.fromkeys(table[columns])))
-    show_table(result.rename_axis(columns=None).reset_index().fillna("—"), heading)
+    return result.rename_axis(columns=None).reset_index().fillna("—")
+
+
+def _pivot_by_method(table, columns, cell, heading, order=None):
+    """Show the `_pivot` of a summary under `heading`."""
+    show_table(_pivot(table, columns, cell, order), heading)
 
 
 def show_noise_results(tables, title, *, split):
@@ -224,6 +228,41 @@ def show_noise_results(tables, title, *, split):
                            f"Noise level {level} — Results by graph family")
 
 
+def _start_sensitivity_parts(tables):
+    """Headings and tables of the starting-matrix benchmark, in the order they are shown.
+
+    Args:
+        tables: Summaries from `start_sensitivity_tables`.
+    """
+    levels = list(dict.fromkeys(tables["spread"]["level"]))
+    per_start = tables["per_start"]
+    yield ("Accuracy from each starting matrix on clean pairs (start 0 is the frozen T0)",
+           _pivot(per_start[per_start["level"] == "clean"], "start",
+                  lambda row: f'{100 * row["accuracy"]:.1f}%'))
+    yield ("Accuracy across starts: mean (minimum–maximum), and from T0, by noise level",
+           _pivot(tables["spread"], "level",
+                  lambda row: f'{100 * row["mean"]:.1f}% ({100 * row["minimum"]:.1f}–'
+                              f'{100 * row["maximum"]:.1f}); T0 {100 * row["t0"]:.1f}%', levels))
+    yield ("Clean pairs, restart until a start maps A exactly onto B: by budget of starts",
+           _pivot(tables["verified_stop"], "budget",
+                  lambda row: f'{100 * row["solved"]:.1f}% solved; {row["mean_starts"]:.2f} starts; '
+                              f'{1000 * row["mean_seconds"]:.1f} ms'))
+    fewest = tables["fewest_mismatches"]
+    for budget in dict.fromkeys(fewest["budget"]):
+        yield (f"Fewest mismatched vertex pairs among {budget} start{'s' if budget > 1 else ''}: "
+               "accuracy and total time per pair, by noise level",
+               _pivot(fewest[fewest["budget"] == budget], "level",
+                      lambda row: f'{100 * row["accuracy"]:.1f}%; {1000 * row["mean_seconds"]:.1f} ms',
+                      levels))
+    largest = fewest[fewest["budget"] == fewest["budget"].max()]
+    yield (f"Diagnostic, not a score: selection gap among {largest['budget'].max()} starts. Pairs where "
+           "some start is correct (known only from the planted relabeling) minus pairs where the kept "
+           "start is correct",
+           _pivot(largest, "level",
+                  lambda row: f'{100 * row["some_start_correct"]:.1f}% − {100 * row["accuracy"]:.1f}% = '
+                              f'{100 * (row["some_start_correct"] - row["accuracy"]):.1f} points', levels))
+
+
 def show_start_sensitivity(tables, title, *, split):
     """Show how each model's results depend on its starting matrix.
 
@@ -233,36 +272,8 @@ def show_start_sensitivity(tables, title, *, split):
         split: "validation" or "test", shown in the heading.
     """
     show_split_heading(title, split)
-    levels = list(dict.fromkeys(tables["spread"]["level"]))
-    per_start = tables["per_start"]
-    _pivot_by_method(per_start[per_start["level"] == "clean"], "start",
-                     lambda row: f'{100 * row["accuracy"]:.1f}%',
-                     "Accuracy from each starting matrix on clean pairs (start 0 is the frozen T0)")
-    _pivot_by_method(
-        tables["spread"], "level",
-        lambda row: f'{100 * row["mean"]:.1f}% ({100 * row["minimum"]:.1f}–{100 * row["maximum"]:.1f}); '
-                    f'T0 {100 * row["t0"]:.1f}%',
-        "Accuracy across starts: mean (minimum–maximum), and from T0, by noise level", levels)
-    _pivot_by_method(
-        tables["verified_stop"], "budget",
-        lambda row: f'{100 * row["solved"]:.1f}% solved; {row["mean_starts"]:.2f} starts; '
-                    f'{1000 * row["mean_seconds"]:.1f} ms',
-        "Clean pairs, restart until a start maps A exactly onto B: by budget of starts")
-    fewest = tables["fewest_mismatches"]
-    for budget in dict.fromkeys(fewest["budget"]):
-        _pivot_by_method(
-            fewest[fewest["budget"] == budget], "level",
-            lambda row: f'{100 * row["accuracy"]:.1f}%; {1000 * row["mean_seconds"]:.1f} ms',
-            f"Fewest mismatched vertex pairs among {budget} start{'s' if budget > 1 else ''}: "
-            "accuracy and total time per pair, by noise level", levels)
-    largest = fewest[fewest["budget"] == fewest["budget"].max()]
-    _pivot_by_method(
-        largest, "level",
-        lambda row: f'{100 * row["some_start_correct"]:.1f}% − {100 * row["accuracy"]:.1f}% = '
-                    f'{100 * (row["some_start_correct"] - row["accuracy"]):.1f} points',
-        f"Diagnostic, not a score: selection gap among {largest['budget'].max()} starts. Pairs where "
-        "some start is correct (known only from the planted relabeling) minus pairs where the kept "
-        "start is correct", levels)
+    for heading, table in _start_sensitivity_parts(tables):
+        show_table(table, heading)
 
 
 # The reference models that are learned flows; every other reference model and its anchor
@@ -336,8 +347,17 @@ def _noise_macro_markdown(rows):
     return "\n\n".join(parts)
 
 
+def _start_sensitivity_markdown(tables):
+    """The tables of `show_start_sensitivity`, each under its heading."""
+    return "\n\n".join(
+        f"##### {heading}\n\n" + _markdown_table(
+            [str(column) for column in table.columns],
+            [[str(value) for value in row] for row in table.itertuples(index=False)])
+        for heading, table in _start_sensitivity_parts(tables))
+
+
 def recorded_results_markdown(root, datasets, transfer_pair_sets):
-    """Markdown of the notebook's recorded held-out test, transfer and noise test tables.
+    """Markdown of the notebook's recorded tables of every stored benchmark.
 
     The notebook's recorded cells show this markdown below their heading and note, built
     from the stored results; storing new results means writing it into those cells again.
@@ -348,10 +368,14 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
         transfer_pair_sets: Names of the stored transfer pair sets, in display order.
 
     Returns:
-        A dict with the markdown of "test", "transfer" and "noise_test".
+        A dict with the markdown of "validation", "test", "transfer", "noise_validation",
+        "noise_test" and "start_sensitivity".
     """
-    test, transfer, noise = [], [], []
+    validation, test, transfer, noise_validation, noise, starts = [], [], [], [], [], []
     for title, dataset_id in datasets:
+        rows, _, _ = read_results(results_folder(root, dataset_id, "validation"))
+        validation.append(f"#### {title}: {rows['case_id'].nunique():,} validation pairs\n\n"
+                          f"##### Macro accuracy\n\n{_macro_markdown(rows)}")
         rows, _, _ = read_results(results_folder(root, dataset_id, "test"))
         test.append(f"#### {title}: {rows['case_id'].nunique():,} test pairs\n\n"
                     f"##### Macro accuracy\n\n{_macro_markdown(rows)}")
@@ -359,8 +383,14 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
             rows, _, _ = read_results(results_folder(root, dataset_id, f"transfer_{name}"))
             transfer.append(f"#### {title} models: `{name}`, {rows['case_id'].nunique():,} isomorphic pairs"
                             f"\n\n##### Macro accuracy\n\n{_macro_markdown(rows)}")
-        rows, _, _ = read_results(results_folder(root, dataset_id, "noise_test"))
-        noise.append(f"#### {title}\n\n##### Macro accuracy over family–size groups, by noise level"
-                     f"\n\n{_noise_macro_markdown(rows)}")
-    return {"test": "\n\n".join(test), "transfer": "\n\n".join(transfer),
-            "noise_test": "\n\n".join(noise)}
+        for benchmark, parts in (("noise_validation", noise_validation), ("noise_test", noise)):
+            rows, _, _ = read_results(results_folder(root, dataset_id, benchmark))
+            parts.append(f"#### {title}\n\n##### Macro accuracy over family–size groups, by noise level"
+                         f"\n\n{_noise_macro_markdown(rows)}")
+        rows, _, pairs = read_results(results_folder(root, dataset_id, "start_sensitivity"))
+        budgets = pairs["evaluation"]["start_sensitivity"]["start_budgets"]
+        starts.append(f"#### {title}\n\n"
+                      f"{_start_sensitivity_markdown(start_sensitivity_tables(rows, budgets))}")
+    return {"validation": "\n\n".join(validation), "test": "\n\n".join(test),
+            "transfer": "\n\n".join(transfer), "noise_validation": "\n\n".join(noise_validation),
+            "noise_test": "\n\n".join(noise), "start_sensitivity": "\n\n".join(starts)}
