@@ -353,14 +353,8 @@ class MethodLabels(unittest.TestCase):
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
 class RepositoryRounds(unittest.TestCase):
     def test_every_round_matches_its_record_and_model(self):
-        first_rounds = {
-            "9624d142d7f6d6f3f1ba5aff": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
-                                         "spectral_two_start_learned_flow"),
-            "9acf8ebd677608dde3fd9517": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
-                                         "anchor_supervised_score_network"),
-        }
-        for dataset, names in first_rounds.items():
-            for name in names:
+        for dataset in ("9624d142d7f6d6f3f1ba5aff", "9acf8ebd677608dde3fd9517"):
+            for name in REFERENCE_MODELS:
                 self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
         records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))
         for path in records:

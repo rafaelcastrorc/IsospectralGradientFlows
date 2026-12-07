@@ -12,6 +12,9 @@ from graph_matching.benchmark_results import (
     PAIRS, StaleBenchmarkResults, load_results, read_results, results_folder, store_results,
 )
 from graph_matching.identity import _fingerprint, _public_library_module
+from graph_matching.reports import recorded_results_markdown
+
+REPOSITORY = Path(__file__).resolve().parents[1]
 
 IDENTITY = {
     "pairs": {"split": "validation", "cases": "a1"},
@@ -104,6 +107,28 @@ class PublicLibraryPaths(unittest.TestCase):
             self.assertNotEqual(_fingerprint(assign, portable=True), internal)
         finally:
             linear_sum_assignment.__module__ = defined_in
+
+
+class RecordedNotebookTables(unittest.TestCase):
+    def test_recorded_cells_show_the_stored_results(self):
+        """The notebook's recorded tables are those of the committed benchmark_results, so
+        storing new results without writing the tables again fails here."""
+        notebook = json.loads((REPOSITORY / "Learned_Isospectral_Flows_Research_Template.ipynb")
+                              .read_text(encoding="utf-8"))
+        cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
+        tables = recorded_results_markdown(
+            REPOSITORY / "benchmark_results",
+            (("Reference dataset", "9624d142d7f6d6f3f1ba5aff"),
+             ("Hard-families dataset", "9acf8ebd677608dde3fd9517")),
+            ("larger_hard_graphs_and_molecules", "nci_molecule_pairs", "polymer_chain_pairs"))
+        for cell_id, part in (("recorded-baseline-test", "test"), ("recorded-transfer", "transfer"),
+                              ("noise-recorded-test", "noise_test")):
+            with self.subTest(cell=cell_id):
+                text = cells[cell_id]
+                self.assertTrue(text.endswith("\n\n" + tables[part]),
+                                f'Write recorded_results_markdown(...)["{part}"] into the cell.')
+                # Only the heading and note precede the tables.
+                self.assertNotIn("\n|", text[:-len(tables[part])])
 
 
 if __name__ == "__main__":

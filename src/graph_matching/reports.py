@@ -5,7 +5,10 @@ from IPython.display import HTML, Markdown, display
 import numpy as np
 import pandas as pd
 
-from .methods import METHOD_NAMES
+from .benchmark_results import read_results, results_folder
+from .evaluation import result_tables
+from .methods import FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS
+from .noise_benchmark import noise_tables
 
 
 FAMILY_NAMES = {
@@ -258,3 +261,94 @@ def show_start_sensitivity(tables, title, *, split):
         f"Diagnostic, not a score: selection gap among {largest['budget'].max()} starts. Pairs where "
         "some start is correct (known only from the planted relabeling) minus pairs where the kept "
         "start is correct", levels)
+
+
+# The reference models that are learned flows; every other reference model and its anchor
+# search is a learned model without a flow.
+LEARNED_FLOWS = ("learned_flow_with_recovery", "spectral_two_start_learned_flow")
+if not set(LEARNED_FLOWS) <= set(REFERENCE_MODELS):
+    raise RuntimeError(f"Unknown learned flows: {sorted(set(LEARNED_FLOWS) - set(REFERENCE_MODELS))}")
+METHOD_GROUPS = (
+    ("Learned flows", set(LEARNED_FLOWS)),
+    ("Fixed flows", set(FIXED_FLOWS)),
+    ("Learned, no flow", {name for name in METHOD_NAMES if name not in LEARNED_FLOWS
+                          and (name in REFERENCE_MODELS
+                               or (name.endswith("_anchor_search")
+                                   and name.removesuffix("_anchor_search") in REFERENCE_MODELS))}),
+    ("Not learned, no flow", set(NONLEARNED_METHODS)),
+)
+
+
+def _grouped(table):
+    """The rows of a summary table under each `METHOD_GROUPS` heading, in `method_order`."""
+    unknown = set(table["method"]) - set().union(*(members for _, members in METHOD_GROUPS))
+    if unknown:
+        raise ValueError(f"Methods without a group: {sorted(unknown)}")
+    for heading, members in METHOD_GROUPS:
+        part = sort_by_method(table[table["method"].isin(members)])
+        if len(part):
+            yield heading, part
+
+
+def _markdown_table(header, rows):
+    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
+    return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows])
+
+
+def _macro_markdown(rows):
+    """The "Macro accuracy" table of `show_results`, one table per method group."""
+    macro = result_tables(rows)["macro"]
+    if macro["seed"].nunique() != 1:
+        raise ValueError("Recorded results have one seed per method.")
+    return "\n\n".join(
+        f"###### {heading}\n\n" + _markdown_table(
+            ["Method", "Macro accuracy (%)", "Family–size groups"],
+            [[method_display_name(row.method), f"{row.macro_percent:.2f}", str(row.family_size_cells)]
+             for row in part.itertuples()])
+        for heading, part in _grouped(macro))
+
+
+def _noise_macro_markdown(rows):
+    """The macro accuracy by noise level of `show_noise_results`, one table per method group."""
+    tables = noise_tables(rows)
+    levels = list(tables["noise"]["level"])
+    macro = tables["macro"]
+    parts = []
+    for heading, part in _grouped(macro.drop_duplicates("method")):
+        lines = []
+        for method in part["method"]:
+            by_level = macro[macro["method"] == method].set_index("level")["macro_percent"]
+            lines.append([method_display_name(method)]
+                         + [f"{by_level[level]:.1f}%" if level in by_level else "—" for level in levels])
+        parts.append(f"###### {heading}\n\n" + _markdown_table(["Method", *levels], lines))
+    return "\n\n".join(parts)
+
+
+def recorded_results_markdown(root, datasets, transfer_pair_sets):
+    """Markdown of the notebook's recorded held-out test, transfer and noise test tables.
+
+    The notebook's recorded cells show this markdown below their heading and note, built
+    from the stored results; storing new results means writing it into those cells again.
+
+    Args:
+        root: The `benchmark_results` folder.
+        datasets: Pairs of a dataset's title, such as "Reference dataset", and its dataset ID.
+        transfer_pair_sets: Names of the stored transfer pair sets, in display order.
+
+    Returns:
+        A dict with the markdown of "test", "transfer" and "noise_test".
+    """
+    test, transfer, noise = [], [], []
+    for title, dataset_id in datasets:
+        rows, _ = read_results(results_folder(root, dataset_id, "test"))
+        test.append(f"#### {title}: {rows['case_id'].nunique():,} test pairs\n\n"
+                    f"##### Macro accuracy\n\n{_macro_markdown(rows)}")
+        for name in transfer_pair_sets:
+            rows, _ = read_results(results_folder(root, dataset_id, f"transfer_{name}"))
+            transfer.append(f"#### {title} models: `{name}`, {rows['case_id'].nunique():,} isomorphic pairs"
+                            f"\n\n##### Macro accuracy\n\n{_macro_markdown(rows)}")
+        rows, _ = read_results(results_folder(root, dataset_id, "noise_test"))
+        noise.append(f"#### {title}\n\n##### Macro accuracy over family–size groups, by noise level"
+                     f"\n\n{_noise_macro_markdown(rows)}")
+    return {"test": "\n\n".join(test), "transfer": "\n\n".join(transfer),
+            "noise_test": "\n\n".join(noise)}

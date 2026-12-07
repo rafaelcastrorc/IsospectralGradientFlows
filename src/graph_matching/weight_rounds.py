@@ -4,8 +4,8 @@ The weights of a model trained on one dataset live in
 `<root>/<dataset id prefix>/<model name>/round_<k>/`. Each round holds `best.pt` and
 `round.json`, which records the experiment identifier, the selected update, the
 validation score, the SHA-256 hash of the weights, the dataset, and the training
-settings; other files of a round, such as a training run's settings.json, are kept as
-records. Retraining adds a round; earlier rounds never change.
+settings; other files of a round are kept as records. Retraining adds a round; earlier
+rounds never change.
 """
 import json
 from pathlib import Path

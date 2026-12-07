@@ -108,7 +108,10 @@ evaluate and store the results:
    validation, held-out test, the three transfer pair sets, noise and larger
    graphs on validation and test, and the starting-matrix benchmark. The `TEST`
    prompt is not shown.
-3. Commit the `benchmark_results` folder.
+3. Write the output of `graph_matching.reports.recorded_results_markdown` into the
+   recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
+   `tests/test_benchmark_results.py` fails while they differ from the stored results.
+4. Commit the `benchmark_results` folder and the notebook.
 
 Loading only reads the folder; storing needs it writable, like `trained_weights`.
 `BENCHMARK_RESULTS_INPUT` points to a copy elsewhere. A quick check or a custom dataset has no stored results:
