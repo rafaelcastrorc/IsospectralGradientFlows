@@ -1,0 +1,180 @@
+{
+  "identity": {
+    "pairs": {
+      "split": "transfer",
+      "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+      "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+      "pair_set": "polymer_chain_pairs"
+    },
+    "evaluation settings": {
+      "settings": {
+        "recovery_method": "hungarian",
+        "sinkhorn_temperature": 0.1,
+        "sinkhorn_iterations": 50,
+        "batch_size": 16
+      },
+      "anchor_states": 32
+    },
+    "method code": "9d5280022b252eb8205571aa9b446f5c8d23fa1a8b8adb8907394896aa288999",
+    "model code": "42d48aed859190945ba1521c6ba5c4371b32a254f111c0d644eae0075d64381a",
+    "trained weights": {
+      "learned_flow_with_recovery": "f6bdf8bb86ffa173c080590e3b2b9e46ba94d9494762918a176d9cca7d9f6dd3",
+      "recovery_network": "cb91deee35394add435759aa60efd8494668846591e9cac487472c37fb231afa",
+      "spectral_score_network": "1c3b880836fbcad846724897656aff461e7aeaf2fc6559a07a4b243eba56efbe",
+      "anchor_supervised_score_network": "fedb26d10180032d3fae1b25ef51395e962911218ed354b925bea65486fa6bbd",
+      "spectral_two_start_learned_flow": "e642ba8a21bede50af6afca8a15bcedfc39a06ca08b60ae9ded630615b895398"
+    },
+    "fixed flows": {
+      "brockett_fixed_flow": {
+        "steps": 30,
+        "step_size": 0.25,
+        "penalty": 0.0
+      },
+      "nonnegative_fixed_flow": {
+        "steps": 30,
+        "step_size": 0.25,
+        "penalty": 0.1
+      }
+    },
+    "reference seed": 0
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery"
+  ],
+  "evaluation": {
+    "split": "transfer",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "evaluation_code": "ede7096e168e79b95a9cf458ab6c3c842584abc6370d4590700334e9cbe8ca4e",
+    "backend": {
+      "device": "cuda",
+      "torch": "2.8.0+cu128",
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "networkx": "3.7",
+      "pynauty": "2.8.8.1",
+      "python": "3.12.3",
+      "deterministic": false,
+      "matmul_precision": "highest",
+      "cuda_devices": 1,
+      "cuda_tf32": false,
+      "cudnn_tf32": false,
+      "cudnn_deterministic": false,
+      "cudnn_benchmark": false
+    },
+    "pair_set": "polymer_chain_pairs"
+  },
+  "methods": {
+    "learned": {
+      "learned_flow_with_recovery": {
+        "sha256": "f6bdf8bb86ffa173c080590e3b2b9e46ba94d9494762918a176d9cca7d9f6dd3",
+        "experiment_id": "d2c375aa82325f4acd2f7545d540fb4e3402fbccf921f0ad3e94af66a0cb2731",
+        "best_step": 34000,
+        "best_validation": 0.67125,
+        "round": 1
+      },
+      "recovery_network": {
+        "sha256": "cb91deee35394add435759aa60efd8494668846591e9cac487472c37fb231afa",
+        "experiment_id": "d38d7cb6e51efa0d31b5d21505a431d127bd2f42e57b991d631546c8da1e7c45",
+        "best_step": 10000,
+        "best_validation": 0.575,
+        "round": 1
+      },
+      "spectral_score_network": {
+        "sha256": "1c3b880836fbcad846724897656aff461e7aeaf2fc6559a07a4b243eba56efbe",
+        "experiment_id": "e54e9d82e035d43fe3dcea1ec8240de88669c3621cf54c47b9b341ea35187a4f",
+        "best_step": 37000,
+        "best_validation": 0.9199999999999999,
+        "round": 1
+      },
+      "anchor_supervised_score_network": {
+        "sha256": "fedb26d10180032d3fae1b25ef51395e962911218ed354b925bea65486fa6bbd",
+        "experiment_id": "af49fce20310586aecd7a7cbd8d13d7ad5ebb1e1c4adb2c517e06f0335b0b492",
+        "best_step": 10000,
+        "best_validation": 0.9168749999999999,
+        "round": 1
+      },
+      "spectral_two_start_learned_flow": {
+        "sha256": "e642ba8a21bede50af6afca8a15bcedfc39a06ca08b60ae9ded630615b895398",
+        "experiment_id": "221b0c8bf58dffd375dbb8c142f683a8d3d88ace023eb7e85366a67e8ae21583",
+        "best_step": 30000,
+        "best_validation": 0.9800000000000001,
+        "round": 1
+      }
+    },
+    "fixed": {
+      "brockett_fixed_flow": {
+        "steps": 30,
+        "step_size": 0.25,
+        "penalty": 0.0
+      },
+      "nonnegative_fixed_flow": {
+        "steps": 30,
+        "step_size": 0.25,
+        "penalty": 0.1
+      }
+    },
+    "classical": [
+      "spectral",
+      "spectral_any_spectra",
+      "nauty",
+      "bliss",
+      "spectral_normalized",
+      "spectral_scores",
+      "spectral_anchor_search",
+      "klus_sahai_32",
+      "klus_sahai_4096",
+      "grampa",
+      "faq_uniform",
+      "faq_10_starts",
+      "faq_convex",
+      "faq_spectral"
+    ],
+    "reference_seed": 0,
+    "anchor_search": [
+      "spectral_score_network",
+      "anchor_supervised_score_network"
+    ],
+    "architecture": "fc4bde0e95d2edc6b4884cf44832543d4683cc7a2bec27f4476a70ce296e00fe"
+  },
+  "nonlearned_methods": [
+    "spectral",
+    "spectral_any_spectra",
+    "nauty",
+    "bliss",
+    "spectral_normalized",
+    "spectral_scores",
+    "spectral_anchor_search",
+    "klus_sahai_32",
+    "klus_sahai_4096",
+    "grampa",
+    "faq_uniform",
+    "faq_10_starts",
+    "faq_convex",
+    "faq_spectral"
+  ]
+}
