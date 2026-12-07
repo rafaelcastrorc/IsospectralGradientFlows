@@ -4,9 +4,9 @@ import math
 import numpy as np
 import torch
 
-from .graphs import has_odd_automorphism
-from .models.flows import _positive_integer
-from .solvers.spectral import anchored_spectral_scores
+from ..data.graphs import has_odd_automorphism
+from ..models.flows import _positive_integer
+from ..solvers.spectral import anchored_spectral_scores
 
 
 def log_sinkhorn(scores, temperature=0.2, iterations=50):

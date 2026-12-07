@@ -21,9 +21,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .evaluation import _forward_with_path, evaluate_model, model_dtype, synchronize, validation_score
-from .identity import _backend_identity, _data_fingerprint, _fingerprint, _optimizer_fingerprint
-from .pairs import make_case, sample_training_batch
+from ..benchmarks.evaluation import _forward_with_path, evaluate_model, model_dtype, synchronize, validation_score
+from ..identity import _backend_identity, _data_fingerprint, _fingerprint, _optimizer_fingerprint
+from ..data.pairs import make_case, sample_training_batch
 
 
 def _random_states():

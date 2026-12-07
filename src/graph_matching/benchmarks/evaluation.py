@@ -17,10 +17,10 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .losses import log_sinkhorn
-from .models.decoding import DecodingModel
-from .models.flows import FixedFlow
-from .permutations import (
+from ..training.losses import log_sinkhorn
+from ..models.decoding import DecodingModel
+from ..models.flows import FixedFlow
+from ..data.permutations import (
     adjacency_mismatches, is_permutation_matrix, round_scores, sinkhorn_permutation,
     verify_permutation,
 )

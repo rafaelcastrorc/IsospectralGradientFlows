@@ -108,8 +108,8 @@ evaluate and store the results:
    validation, held-out test, the three transfer pair sets, noise and larger
    graphs on validation and test, and the starting-matrix benchmark. The `TEST`
    prompt is not shown.
-3. Write the output of `graph_matching.reports.recorded_results_markdown` into the
-   recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
+3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
+   into the recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
    `tests/test_benchmark_results.py` fails while they differ from the stored results.
 4. Commit the `benchmark_results` folder and the notebook.
 
@@ -287,12 +287,14 @@ reference models keep using their rounds of weights in Section 8.
 The wheel installs three import packages. `experiment_runtime` provides device
 selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `notebook_runtime` adds Colab and Kaggle adapters and provider detection.
-`graph_matching` holds the research code the notebook imports: graph
-generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
-losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
-evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
+`graph_matching` holds the research code the notebook imports, in five
+subpackages: `data` (graph generators, pairs, frozen datasets and permutation
+utilities), `models`, `solvers` (the matching algorithms), `training` (the
+trainer, the reference objectives, checkpoints and saved rounds) and
+`benchmarks` (evaluation, the compared methods, the noise benchmark, stored
+results and reports); `identity` fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
 NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
-the tables in `reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
+the tables in `benchmarks.reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
 under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 

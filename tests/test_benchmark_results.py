@@ -8,11 +8,11 @@ import pandas as pd
 from scipy.optimize import linear_sum_assignment
 from torch import nn
 
-from graph_matching.benchmark_results import (
+from graph_matching.benchmarks.benchmark_results import (
     PAIRS, StaleBenchmarkResults, load_results, read_results, results_folder, store_results,
 )
 from graph_matching.identity import _fingerprint, _public_library_module
-from graph_matching.reports import recorded_results_markdown
+from graph_matching.benchmarks.reports import recorded_results_markdown
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 

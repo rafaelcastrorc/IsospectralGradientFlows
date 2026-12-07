@@ -14,13 +14,13 @@ except ImportError:
 else:
     import networkx as nx
 
-    from graph_matching.evaluation import evaluate_model, validation_score
-    from graph_matching.graphs import normalize_adjacency
+    from graph_matching.benchmarks.evaluation import evaluate_model, validation_score
+    from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
-    from graph_matching.losses import reference_flow_loss, reference_score_loss
+    from graph_matching.training.losses import reference_flow_loss, reference_score_loss
     from graph_matching.models.flows import FixedFlow, ReferenceLearnedFlow, ReferenceScoreNetwork
-    from graph_matching.pairs import make_case, sample_training_batch
-    from graph_matching.training import _checkpoint_matches_run, fit
+    from graph_matching.data.pairs import make_case, sample_training_batch
+    from graph_matching.training.trainer import _checkpoint_matches_run, fit
 
 # Portable fingerprints of the trainer, the reference losses and the reference models. Resuming
 # a run compares these values, so editing a function they cover starts new runs instead of

@@ -20,14 +20,14 @@ else:
     importlib.import_module("igraph")
     import networkx as nx
 
-    from graph_matching.datasets import (
+    from graph_matching.data.datasets import (
         check_pair, pair_set_fingerprint, read_pair_set, write_pair_set,
     )
-    from graph_matching.evaluation import evaluate_model, evaluate_solver
-    from graph_matching.graphs import normalize_adjacency
+    from graph_matching.benchmarks.evaluation import evaluate_model, evaluate_solver
+    from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
-    from graph_matching.losses import make_anchor_supervised_loss, two_start_loss
-    from graph_matching.methods import (
+    from graph_matching.training.losses import make_anchor_supervised_loss, two_start_loss
+    from graph_matching.benchmarks.methods import (
         FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, Method,
         certify_baselines, certify_non_isomorphic, evaluate_baselines,
         evaluate_network_anchor_search, evaluate_nonlearned,
@@ -36,8 +36,8 @@ else:
         AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
     )
     from graph_matching.models.spectral_two_start_flow import SpectralTwoStartFlow
-    from graph_matching.pairs import haar_orthogonal
-    from graph_matching.permutations import permutation_matrix, verify_permutation
+    from graph_matching.data.pairs import haar_orthogonal
+    from graph_matching.data.permutations import permutation_matrix, verify_permutation
     from graph_matching.solvers.anchor_search import (
         anchor_search_permutation, joint_color_classes, spectral_anchor_search_match,
     )

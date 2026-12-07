@@ -15,19 +15,19 @@ from typing import Callable, NamedTuple
 import pandas as pd
 
 from .evaluation import evaluate_model_with_recovery, evaluate_solver
-from .losses import (
+from ..training.losses import (
     make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
 )
-from .models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
-from .models.spectral_scores import (
+from ..models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
+from ..models.spectral_scores import (
     AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
 )
-from .models.spectral_two_start_flow import SpectralTwoStartFlow
-from .solvers.anchor_search import spectral_anchor_search_match
-from .solvers.exact import bliss_match, nauty_match
-from .solvers.klus_sahai import klus_sahai_match
-from .solvers.quadratic_assignment import faq_match, grampa_match
-from .solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
+from ..models.spectral_two_start_flow import SpectralTwoStartFlow
+from ..solvers.anchor_search import spectral_anchor_search_match
+from ..solvers.exact import bliss_match, nauty_match
+from ..solvers.klus_sahai import klus_sahai_match
+from ..solvers.quadratic_assignment import faq_match, grampa_match
+from ..solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
 
 
 class ReferenceModel(NamedTuple):

@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from ..permutations import permutation_matrix
+from ..data.permutations import permutation_matrix
 from ..solvers.anchor_search import anchor_guess_match
 from ..solvers.spectral import isospectral_scores
 from .decoding import DecodingModel

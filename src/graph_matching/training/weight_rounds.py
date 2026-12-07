@@ -13,7 +13,7 @@ import re
 import shutil
 
 from .checkpoints import load_checkpoint, sha256_file
-from .training import _overflow_safe_gradient_clipping, check_cuda_training, fit
+from .trainer import _overflow_safe_gradient_clipping, check_cuda_training, fit
 
 
 def model_folder(root, dataset_id, name):

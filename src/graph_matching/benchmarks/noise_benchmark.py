@@ -12,9 +12,9 @@ import numpy as np
 import pandas as pd
 
 from .evaluation import evaluate_model_with_recovery, result_tables
-from .graphs import normalize_adjacency
-from .models.flows import _positive_integer
-from .pairs import haar_orthogonal
+from ..data.graphs import normalize_adjacency
+from ..models.flows import _positive_integer
+from ..data.pairs import haar_orthogonal
 
 
 def edge_swap_count(level, edges):

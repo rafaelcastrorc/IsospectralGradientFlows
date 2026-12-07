@@ -21,8 +21,8 @@ import hashlib
 import numpy as np
 from scipy.optimize import linear_sum_assignment, quadratic_assignment
 
-from ..graphs import normalize_adjacency
-from ..permutations import adjacency_mismatches, best_assignment, permutation_matrix
+from ..data.graphs import normalize_adjacency
+from ..data.permutations import adjacency_mismatches, best_assignment, permutation_matrix
 from .spectral import pair_spectral_scores
 
 FAQ_STARTS = ("uniform", "convex", "spectral")

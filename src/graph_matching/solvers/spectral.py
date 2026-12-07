@@ -23,8 +23,8 @@ from functools import wraps
 import numpy as np
 import torch
 
-from ..graphs import normalize_adjacency
-from ..permutations import round_scores
+from ..data.graphs import normalize_adjacency
+from ..data.permutations import round_scores
 
 
 @contextmanager

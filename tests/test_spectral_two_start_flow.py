@@ -14,17 +14,17 @@ except ImportError:
 else:
     import networkx as nx
 
-    from graph_matching.evaluation import evaluate_model, evaluate_model_with_recovery
-    from graph_matching.graphs import has_odd_automorphism, has_unique_correspondence, normalize_adjacency
-    from graph_matching.losses import two_start_loss
-    from graph_matching.methods import REFERENCE_MODELS
+    from graph_matching.benchmarks.evaluation import evaluate_model, evaluate_model_with_recovery
+    from graph_matching.data.graphs import has_odd_automorphism, has_unique_correspondence, normalize_adjacency
+    from graph_matching.training.losses import two_start_loss
+    from graph_matching.benchmarks.methods import REFERENCE_MODELS
     from graph_matching.models.spectral_two_start_flow import SpectralTwoStartFlow, opposite_start
-    from graph_matching.pairs import haar_orthogonal, make_case
-    from graph_matching.permutations import round_scores, verify_permutation
+    from graph_matching.data.pairs import haar_orthogonal, make_case
+    from graph_matching.data.permutations import round_scores, verify_permutation
     from graph_matching.solvers.anchor_search import anchor_guess_match
     from graph_matching.solvers.spectral import isospectral_scores, spectral_match
-    from graph_matching.checkpoints import load_checkpoint
-    from graph_matching.training import fit
+    from graph_matching.training.checkpoints import load_checkpoint
+    from graph_matching.training.trainer import fit
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 # The owner's best model from the feature/new_benchmarks branch, update 29,000, kept here

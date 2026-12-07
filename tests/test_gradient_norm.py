@@ -9,7 +9,7 @@ try:
 except ImportError:
     torch = None
 else:
-    from graph_matching.training import _overflow_safe_gradient_clipping
+    from graph_matching.training.trainer import _overflow_safe_gradient_clipping
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for gradient clipping tests")

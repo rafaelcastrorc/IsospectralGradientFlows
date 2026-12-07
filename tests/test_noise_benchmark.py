@@ -19,26 +19,26 @@ except ImportError:
 else:
     import pandas as pd
 
-    from graph_matching import weight_rounds
-    from graph_matching.checkpoints import sha256_file
-    from graph_matching.evaluation import result_row
-    from graph_matching.graphs import normalize_adjacency
-    from graph_matching.methods import (
+    from graph_matching.training import weight_rounds
+    from graph_matching.training.checkpoints import sha256_file
+    from graph_matching.benchmarks.evaluation import result_row
+    from graph_matching.data.graphs import normalize_adjacency
+    from graph_matching.benchmarks.methods import (
         NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, evaluate_nonlearned,
     )
     from graph_matching.models.spectral_scores import SpectralScoreNetwork
-    from graph_matching.pairs import haar_orthogonal
-    from graph_matching.permutations import (
+    from graph_matching.data.pairs import haar_orthogonal
+    from graph_matching.data.permutations import (
         adjacency_mismatches, is_permutation_matrix, round_scores, verify_permutation,
     )
-    from graph_matching.reports import method_display_name, method_order
-    from graph_matching.noise_benchmark import (
+    from graph_matching.benchmarks.reports import method_display_name, method_order
+    from graph_matching.benchmarks.noise_benchmark import (
         edge_swap_count, evaluate_model_starts, make_noisy_cases, start_matrix,
         start_sensitivity_tables,
     )
     from graph_matching.solvers.quadratic_assignment import faq_match
     from graph_matching.solvers.spectral import spectral_match, spectral_scores
-    from graph_matching.weight_rounds import load_round, model_folder, round_folders, train_round
+    from graph_matching.training.weight_rounds import load_round, model_folder, round_folders, train_round
 
 TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
 
@@ -231,7 +231,7 @@ class NonlearnedSolvers(unittest.TestCase):
         self.assertEqual(rows["correct"].tolist(), [False])
         broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(
             solve=lambda A, B: None)}
-        with patch.dict("graph_matching.methods.NONLEARNED_METHODS", broken), \
+        with patch.dict("graph_matching.benchmarks.methods.NONLEARNED_METHODS", broken), \
                 self.assertRaisesRegex(RuntimeError, "found no match"):
             evaluate_nonlearned(["nauty"], [case], anchor_states=1)
 
@@ -260,7 +260,7 @@ class SeveralStarts(unittest.TestCase):
                     for case in reversed(cases)]
             return pd.DataFrame(rows)
 
-        patcher = patch("graph_matching.noise_benchmark.evaluate_model_with_recovery",
+        patcher = patch("graph_matching.benchmarks.noise_benchmark.evaluate_model_with_recovery",
                         evaluate_model_with_recovery)
         patcher.start()
         self.addCleanup(patcher.stop)

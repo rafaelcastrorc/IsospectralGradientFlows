@@ -15,7 +15,7 @@ import pickle
 
 import numpy as np
 
-from .identity import _data_fingerprint
+from ..identity import _data_fingerprint
 from .permutations import verify_permutation
 
 _PAIR_ARRAYS = ("A", "B", "A_raw", "B_raw", "P", "T0")
