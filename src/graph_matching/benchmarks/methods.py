@@ -9,12 +9,16 @@ The names here key every result row; `METHOD_NAMES` gives the label that heads e
 method's result tables.
 """
 from functools import partial
+import inspect
 import time
-from typing import Callable, NamedTuple
+from typing import Callable, NamedTuple, Optional
 
 import pandas as pd
 
 from .evaluation import evaluate_model_with_recovery, evaluate_solver
+from .noise_benchmark import evaluate_model_starts
+from ..identity import _fingerprint
+from ..models.decoding import DecodingModel
 from ..training.losses import (
     make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
 )
@@ -180,40 +184,33 @@ METHOD_NAMES = {
 }
 
 
-def evaluate_nonlearned(names, cases, *, anchor_states, seed=0):
-    """Evaluate the named nonlearned methods, with pairs solved in parallel worker processes.
+def evaluate_nonlearned_method(name, method, cases, *, anchor_states, seed=0):
+    """Evaluate one nonlearned method, with pairs solved in parallel worker processes.
 
     Args:
-        names: Keys of `NONLEARNED_METHODS`.
+        name: Key of the method in `NONLEARNED_METHODS`, recorded in every row.
+        method: The method, `NONLEARNED_METHODS[name]`.
         cases: Frozen isomorphic pairs, or noisy copies of them.
-        anchor_states: State budget of every anchor search (`ANCHOR_STATES`).
+        anchor_states: State budget of an anchor search (`ANCHOR_STATES`); other methods
+            ignore it.
         seed: Seed recorded in every row.
 
     Raises:
         RuntimeError: An exact method found no match for a pair whose planted
             permutation maps A onto the observed B, so the method or its library is broken.
     """
-    unknown = [name for name in names if name not in NONLEARNED_METHODS]
-    if unknown:
-        raise ValueError(f"Unknown nonlearned methods: {unknown}")
-    if not names:
-        return pd.DataFrame()
-    frames = []
-    for name in names:
-        method = NONLEARNED_METHODS[name]
-        solve = method.solve
-        if method.anchor_search:
-            solve = partial(solve, max_states=anchor_states)
-        rows = evaluate_solver(solve, cases, name=name, seed=seed, timing="single_pair_cpu",
-                               processes=-1).assign(recovery=method.recovery)
-        # Check exact methods on the pairs the planted permutation still maps A onto. A noisy
-        # copy isomorphic to A only under another permutation is not checked.
-        missed = rows["planted_mismatched_edges"].eq(0) & rows["mismatched_edges"].ne(0)
-        if method.exact and missed.any():
-            raise RuntimeError(f"{name} found no match for isomorphic pairs "
-                               f"{rows.loc[missed, 'case_id'].tolist()[:5]}.")
-        frames.append(rows)
-    return pd.concat(frames, ignore_index=True)
+    solve = method.solve
+    if method.anchor_search:
+        solve = partial(solve, max_states=anchor_states)
+    rows = evaluate_solver(solve, cases, name=name, seed=seed, timing="single_pair_cpu",
+                           processes=-1).assign(recovery=method.recovery)
+    # Check exact methods on the pairs the planted permutation still maps A onto. A noisy
+    # copy isomorphic to A only under another permutation is not checked.
+    missed = rows["planted_mismatched_edges"].eq(0) & rows["mismatched_edges"].ne(0)
+    if method.exact and missed.any():
+        raise RuntimeError(f"{name} found no match for isomorphic pairs "
+                           f"{rows.loc[missed, 'case_id'].tolist()[:5]}.")
+    return rows
 
 
 def evaluate_network_anchor_search(model, cases, *, name, anchor_states, seed=0):
@@ -240,74 +237,157 @@ def anchor_search_networks(names):
             if name in REFERENCE_MODELS and REFERENCE_MODELS[name].anchor_search]
 
 
-def evaluate_baselines(models, names, cases, *, device, seed, anchor_states, settings):
-    """Evaluate every baseline of a comparison on frozen isomorphic pairs or their noisy copies.
+class BaselineEvaluation(NamedTuple):
+    """One baseline method of a comparison, with what its result rows depend on.
+
+    Attributes:
+        name: Method name recorded in its rows.
+        identity: Everything besides the pairs that can change the method's rows, part by
+            part: "code" (portable fingerprint of the function that produces the rows),
+            "model" (fingerprint of a model's code, configuration and weights; absent for
+            nonlearned methods), "settings" (only the evaluation settings the method reads)
+            and "seed".
+        evaluate: Function from pairs to the method's rows.
+        certify: For an exact method, function from non-isomorphic pairs to its
+            certificate rows; None otherwise.
+    """
+
+    name: str
+    identity: dict
+    evaluate: Callable
+    certify: Optional[Callable] = None
+
+
+def _code(*objects):
+    """Portable fingerprint of code that names library objects by their public paths, so
+    results stored on one machine are recognized on another with other library versions."""
+    return _fingerprint(*objects, portable=True, public_library_paths=True)
+
+
+# The evaluation settings of `evaluate_model_with_recovery`.
+_RECOVERY_SETTINGS = ("recovery_method", "batch_size", "sinkhorn_temperature",
+                      "sinkhorn_iterations")
+
+
+def _model_settings(model, settings):
+    """The evaluation settings that `evaluate_model_with_recovery` reads for this model, with
+    the defaults of those not given."""
+    defaults = {key: parameter.default for key, parameter
+                in inspect.signature(evaluate_model_with_recovery).parameters.items()
+                if key in _RECOVERY_SETTINGS}
+    settings = {**defaults, **settings}
+    if isinstance(model, DecodingModel):
+        keys = ("batch_size",)
+    elif settings["recovery_method"] == "sinkhorn":
+        keys = _RECOVERY_SETTINGS
+    else:
+        keys = ("recovery_method", "batch_size")
+    return {key: settings[key] for key in keys}
+
+
+def baseline_evaluations(models, names, *, device, seed, anchor_states, settings, starts=None):
+    """Every baseline method of a comparison, each with the identity of its own rows.
+
+    A method's identity covers only its own code, model and the settings it reads, so
+    adding, changing or retraining one method leaves the identity of every other one
+    unchanged.
 
     Args:
         models: Loaded reference models and fixed flows, keyed by their names.
         names: Keys of the nonlearned methods to evaluate (`BASELINE_METHODS`).
-        cases: Frozen isomorphic pairs, or noisy copies of them.
         device: Device the models run on.
         seed: Seed of the reference checkpoints, recorded in every row.
         anchor_states: State budget of every anchor search (`ANCHOR_STATES`).
         settings: Keyword settings of `evaluate_model_with_recovery`: recovery rule,
             Sinkhorn temperature and iterations, and batch size.
+        starts: For the starting-matrix benchmark, the number of starts per pair; it
+            evaluates only the models, with `evaluate_model_starts`. None evaluates every
+            baseline once per pair.
     """
-    return pd.concat([
-        *[evaluate_model_with_recovery(model, cases, device, name=name, seed=seed, **settings)
-          for name, model in models.items()],
-        evaluate_nonlearned(names, cases, anchor_states=anchor_states, seed=seed),
-        *[evaluate_network_anchor_search(models[name], cases, name=name,
-                                         anchor_states=anchor_states, seed=seed)
-          for name in anchor_search_networks(models)],
-    ], ignore_index=True)
-
-
-def certify_baselines(names, cases):
-    """Certify non-isomorphic pairs with the exact methods among `names`.
-
-    Args:
-        names: Keys of the nonlearned methods in the comparison (`BASELINE_METHODS`).
-        cases: Frozen pairs whose planted permutation `P` is None.
-
-    Returns:
-        The rows of `certify_non_isomorphic`, or None when there are no such pairs or no
-        exact method among `names`.
-    """
-    exact = [name for name in names if NONLEARNED_METHODS[name].exact]
-    if not cases or not exact:
-        return None
-    return certify_non_isomorphic(exact, cases)
-
-
-def certify_non_isomorphic(names, cases):
-    """Run exact methods on non-isomorphic pairs and time each certificate.
-
-    Only an exact method can show that two graphs are not isomorphic, so the other
-    methods are evaluated on isomorphic pairs alone.
-
-    Args:
-        names: Keys of exact methods in `NONLEARNED_METHODS`.
-        cases: Frozen pairs whose planted permutation `P` is None.
-
-    Returns:
-        One row per method and pair. An exact method that matches a pair labeled
-        non-isomorphic raises an error, because the pair set would be wrong.
-    """
-    rows = []
+    unknown = [name for name in names if name not in NONLEARNED_METHODS]
+    if unknown:
+        raise ValueError(f"Unknown nonlearned methods: {unknown}")
+    evaluations = []
+    for name, model in models.items():
+        identity = dict(model=_code(model), settings=_model_settings(model, settings), seed=seed)
+        if starts is None:
+            identity["code"] = _code(evaluate_model_with_recovery)
+            evaluate = partial(evaluate_model_with_recovery, model, device=device, name=name,
+                               seed=seed, **settings)
+        else:
+            identity.update(code=_code(evaluate_model_starts), starts=starts)
+            evaluate = partial(evaluate_model_starts, model, device=device, name=name, seed=seed,
+                               starts=starts, **settings)
+        evaluations.append(BaselineEvaluation(name, identity, evaluate))
+    if starts is not None:
+        return evaluations
     for name in names:
         method = NONLEARNED_METHODS[name]
-        if not method.exact:
-            raise ValueError(f"{name} cannot certify that graphs are not isomorphic.")
-        for case in cases:
-            if case["P"] is not None:
-                raise ValueError(f"Pair {case['case_id']} is isomorphic.")
-            started = time.perf_counter()
-            permutation = method.solve(case["A_raw"], case["B_raw"])
-            seconds = time.perf_counter() - started
-            if permutation is not None:
-                raise RuntimeError(f"{name} matched pair {case['case_id']}, "
-                                   "which the pair set labels non-isomorphic.")
-            rows.append(dict(method=name, case_id=case["case_id"], family=case["family"],
-                             n=case["n"], certified=True, seconds=seconds))
+        method_settings = dict(anchor_states=anchor_states) if method.anchor_search else {}
+        # An exact method's record also covers its certificates on non-isomorphic pairs.
+        producers = (evaluate_nonlearned_method, certify_method) if method.exact else (
+            evaluate_nonlearned_method,)
+        identity = dict(code=_code(*producers, method), settings=method_settings, seed=seed)
+        evaluate = partial(evaluate_nonlearned_method, name, method, anchor_states=anchor_states,
+                           seed=seed)
+        certify = partial(certify_method, name, method) if method.exact else None
+        evaluations.append(BaselineEvaluation(name, identity, evaluate, certify))
+    for name in anchor_search_networks(models):
+        identity = dict(code=_code(evaluate_network_anchor_search), model=_code(models[name]),
+                        settings=dict(anchor_states=anchor_states), seed=seed)
+        evaluate = partial(evaluate_network_anchor_search, models[name], name=name,
+                           anchor_states=anchor_states, seed=seed)
+        evaluations.append(BaselineEvaluation(f"{name}_anchor_search", identity, evaluate))
+    return evaluations
+
+
+def evaluate_baselines(evaluations, cases, non_isomorphic=()):
+    """Rows of baseline methods on isomorphic pairs, and the exact methods' certificates.
+
+    Args:
+        evaluations: Methods from `baseline_evaluations`.
+        cases: Frozen isomorphic pairs, or noisy copies of them.
+        non_isomorphic: Frozen pairs whose planted permutation `P` is None. Only exact
+            methods can show that two graphs are not isomorphic, so the other methods are
+            evaluated on isomorphic pairs alone.
+
+    Returns:
+        The rows of every method in the order given, and the certificate rows of the exact
+        methods, or None when there are no non-isomorphic pairs or no exact method.
+    """
+    if not evaluations:
+        return pd.DataFrame(), None
+    rows = pd.concat([evaluation.evaluate(cases) for evaluation in evaluations],
+                     ignore_index=True)
+    certificates = [evaluation.certify(non_isomorphic) for evaluation in evaluations
+                    if evaluation.certify is not None and non_isomorphic]
+    return rows, pd.concat(certificates, ignore_index=True) if certificates else None
+
+
+def certify_method(name, method, cases):
+    """Run one exact method on non-isomorphic pairs and time each certificate.
+
+    Args:
+        name: Key of the method in `NONLEARNED_METHODS`, recorded in every row.
+        method: The method, `NONLEARNED_METHODS[name]`.
+        cases: Frozen pairs whose planted permutation `P` is None.
+
+    Returns:
+        One row per pair. A match of a pair labeled non-isomorphic raises an error,
+        because the pair set would be wrong.
+    """
+    if not method.exact:
+        raise ValueError(f"{name} cannot certify that graphs are not isomorphic.")
+    rows = []
+    for case in cases:
+        if case["P"] is not None:
+            raise ValueError(f"Pair {case['case_id']} is isomorphic.")
+        started = time.perf_counter()
+        permutation = method.solve(case["A_raw"], case["B_raw"])
+        seconds = time.perf_counter() - started
+        if permutation is not None:
+            raise RuntimeError(f"{name} matched pair {case['case_id']}, "
+                               "which the pair set labels non-isomorphic.")
+        rows.append(dict(method=name, case_id=case["case_id"], family=case["family"],
+                         n=case["n"], certified=True, seconds=seconds))
     return pd.DataFrame(rows)

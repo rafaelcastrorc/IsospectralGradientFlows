@@ -24,7 +24,8 @@ else:
     from graph_matching.benchmarks.evaluation import result_row
     from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.benchmarks.methods import (
-        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, evaluate_nonlearned,
+        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, baseline_evaluations,
+        evaluate_baselines,
     )
     from graph_matching.models.spectral_scores import SpectralScoreNetwork
     from graph_matching.data.pairs import haar_orthogonal
@@ -227,13 +228,20 @@ class NonlearnedSolvers(unittest.TestCase):
         # of the method, because the planted relabeling does not map A onto it either.
         case = frozen_case(SPIDER, "spider", unique=True)
         noisy = make_noisy_cases([case], "1 swap", 0, 5)
-        rows = evaluate_nonlearned(["nauty"], noisy, anchor_states=1)
+        def nauty_rows(cases):
+            evaluations = baseline_evaluations({}, ["nauty"], device="cpu", seed=0,
+                                               anchor_states=1, settings={})
+            return evaluate_baselines(evaluations, cases)[0]
+
+        rows = nauty_rows(noisy)
         self.assertEqual(rows["correct"].tolist(), [False])
-        broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(
-            solve=lambda A, B: None)}
+        def no_match(A, B):
+            return None
+
+        broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(solve=no_match)}
         with patch.dict("graph_matching.benchmarks.methods.NONLEARNED_METHODS", broken), \
                 self.assertRaisesRegex(RuntimeError, "found no match"):
-            evaluate_nonlearned(["nauty"], [case], anchor_states=1)
+            nauty_rows([case])
 
     def test_faq_random_starts(self):
         case = frozen_case(SPIDER, "spider", unique=True)

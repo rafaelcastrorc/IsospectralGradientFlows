@@ -84,30 +84,34 @@ so new rounds outlast the session. Commit the new round folders to share them.
 
 The notebook does not evaluate the baselines by default. Sections 10 and 12 load
 the results stored in the repository's `benchmark_results/<dataset>/<benchmark>/`.
-Each benchmark folder holds the following files:
+Each benchmark folder holds the pairs and one folder per method:
 
 - `pairs.csv.gz`: what describes each pair, such as its family, size and noise.
-- `pair_results.csv.gz`: every baseline's results on each pair.
-- `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
-  transfer pair sets.
-- `comparison.json`: what the rows depend on (the pairs, the evaluation settings,
-  the method and model code, the hashes of the trained weights) and the runtime
-  that produced them. Library functions are identified by their public names, so
-  other library versions load the same results.
+- `pairs.json`: what the pairs depend on (the split, the dataset, the pair
+  fingerprints and the noise settings).
+- `<method>/results.csv.gz`: the method's results on each pair.
+- `<method>/non_isomorphic_results.csv.gz`: an exact method's certificates, for
+  the transfer pair sets.
+- `<method>/record.json`: what the method's rows depend on besides the pairs (its
+  code, its model's code, configuration and trained weights, the evaluation settings
+  it reads, and the seed) and the runtime that produced them. Library functions are
+  identified by their public names, so other library versions load the same results.
 
-A model from Section 11 still runs and is compared with these rows.
+Each method's record covers that method alone. Adding a reference model, or
+retraining or editing one method, leaves the stored rows of every other method in
+place. A model from Section 11 still runs and is compared with these rows.
 
-When the stored results no longer match, for example after a reference model is
-retrained or a method is edited, the notebook stops and names what changed. To
-evaluate and store the results:
+When a method's stored rows are missing or no longer match, the notebook stops and
+names each such method and what changed. To evaluate and store them:
 
 1. In Section 7.1, set `STORE_BENCHMARK_RESULTS = True`, keep
    `QUICK_CHECK = False`, and set `DATA_SOURCE` to `"reference"` or
    `"hard_families"`.
-2. Run Sections 1–12. They evaluate every baseline benchmark of that dataset:
-   validation, held-out test, the three transfer pair sets, noise and larger
-   graphs on validation and test, and the starting-matrix benchmark. The `TEST`
-   prompt is not shown.
+2. Run Sections 1–12. For every baseline benchmark of that dataset (validation,
+   held-out test, the three transfer pair sets, noise and larger graphs on
+   validation and test, and the starting-matrix benchmark), they evaluate and store
+   only the methods whose rows are missing or no longer match, and load the
+   others. The `TEST` prompt is not shown.
 3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
    into the recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
    `tests/test_benchmark_results.py` fails while they differ from the stored results.

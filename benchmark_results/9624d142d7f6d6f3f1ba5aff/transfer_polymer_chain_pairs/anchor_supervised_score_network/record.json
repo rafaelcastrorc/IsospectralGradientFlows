@@ -1,0 +1,54 @@
+{
+  "identity": {
+    "model": "bc44b4f9965438647d3ecb0ba00df66c287cb99109507d6691f397159bea793a",
+    "settings": {
+      "recovery_method": "hungarian",
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery"
+  ],
+  "backend": {
+    "device": "cuda",
+    "torch": "2.8.0+cu128",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "networkx": "3.7",
+    "pynauty": "2.8.8.1",
+    "python": "3.12.3",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 1,
+    "cuda_tf32": false,
+    "cudnn_tf32": false,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false
+  },
+  "trained round": {
+    "sha256": "fedb26d10180032d3fae1b25ef51395e962911218ed354b925bea65486fa6bbd",
+    "experiment_id": "af49fce20310586aecd7a7cbd8d13d7ad5ebb1e1c4adb2c517e06f0335b0b492",
+    "best_step": 10000,
+    "best_validation": 0.9168749999999999,
+    "round": 1
+  }
+}

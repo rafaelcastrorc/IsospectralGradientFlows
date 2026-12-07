@@ -340,14 +340,14 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
     """
     test, transfer, noise = [], [], []
     for title, dataset_id in datasets:
-        rows, _ = read_results(results_folder(root, dataset_id, "test"))
+        rows, _, _ = read_results(results_folder(root, dataset_id, "test"))
         test.append(f"#### {title}: {rows['case_id'].nunique():,} test pairs\n\n"
                     f"##### Macro accuracy\n\n{_macro_markdown(rows)}")
         for name in transfer_pair_sets:
-            rows, _ = read_results(results_folder(root, dataset_id, f"transfer_{name}"))
+            rows, _, _ = read_results(results_folder(root, dataset_id, f"transfer_{name}"))
             transfer.append(f"#### {title} models: `{name}`, {rows['case_id'].nunique():,} isomorphic pairs"
                             f"\n\n##### Macro accuracy\n\n{_macro_markdown(rows)}")
-        rows, _ = read_results(results_folder(root, dataset_id, "noise_test"))
+        rows, _, _ = read_results(results_folder(root, dataset_id, "noise_test"))
         noise.append(f"#### {title}\n\n##### Macro accuracy over family–size groups, by noise level"
                      f"\n\n{_noise_macro_markdown(rows)}")
     return {"test": "\n\n".join(test), "transfer": "\n\n".join(transfer),

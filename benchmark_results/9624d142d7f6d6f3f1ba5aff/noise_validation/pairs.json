@@ -1,0 +1,69 @@
+{
+  "identity": {
+    "split": "validation",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "54ee651887ba5bde2385c2c3fdc5a611789c066d6f79d43e0a182c1a6158c03c",
+    "noise benchmark": {
+      "noise_levels": [
+        "clean",
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "draws": 3,
+      "seed": 20261203,
+      "larger_sizes": [
+        96,
+        128,
+        256
+      ],
+      "larger_per_family": {
+        "validation": 16,
+        "test": 64
+      },
+      "generator_code": "93eceba684944c1e0b32ef2608d0378fbee6e7135f60bf2c8c65c6e0dffeed97"
+    }
+  },
+  "evaluation": {
+    "split": "validation",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "54ee651887ba5bde2385c2c3fdc5a611789c066d6f79d43e0a182c1a6158c03c",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "noise_benchmark": {
+      "noise_levels": [
+        "clean",
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "draws": 3,
+      "seed": 20261203,
+      "larger_sizes": [
+        96,
+        128,
+        256
+      ],
+      "larger_per_family": {
+        "validation": 16,
+        "test": 64
+      },
+      "generator_code": "93eceba684944c1e0b32ef2608d0378fbee6e7135f60bf2c8c65c6e0dffeed97"
+    }
+  },
+  "case_fingerprints": {
+    "frozen pairs": "54ee651887ba5bde2385c2c3fdc5a611789c066d6f79d43e0a182c1a6158c03c",
+    "96 vertices": "7b890987a0c7aa84e0abc7ed52668d48e67627dd258b487953960809cee5af21",
+    "128 vertices": "4658b578aee9739991d78104c4a314efa094ca61c37efb69f8492a5c38ef5410",
+    "256 vertices": "1d6d252c087574b8538fa5b5d91876629abe805be2fc214c8fc4a3c24a30998e"
+  }
+}

@@ -29,9 +29,11 @@ else:
     from graph_matching.training.losses import make_anchor_supervised_loss, two_start_loss
     from graph_matching.benchmarks.methods import (
         FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, Method,
-        certify_baselines, certify_non_isomorphic, evaluate_baselines,
-        evaluate_network_anchor_search, evaluate_nonlearned,
+        baseline_evaluations, certify_method, evaluate_baselines, evaluate_network_anchor_search,
+        evaluate_nonlearned_method,
     )
+    from graph_matching.benchmarks.evaluation import evaluate_model_with_recovery
+    from graph_matching.benchmarks.noise_benchmark import evaluate_model_starts
     from graph_matching.models.spectral_scores import (
         AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
     )
@@ -44,6 +46,13 @@ else:
     from graph_matching.solvers.quadratic_assignment import faq_match
     from graph_matching.solvers.spectral import (anchored_spectral_scores, isospectral_scores,
                                                  spectral_match, spectral_scores)
+
+
+def nonlearned_rows(names, cases, anchor_states):
+    """Rows of the named nonlearned methods, evaluated as in a comparison."""
+    evaluations = baseline_evaluations({}, names, device=torch.device("cpu"), seed=0,
+                                       anchor_states=anchor_states, settings={})
+    return evaluate_baselines(evaluations, cases)[0]
 
 
 def adjacency(graph):
@@ -77,7 +86,7 @@ class MatchingMethods(unittest.TestCase):
 
     def test_every_method_matches_a_relabeled_rigid_graph(self):
         case = relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=3)), seed=4)
-        rows = evaluate_nonlearned(list(NONLEARNED_METHODS), [case], anchor_states=32)
+        rows = nonlearned_rows(list(NONLEARNED_METHODS), [case], anchor_states=32)
         self.assertEqual(set(rows["method"]), set(NONLEARNED_METHODS))
         failed = rows.loc[~rows["correct"], "method"].tolist()
         # FAQ from the uniform start is a local method and may stop at a wrong vertex.
@@ -126,24 +135,28 @@ class MatchingMethods(unittest.TestCase):
     def test_exact_methods_certify_non_isomorphic_pairs(self):
         path, star = adjacency(nx.path_graph(5)), adjacency(nx.star_graph(4))
         case = relabeled_pair(path, seed=0, other=star)
-        rows = certify_non_isomorphic(["nauty", "bliss"], [case])
-        self.assertTrue(rows["certified"].all())
+        for name in ("nauty", "bliss"):
+            rows = certify_method(name, NONLEARNED_METHODS[name], [case])
+            self.assertTrue(rows["certified"].all())
         with self.assertRaisesRegex(ValueError, "cannot certify"):
-            certify_non_isomorphic(["spectral"], [case])
+            certify_method("spectral", NONLEARNED_METHODS["spectral"], [case])
         with self.assertRaisesRegex(ValueError, "is isomorphic"):
-            certify_non_isomorphic(["nauty"], [relabeled_pair(path, seed=0)])
+            certify_method("nauty", NONLEARNED_METHODS["nauty"], [relabeled_pair(path, seed=0)])
         # A pair labeled non-isomorphic that an exact method matches means a wrong label.
         mislabeled = dict(relabeled_pair(path, seed=0), P=None)
         for name in ("nauty", "bliss"):
             with self.assertRaisesRegex(RuntimeError, "labels non-isomorphic"):
-                certify_non_isomorphic([name], [mislabeled])
+                certify_method(name, NONLEARNED_METHODS[name], [mislabeled])
 
     def test_an_exact_method_that_misses_an_isomorphic_pair_stops_the_evaluation(self):
         case = relabeled_pair(adjacency(nx.path_graph(5)), seed=0)
-        broken = Method(lambda A, B: None, "canonical_label", exact=True)
+        def no_match(A, B):
+            return None
+
+        broken = Method(no_match, "canonical_label", exact=True)
         with patch.dict(NONLEARNED_METHODS, nauty=broken):
             with self.assertRaisesRegex(RuntimeError, "found no match"):
-                evaluate_nonlearned(["nauty"], [case], anchor_states=32)
+                nonlearned_rows(["nauty"], [case], anchor_states=32)
 
     def test_spectral_scores_of_a_pair_do_not_depend_on_its_batch(self):
         # A batched eigendecomposition on the CPU can return another basis for a repeated
@@ -184,7 +197,7 @@ class MatchingMethods(unittest.TestCase):
         # search needs more than one anchor list.
         case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
         for states, expected in ((1, False), (32, True)):
-            rows = evaluate_nonlearned(["spectral_anchor_search"], [case], anchor_states=states)
+            rows = nonlearned_rows(["spectral_anchor_search"], [case], anchor_states=states)
             self.assertEqual(rows["correct"].tolist(), [expected])
 
     def test_color_refinement_rejects_anchors_no_match_extends(self):
@@ -282,21 +295,76 @@ class ReferenceModels(unittest.TestCase):
         case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
         models = {"spectral_score_network": SpectralScoreNetwork(width=4, depth=2, seed=0).eval(),
                   "recovery_network": REFERENCE_MODELS["recovery_network"].build(seed=0).eval()}
-        rows = evaluate_baselines(models, ["nauty"], [case], device=torch.device("cpu"), seed=0,
-                                  anchor_states=1, settings={})
+        rows, _ = evaluate_baselines(baseline_evaluations(
+            models, ["nauty"], device=torch.device("cpu"), seed=0, anchor_states=1, settings={}),
+            [case])
         self.assertEqual(sorted(rows["method"]), ["nauty", "recovery_network", "spectral_score_network",
                                                   "spectral_score_network_anchor_search"])
         # One anchor list cannot match this relabeled Petersen graph: the budget reached it.
         self.assertFalse(rows.set_index("method").loc["spectral_score_network_anchor_search",
                                                       "correct"])
 
-    def test_certify_baselines_runs_only_the_exact_methods(self):
+    def test_each_method_is_identified_by_its_own_inputs_only(self):
+        settings = dict(recovery_method="hungarian", sinkhorn_temperature=0.1,
+                        sinkhorn_iterations=50, batch_size=16)
+        recovery = REFERENCE_MODELS["recovery_network"].build(seed=0).eval()
+        spectral = SpectralScoreNetwork(width=4, depth=2, seed=0).eval()
+        names = ["nauty", "spectral_anchor_search"]
+
+        def identities(models, **changes):
+            options = dict(device=torch.device("cpu"), seed=0, anchor_states=32,
+                           settings=settings)
+            options.update(changes)
+            return {evaluation.name: evaluation.identity
+                    for evaluation in baseline_evaluations(models, names, **options)}
+
+        before = identities({"recovery_network": recovery})
+        # A new reference model adds its own methods and leaves the others unchanged.
+        added = identities({"recovery_network": recovery, "spectral_score_network": spectral})
+        self.assertEqual(set(added) - set(before),
+                         {"spectral_score_network", "spectral_score_network_anchor_search"})
+        self.assertEqual({name: added[name] for name in before}, before)
+        # Retrained weights change only the identities of the methods that use them.
+        retrained = SpectralScoreNetwork(width=4, depth=2, seed=1).eval()
+        changed = identities({"recovery_network": recovery, "spectral_score_network": retrained})
+        self.assertEqual({name for name in changed if changed[name] != added[name]},
+                         {"spectral_score_network", "spectral_score_network_anchor_search"})
+        # A setting changes only the methods that read it.
+        unread = identities({"recovery_network": recovery}, settings={**settings,
+                                                                      "sinkhorn_temperature": 1.0})
+        self.assertEqual(unread, before)
+        anchors = identities({"recovery_network": recovery, "spectral_score_network": spectral},
+                             anchor_states=4)
+        self.assertEqual({name for name in anchors if anchors[name] != added[name]},
+                         {"spectral_anchor_search", "spectral_score_network_anchor_search"})
+        batches = identities({"recovery_network": recovery}, settings={**settings, "batch_size": 8})
+        self.assertEqual({name for name in batches if batches[name] != before[name]},
+                         {"recovery_network"})
+
+    def test_starting_matrix_evaluations_cover_only_the_models(self):
+        recovery = REFERENCE_MODELS["recovery_network"].build(seed=0).eval()
+        evaluations = baseline_evaluations({"recovery_network": recovery}, ["nauty"],
+                                           device=torch.device("cpu"), seed=0, anchor_states=32,
+                                           settings={}, starts=3)
+        self.assertEqual([evaluation.name for evaluation in evaluations], ["recovery_network"])
+        self.assertEqual(evaluations[0].identity["starts"], 3)
+        case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
+        self.assertEqual(sorted(evaluations[0].evaluate([case])["start"]), [0, 1, 2])
+
+    def test_only_the_exact_methods_certify_non_isomorphic_pairs(self):
+        case = relabeled_pair(adjacency(nx.path_graph(5)), seed=1)
         non_isomorphic = relabeled_pair(adjacency(nx.path_graph(5)), seed=0,
                                         other=adjacency(nx.star_graph(4)))
-        self.assertIsNone(certify_baselines(["spectral"], [non_isomorphic]))
-        self.assertIsNone(certify_baselines(["spectral", "nauty"], []))
-        certificates = certify_baselines(["spectral", "nauty"], [non_isomorphic])
-        self.assertEqual(certificates["method"].tolist(), ["nauty"])
+
+        def certificates(names, pairs):
+            evaluations = baseline_evaluations({}, names, device=torch.device("cpu"), seed=0,
+                                               anchor_states=1, settings={})
+            return evaluate_baselines(evaluations, [case], pairs)[1]
+
+        self.assertIsNone(certificates(["spectral"], [non_isomorphic]))
+        self.assertIsNone(certificates(["spectral", "nauty"], []))
+        self.assertEqual(certificates(["spectral", "nauty"], [non_isomorphic])["method"].tolist(),
+                         ["nauty"])
 
     def test_every_method_has_one_table_label(self):
         names = [*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS,
@@ -372,25 +440,23 @@ class AcceleratorScoring(unittest.TestCase):
                 self.assertTrue(torch.equal(device_scores[name].cpu(), route(A, B)))
 
 
-# Portable fingerprints of the code the comparison and the trainer identify. A saved
-# baseline comparison is reused only while its identity is unchanged, and a training run
-# resumes only while its model and loss fingerprints are unchanged; a change to either
-# value means earlier comparisons rerun or earlier runs start over.
-COMPARISON_METHODS_IDENTITY = "8d9d791198c23410bfe8684751c6bf34aaa2a6184529bb56663ac4dd763818eb"
+# Portable fingerprints of the code the stored results and the trainer identify. Stored
+# baseline rows load only while the code that produced them is unchanged, and a training
+# run resumes only while its model and loss fingerprints are unchanged; a change to either
+# value means the stored rows of the methods using that code are evaluated again, or
+# earlier runs start over.
+STORED_RESULTS_CODE_IDENTITY = "63585e77305e695b8b699a82dfe4174286afd199c8ace15f6c07efd005006889"
 SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
 TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for experiment identities")
 class Identities(unittest.TestCase):
-    def test_comparison_identity_of_the_methods_is_unchanged(self):
-        identity = _fingerprint(evaluate_baselines, certify_baselines, portable=True)
-        self.assertEqual(identity, COMPARISON_METHODS_IDENTITY)
-
-    def test_comparison_folders_can_be_named_by_the_methods(self):
-        # The notebook names comparison folders by the non-portable fingerprint, which
-        # raises if any value the baselines reach cannot be identified.
-        self.assertEqual(len(_fingerprint(evaluate_baselines, certify_baselines)), 64)
+    def test_code_of_the_stored_results_is_unchanged(self):
+        identity = _fingerprint(evaluate_model_with_recovery, evaluate_model_starts,
+                                evaluate_nonlearned_method, evaluate_network_anchor_search,
+                                certify_method, portable=True, public_library_paths=True)
+        self.assertEqual(identity, STORED_RESULTS_CODE_IDENTITY)
 
     def test_training_identity_of_the_spectral_networks_is_unchanged(self):
         model = AnchorSupervisedScoreNetwork(width=32, depth=3, seed=0)
