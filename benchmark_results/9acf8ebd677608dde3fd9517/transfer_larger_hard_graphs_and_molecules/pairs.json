@@ -1,0 +1,21 @@
+{
+  "identity": {
+    "split": "transfer",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "97b5e6db4055aec82807a38af101a119ede5e073b274db342a7b732f236a6e1c",
+    "pair_set": "larger_hard_graphs_and_molecules"
+  },
+  "evaluation": {
+    "split": "transfer",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "97b5e6db4055aec82807a38af101a119ede5e073b274db342a7b732f236a6e1c",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "pair_set": "larger_hard_graphs_and_molecules"
+  }
+}

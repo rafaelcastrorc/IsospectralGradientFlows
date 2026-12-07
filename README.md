@@ -9,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.1-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.2-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
    archive where the notebook can find them.
@@ -31,8 +31,8 @@ tables. [Download the experiment archive](gi_experiments.zip).
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
    order. Section 8 loads and verifies the latest round of weights of each
    reference model trained on the selected dataset. Section 10.1 shows the stored
-   baseline results on the frozen validation pairs. Section 10.2 shows the recorded test results
-   for the reference baselines.
+   baseline results on the frozen validation pairs. Sections 10.2, 10.3 and 12.3 show the
+   recorded held-out test, transfer and noise test results of the baselines of both datasets.
 
 The weights of each model are stored by dataset, with one subfolder per round:
 
@@ -45,9 +45,30 @@ trained_weights/
 │   ├── recovery_network/round_1/
 │   ├── spectral_score_network/round_1/
 │   ├── anchor_supervised_score_network/round_1/
-│   └── spectral_two_start_learned_flow/round_1/
+│   ├── spectral_two_start_learned_flow/round_1/
+│   └── schrodinger_bridge/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    └── the same five models
+    └── the same six models
+```
+
+A round is one complete training run of a model. Its `best.pt` holds the
+weights of the update with the highest validation score. Retraining a model in
+Section 8 adds the next round, such as `round_2`, and leaves earlier rounds
+unchanged. Section 8 and `graph_matching.training.weight_rounds.load_latest_rounds`
+always load the latest round of each model. Outside the notebook, name the
+dataset with `FrozenDataset` from `graph_matching.data.datasets`:
+
+```python
+import torch
+
+from graph_matching.benchmarks.methods import REFERENCE_MODELS
+from graph_matching.data.datasets import FrozenDataset
+from graph_matching.training.weight_rounds import load_latest_rounds
+
+name = "spectral_two_start_learned_flow"
+models, checkpoints, missing = load_latest_rounds(
+    {name: REFERENCE_MODELS[name]}, "trained_weights", FrozenDataset.REFERENCE,
+    seed=0, device="cuda" if torch.cuda.is_available() else "cpu")
 ```
 
 `round.json` records the experiment identifier, the selected update, the
@@ -58,15 +79,17 @@ at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 On pairs with repeated eigenvalues the spectral score networks' scores depend on
 the eigenvector basis the solver returns, so their validation score can differ from
 the one in their `round.json`. The spectral two-start learned flow (notebook Section 3.3)
-takes 45 steps from each of two starts, so its results can also differ between
-devices on some pairs.
+takes 45 steps from each of two starts, and the Schrödinger bridge (Section 3.4)
+takes 50 steps, so their results can also differ between devices on some pairs. The
+bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Retrain the reference models
 
 Retraining is off by default. To retrain, list the models in
 `RETRAIN_REFERENCE_MODELS` in Section 7.1, for example
-`("learned_flow_with_recovery", "recovery_network")`. Set `DATA_SOURCE` to `"reference"` or
-`"hard_families"`, keep `QUICK_CHECK = False`, and run Sections 1–8.
+`("learned_flow_with_recovery", "recovery_network")`. Set `DATA_SOURCE` to `FrozenDataset.REFERENCE` or
+`FrozenDataset.HARD_FAMILIES`, keep `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and
+run Sections 1–8.
 
 Section 8 trains each listed model with `fit`, using its loss and the training
 settings in `REFERENCE_MODELS` (40,000 updates for every model). It saves the
@@ -84,31 +107,38 @@ so new rounds outlast the session. Commit the new round folders to share them.
 
 The notebook does not evaluate the baselines by default. Sections 10 and 12 load
 the results stored in the repository's `benchmark_results/<dataset>/<benchmark>/`.
-Each benchmark folder holds the following files:
+Each benchmark folder holds the pairs and one folder per method:
 
 - `pairs.csv.gz`: what describes each pair, such as its family, size and noise.
-- `pair_results.csv.gz`: every baseline's results on each pair.
-- `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
-  transfer pair sets.
-- `comparison.json`: what the rows depend on (the pairs, the evaluation settings,
-  the method and model code, the hashes of the trained weights) and the runtime
-  that produced them. Library functions are identified by their public names, so
-  other library versions load the same results.
+- `pairs.json`: what the pairs depend on (the split, the dataset, the pair
+  fingerprints and the noise settings).
+- `<method>/results.csv.gz`: the method's results on each pair.
+- `<method>/non_isomorphic_results.csv.gz`: an exact method's certificates, for
+  the transfer pair sets.
+- `<method>/record.json`: what the method's rows depend on besides the pairs (its
+  code, its model's code, configuration and trained weights, the evaluation settings
+  it reads, and the seed) and the runtime that produced them. Library functions are
+  identified by their public names, so other library versions load the same results.
 
-A model from Section 11 still runs and is compared with these rows.
+Each method's record covers that method alone. Adding a reference model, or
+retraining or editing one method, leaves the stored rows of every other method in
+place. A model from Section 11 still runs and is compared with these rows.
 
-When the stored results no longer match, for example after a reference model is
-retrained or a method is edited, the notebook stops and names what changed. To
-evaluate and store the results:
+When a method's stored rows are missing or no longer match, the notebook stops and
+names each such method and what changed. To evaluate and store them:
 
 1. In Section 7.1, set `STORE_BENCHMARK_RESULTS = True`, keep
-   `QUICK_CHECK = False`, and set `DATA_SOURCE` to `"reference"` or
-   `"hard_families"`.
-2. Run Sections 1–12. They evaluate every baseline benchmark of that dataset:
-   validation, held-out test, the three transfer pair sets, noise and larger
-   graphs on validation and test, and the starting-matrix benchmark. The `TEST`
-   prompt is not shown.
-3. Commit the `benchmark_results` folder.
+   `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and set `DATA_SOURCE` to
+   `FrozenDataset.REFERENCE` or `FrozenDataset.HARD_FAMILIES`.
+2. Run Sections 1–12. For every baseline benchmark of that dataset (validation,
+   held-out test, the three transfer pair sets, noise and larger graphs on
+   validation and test, and the starting-matrix benchmark), they evaluate and store
+   only the methods whose rows are missing or no longer match, and load the
+   others. The `TEST` prompt is not shown.
+3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
+   into the recorded tables of Sections 10.2, 10.3 and 12.3, below each heading and note.
+   `tests/test_benchmark_results.py` fails while they differ from the stored results.
+4. Commit the `benchmark_results` folder and the notebook.
 
 Loading only reads the folder; storing needs it writable, like `trained_weights`.
 `BENCHMARK_RESULTS_INPUT` points to a copy elsewhere. A quick check or a custom dataset has no stored results:
@@ -130,7 +160,7 @@ polymer chain pairs. The last two include non-isomorphic pairs.
 1. Put the ZIPs where the notebook finds `gi_experiments.zip` (see the table
    above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
    their paths.
-2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
+2. Set `DATA_SOURCE = FrozenDataset.HARD_FAMILIES` in Section 7.1 and run Sections 1–10.
    Section 10.1 shows the stored results of every baseline on the validation
    pairs, including the nonlearned methods listed in Section 5 and the anchor
    search scored by each spectral score network. `BASELINE_METHODS` selects the
@@ -158,10 +188,11 @@ gi_experiments/
 
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
 `"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
-`"anchor_supervised_score_network"` or `"spectral_two_start_learned_flow"`. Section 11.3 trains
-that model with its own loss on the selected dataset, and the spectral score
-networks are also compared with their anchor search. The spectral two-start learned flow
-selects its checkpoints and is compared with its own decoder. The sweep below varies single-network flows only. To add a
+`"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"` or
+`"schrodinger_bridge"`. Section 11.3 trains that model with its own loss on the selected
+dataset, and the spectral score networks are also compared with their anchor search. The
+spectral two-start learned flow and the Schrödinger bridge select their checkpoints and are
+compared with their own decoders. The sweep below varies single-network flows only. To add a
 round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
 
 ## Compare a model on noisy and larger graphs
@@ -177,6 +208,23 @@ generated graphs.
   generators and seeds. For the hard-families dataset these are the reference
   families; its larger hard graphs are in the transfer pair sets.
 - Every model runs once per pair from its frozen `T0`.
+
+Section 12 leaves out the Schrödinger bridge and its three variants, because they
+would take about 60 hours, about $83 at the $1.39 an hour an RTX 5090 rented for.
+Sections 10.1–10.3 include them.
+
+- Each bridge step but the last takes the logarithm of a rotation through a
+  nonsymmetric eigendecomposition (`torch.linalg.eig`), whose cost grows with the cube
+  of the number of vertices. On the RTX 5090 a 256-vertex pair takes about 2 seconds
+  with 50 steps.
+- Section 12 has many large pairs. On the reference dataset, the noise test has
+  33,344 pairs, 4,176 of them with 256 vertices. The starting-matrix benchmark runs
+  7,616 pairs from 10 starts each, 10,880 runs with 256 vertices.
+- The 50-step bridge runs twice per pair, once with Hungarian decoding and once with
+  FAQ, and the 1-step bridge twice as well.
+- Per dataset this comes to 19.8 hours for the starting matrices, 7.9 hours for the
+  noise test and 2.0 hours for noise validation, estimated from the bridge's measured
+  time per pair at each graph size.
 
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
@@ -200,7 +248,7 @@ noise level it keeps, for each pair, the start with the fewest mismatched vertex
 pairs, and shows that start's accuracy and the total time of all starts. How often some start is correct needs the planted relabeling,
 so it appears only as a labeled diagnostic.
 
-To evaluate a custom dataset, select it in Section 7.1. The noisy copies and
+To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies and
 larger pairs then come from its frozen pairs and generators.
 
 ## Tune a single-network learned flow
@@ -268,9 +316,9 @@ missing files while preserving existing files. If a restore is interrupted,
 rerun Section 7.1 with the ZIP available. Set `REFERENCE_INPUT` to its new path
 if you moved it.
 
-For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
+For a run with `CUSTOM_DATASET = True`, also transfer the exact `data.pkl`
 from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
-file in Section 7.1. The reference dataset comes from the existing archive.
+file in Section 7.1. The frozen dataset `DATA_SOURCE` comes from its existing archive.
 
 Hardware, library versions, the CUDA solver preference, and activation
 checkpointing settings are recorded with the run. Changing runtimes can affect
@@ -284,17 +332,21 @@ reference models keep using their rounds of weights in Section 8.
 The wheel installs three import packages. `experiment_runtime` provides device
 selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `notebook_runtime` adds Colab and Kaggle adapters and provider detection.
-`graph_matching` holds the research code the notebook imports: graph
-generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
-losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
-evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
-NetworkX, pynauty, IPython (for the tables in `reports`) and, for Bliss,
-python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
+`graph_matching` holds the research code the notebook imports, in five
+subpackages: `data` (graph generators, pairs, frozen datasets, permutation
+utilities and the non-isomorphic pairs that train the Schrödinger bridge's gate),
+`models` (the score networks, the learned flows and the Schrödinger bridge),
+`solvers` (the matching algorithms), `training` (the trainer, the reference
+objectives, checkpoints and saved rounds) and `benchmarks` (evaluation, the
+compared methods, the noise benchmark, stored results and reports); `identity`
+fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
+NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
+the tables in `benchmarks.reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
 under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.1-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.2-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

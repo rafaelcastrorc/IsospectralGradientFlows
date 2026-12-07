@@ -16,8 +16,8 @@ import math
 import torch
 from torch import nn
 
-from ..graphs import normalize_adjacency
-from ..permutations import permutation_matrix
+from ..data.graphs import normalize_adjacency
+from ..data.permutations import permutation_matrix
 from ..solvers.anchor_search import anchor_search_permutation
 from ..solvers.spectral import anchored_spectral_scores, spectral_scores
 from .flows import LearnedFlowNetwork, _batch_inputs

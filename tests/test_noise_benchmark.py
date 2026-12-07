@@ -9,6 +9,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import numpy as np
 
@@ -19,28 +20,31 @@ except ImportError:
 else:
     import pandas as pd
 
-    from graph_matching import weight_rounds
-    from graph_matching.checkpoints import sha256_file
-    from graph_matching.evaluation import result_row
-    from graph_matching.graphs import normalize_adjacency
-    from graph_matching.methods import (
-        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, evaluate_nonlearned,
+    from graph_matching.training import weight_rounds
+    from graph_matching.training.checkpoints import sha256_file
+    from graph_matching.benchmarks.evaluation import result_row
+    from graph_matching.data.datasets import FrozenDataset
+    from graph_matching.data.graphs import normalize_adjacency
+    from graph_matching.benchmarks.methods import (
+        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, baseline_evaluations,
+        evaluate_baselines,
     )
     from graph_matching.models.spectral_scores import SpectralScoreNetwork
-    from graph_matching.pairs import haar_orthogonal
-    from graph_matching.permutations import (
+    from graph_matching.data.pairs import haar_orthogonal
+    from graph_matching.data.permutations import (
         adjacency_mismatches, is_permutation_matrix, round_scores, verify_permutation,
     )
-    from graph_matching.reports import method_display_name, method_order
-    from graph_matching.noise_benchmark import (
+    from graph_matching.benchmarks.reports import method_display_name, method_order
+    from graph_matching.benchmarks.noise_benchmark import (
         edge_swap_count, evaluate_model_starts, make_noisy_cases, start_matrix,
         start_sensitivity_tables,
     )
     from graph_matching.solvers.quadratic_assignment import faq_match
     from graph_matching.solvers.spectral import spectral_match, spectral_scores
-    from graph_matching.weight_rounds import load_round, model_folder, round_folders, train_round
+    from graph_matching.training.weight_rounds import load_round, model_folder, round_folders, train_round
 
-TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
+REPOSITORY = Path(__file__).resolve().parents[1]
+TRAINED_WEIGHTS = REPOSITORY / "trained_weights"
 
 
 def adjacency(n, edges):
@@ -227,13 +231,20 @@ class NonlearnedSolvers(unittest.TestCase):
         # of the method, because the planted relabeling does not map A onto it either.
         case = frozen_case(SPIDER, "spider", unique=True)
         noisy = make_noisy_cases([case], "1 swap", 0, 5)
-        rows = evaluate_nonlearned(["nauty"], noisy, anchor_states=1)
+        def nauty_rows(cases):
+            evaluations = baseline_evaluations({}, ["nauty"], device="cpu", seed=0,
+                                               anchor_states=1, settings={})
+            return evaluate_baselines(evaluations, cases)[0]
+
+        rows = nauty_rows(noisy)
         self.assertEqual(rows["correct"].tolist(), [False])
-        broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(
-            solve=lambda A, B: None)}
-        with patch.dict("graph_matching.methods.NONLEARNED_METHODS", broken), \
+        def no_match(A, B):
+            return None
+
+        broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(solve=no_match)}
+        with patch.dict("graph_matching.benchmarks.methods.NONLEARNED_METHODS", broken), \
                 self.assertRaisesRegex(RuntimeError, "found no match"):
-            evaluate_nonlearned(["nauty"], [case], anchor_states=1)
+            nauty_rows([case])
 
     def test_faq_random_starts(self):
         case = frozen_case(SPIDER, "spider", unique=True)
@@ -260,7 +271,7 @@ class SeveralStarts(unittest.TestCase):
                     for case in reversed(cases)]
             return pd.DataFrame(rows)
 
-        patcher = patch("graph_matching.noise_benchmark.evaluate_model_with_recovery",
+        patcher = patch("graph_matching.benchmarks.noise_benchmark.evaluate_model_with_recovery",
                         evaluate_model_with_recovery)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -352,15 +363,17 @@ class MethodLabels(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
 class RepositoryRounds(unittest.TestCase):
+    def test_every_frozen_dataset_has_its_archive_and_weights(self):
+        self.assertEqual({path.name for path in TRAINED_WEIGHTS.iterdir() if path.is_dir()},
+                         set(FrozenDataset))
+        for dataset in FrozenDataset:
+            with self.subTest(dataset=dataset.name):
+                names = zipfile.ZipFile(REPOSITORY / f"{dataset.archive}.zip").namelist()
+                self.assertIn(f"gi_experiments/datasets/{dataset}/data.pkl", names)
+
     def test_every_round_matches_its_record_and_model(self):
-        first_rounds = {
-            "9624d142d7f6d6f3f1ba5aff": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
-                                         "spectral_two_start_learned_flow"),
-            "9acf8ebd677608dde3fd9517": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
-                                         "anchor_supervised_score_network"),
-        }
-        for dataset, names in first_rounds.items():
-            for name in names:
+        for dataset in FrozenDataset:
+            for name in REFERENCE_MODELS:
                 self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
         records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))
         for path in records:
@@ -434,7 +447,8 @@ class WeightRounds(unittest.TestCase):
         for number in (1, 2, 10):
             self.add_round(number)
         built = []
-        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}")
+        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}",
+                                          variants={})
         models, checkpoints, missing = weight_rounds.load_latest_rounds(
             {"recovery_network": reference, "learned_flow_with_recovery": reference}, self.root, self.DATASET,
             seed=3, device="cpu")
@@ -442,6 +456,21 @@ class WeightRounds(unittest.TestCase):
         self.assertEqual(checkpoints, {"recovery_network": {"best_step": 1000, "round": 10}})
         self.assertEqual(missing, ["learned_flow_with_recovery"])
         self.assertEqual(built, [3])
+
+    def test_variants_load_the_latest_round_of_their_model(self):
+        self.add_round(1)
+        second = self.add_round(2)
+
+        def build(seed, steps=50):
+            return f"{steps} steps"
+
+        reference = types.SimpleNamespace(build=build, variants={"1_step": dict(steps=1)})
+        models, checkpoints, _ = weight_rounds.load_latest_rounds(
+            {"recovery_network": reference}, self.root, self.DATASET, seed=0, device="cpu")
+        self.assertEqual(models, {"recovery_network": "50 steps",
+                                  "recovery_network_1_step": "1 steps"})
+        self.assertEqual(set(checkpoints), set(models))
+        self.assertEqual([path for path, *_ in self.loaded], [second / "best.pt"] * 2)
 
     def test_retraining_needs_known_models_and_a_full_frozen_dataset(self):
         with self.assertRaisesRegex(ValueError, "Unknown reference models"):

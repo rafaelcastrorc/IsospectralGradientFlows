@@ -19,8 +19,8 @@ import math
 import numpy as np
 import torch
 
-from ..graphs import normalize_adjacency
-from ..permutations import best_assignment, permutation_matrix, verify_indices
+from ..data.graphs import normalize_adjacency
+from ..data.permutations import best_assignment, permutation_matrix, verify_indices
 from .spectral import anchored_spectral_scores, spectral_scores
 
 # The search shape of the implementation this module was ported from, which the spectral

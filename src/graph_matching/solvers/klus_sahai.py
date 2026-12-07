@@ -13,7 +13,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
 
-from ..permutations import permutation_matrix, verify_indices
+from ..data.permutations import permutation_matrix, verify_indices
 
 # Absolute tolerance for equal eigenvalues and for a zero assignment cost; the value
 # of the paper's experiments (Section 5).

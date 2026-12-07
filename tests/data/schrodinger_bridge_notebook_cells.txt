@@ -1,0 +1,217 @@
+# The cells of schrodinger_bridge/model/Schrodinger_Bridge_On.ipynb (branch
+# feature/schrodinger-bridge) that define the settings, the O(n) tools, the network and
+# the sampler, copied verbatim. tests/test_schrodinger_bridge.py executes them to check the
+# port in graph_matching.models.schrodinger_bridge.
+# ---- notebook cell 5 ----
+SEED = 0
+N_MIN, N_MAX = 8, 16          # graph sizes for the random families
+EPS = 0.1   # variance of the Brownian motion on O(n)
+D_MODEL = 64
+N_LAYERS = 6
+BATCH = 32
+TRAIN_STEPS = 20000
+LR = 3e-4
+EMA_DECAY = 0.999
+P_ISO = 0.5                   # fraction of isomorphic pairs in training batches
+P_HARD = 0.8                  # fraction of negatives with the same degree sequence
+SAMPLE_STEPS = 50
+K_SAMPLES = 10
+TEST_SIZES = {"random": 320, "sbm": 320, "regular": 320, "trees": 320, "structured": 22}
+FAMILIES = list(TEST_SIZES)
+
+# ---- notebook cell 15 ----
+def skew(M):
+    return 0.5 * (M - M.transpose(-1, -2))
+
+def so_log(R):
+    """Principal logarithm of a batch of rotations (det +1), via the eigendecomposition
+    R = V diag(e^{i theta}) V^{-1}  ->  log R = V diag(i theta) V^{-1} (real, skew-symmetric)."""
+    w, V = torch.linalg.eig(R.double())
+    L = V @ torch.diag_embed(1j * torch.angle(w)) @ torch.linalg.inv(V)
+    return skew(L.real).to(R.dtype)
+
+def skew_gauss(shape, device=DEVICE):
+    G = torch.randn(shape, device=device)
+    return (G - G.transpose(-1, -2)) / math.sqrt(2)      # iid N(0,1) above the diagonal
+
+def haar(b, n, device=DEVICE):
+    Q, R = torch.linalg.qr(torch.randn(b, n, n, device=device))
+    return Q * torch.sign(torch.diagonal(R, dim1=1, dim2=2))[:, None, :]
+
+def closest_signed(P, Q0):
+    """D P with D = diag(+-1) maximizing <D P, Q0>, subject to det(D P) = det(Q0)."""
+    v = torch.diagonal(Q0 @ P.transpose(1, 2), dim1=1, dim2=2)       # <D P, Q0> = sum_i D_i v_i
+    D = torch.where(v >= 0, 1.0, -1.0)
+    bad = torch.linalg.det(D[:, :, None] * P) * torch.linalg.det(Q0) < 0
+    i = v.abs().argmin(1)
+    D[bad, i[bad]] *= -1
+    return D[:, :, None] * P
+
+def polar_same_component(M, Q):
+    """Nearest orthogonal matrix to M (polar factor), forced into the component of Q."""
+    U, S, Vh = torch.linalg.svd(M)
+    flip = torch.linalg.det(U @ Vh) * torch.linalg.det(Q) < 0
+    U = U.clone()
+    U[flip, :, -1] *= -1                                   # flip the weakest direction
+    return U @ Vh
+
+# ---- notebook cell 18 ----
+def node_features(M):
+    b, n, _ = M.shape
+    deg = M.sum(-1)
+    W = M / deg.clamp(min=1)[..., None]
+    feats = [deg / n, torch.log1p(deg)]
+    Wk = W
+    for _ in range(2, 9):
+        Wk = Wk @ W
+        feats.append(torch.diagonal(Wk, dim1=1, dim2=2))
+    Mk = M
+    for k in range(2, 7):
+        Mk = Mk @ M
+        feats.append(torch.log1p(torch.diagonal(Mk, dim1=1, dim2=2)))
+        feats.append(torch.log1p(Mk.sum(-1)) / k)
+    return torch.stack(feats, -1)
+
+N_NODE_FEATS = 19
+
+def q_features(Q, A, B):
+    """Features of the current rotation Q (rows: vertices of A, columns: vertices of B).
+    S = Q B Q^T is isospectral to A; E = S - A is the Brockett residual, and
+    Q skew(Q^T G) is the Riemannian gradient of 1/2||AQ - QB||^2 (G = its Euclidean gradient)."""
+    R = A @ Q - Q @ B
+    G = A @ R - R @ B
+    rgrad = Q @ skew(Q.transpose(1, 2) @ G)
+    E = Q @ B @ Q.transpose(1, 2) - A
+    EQ = E @ Q                                              # residual carried to pair indices
+    sc = 1.0 / (A.sum(-1).mean(-1) + 1)[:, None, None]
+    return torch.stack([Q, Q * Q, R * sc, rgrad * sc ** 2, EQ * sc,
+                        (A @ Q @ B) * sc ** 2], -1)
+
+N_Q_FEATS = 6
+
+def time_embedding(t, dim=32):
+    freqs = torch.exp(torch.linspace(0, math.log(1000.0), dim // 2, device=t.device))
+    ang = t[:, None] * freqs[None]
+    return torch.cat([ang.sin(), ang.cos()], -1)
+
+class NodeLayer(nn.Module):
+    def __init__(self, d):
+        super().__init__()
+        self.ln = nn.LayerNorm(d)
+        self.mlp = nn.Sequential(nn.Linear(3 * d, 2 * d), nn.GELU(), nn.Linear(2 * d, d))
+
+    def forward(self, h, M, invdeg):
+        x = self.ln(h)
+        nb = (M @ x) * invdeg[..., None]
+        return h + self.mlp(torch.cat([x, nb, x.mean(1, keepdim=True).expand_as(x)], -1))
+
+class PairLayer(nn.Module):
+    """Message passing on the association graph of (A, B)."""
+    def __init__(self, d):
+        super().__init__()
+        self.ln = nn.LayerNorm(d)
+        self.t = nn.Linear(d, d)
+        self.mlp = nn.Sequential(nn.Linear(8 * d, 2 * d), nn.GELU(), nn.Linear(2 * d, d))
+
+    def forward(self, H, A, B, iA, iB, temb):
+        h = self.ln(H) + self.t(temb)[:, None, None, :]
+        AH = torch.einsum("bik,bkjd->bijd", A, h)
+        HB = torch.einsum("bikd,bkj->bijd", h, B)
+        AHB = torch.einsum("bik,bkjd->bijd", A, HB)
+        AH = AH * iA[:, :, None, None]
+        AHB = AHB * (iA[:, :, None] * iB[:, None, :])[..., None]
+        HB = HB * iB[:, None, :, None]
+        z = torch.cat([h, AH, HB, AHB,
+                       h.mean(2, keepdim=True).expand_as(h), h.mean(1, keepdim=True).expand_as(h),
+                       h.amax(2, keepdim=True).expand_as(h), h.amax(1, keepdim=True).expand_as(h)], -1)
+        return H + self.mlp(z)
+
+class GroupBridgeNet(nn.Module):
+    def __init__(self, d=D_MODEL, n_layers=N_LAYERS, n_node_layers=2):
+        super().__init__()
+        self.node_in = nn.Sequential(nn.Linear(N_NODE_FEATS, d), nn.GELU(), nn.Linear(d, d))
+        self.node_layers = nn.ModuleList([NodeLayer(d) for _ in range(n_node_layers)])
+        self.temb = nn.Sequential(nn.Linear(32, d), nn.GELU(), nn.Linear(d, d))
+        self.pair_nodes = nn.Linear(4 * d, d)
+        self.pair_q = nn.Linear(N_Q_FEATS, d)
+        self.layers = nn.ModuleList([PairLayer(d) for _ in range(n_layers)])
+        self.ln_out = nn.LayerNorm(d)
+        self.out = nn.Linear(d, 1)
+        self.gate = nn.Sequential(nn.Linear(3 * d, d), nn.GELU(), nn.Linear(d, 1))
+
+    def embed_nodes(self, M):
+        inv = 1.0 / M.sum(-1).clamp(min=1)
+        h = self.node_in(node_features(M))
+        for layer in self.node_layers:
+            h = layer(h, M, inv)
+        return h
+
+    def forward(self, A, B, Q, t):
+        b, n, _ = A.shape
+        hA, hB = self.embed_nodes(A), self.embed_nodes(B)
+        hi = hA[:, :, None, :].expand(-1, -1, n, -1)
+        hj = hB[:, None, :, :].expand(-1, n, -1, -1)
+        temb = self.temb(time_embedding(t))
+        H = self.pair_nodes(torch.cat([hi, hj, hi * hj, (hi - hj).abs()], -1))
+        H = H + self.pair_q(q_features(Q, A, B)) + temb[:, None, None, :]
+        iA, iB = 1.0 / (A.sum(-1) + 1), 1.0 / (B.sum(-1) + 1)
+        for layer in self.layers:
+            H = layer(H, A, B, iA, iB, temb)
+        H = self.ln_out(H)
+        xhat = torch.tanh(self.out(H).squeeze(-1))          # entries of a signed permutation lie in [-1, 1]
+        pooled = torch.cat([H.mean((1, 2)), H.amax((1, 2)), H.amax(2).mean(1)], -1)
+        return xhat, self.gate(pooled).squeeze(-1)
+
+# ---- notebook cell 20 ----
+def group_bridge_sample(Q0, X1, t, eps=EPS):
+    """Approximate Brownian bridge on O(n) from Q0 to X1 (same component): geodesic
+    Q0 exp(t K), K = log(Q0^T X1), perturbed by tangent noise of variance eps t (1 - t)."""
+    K = so_log(Q0.transpose(1, 2) @ X1)
+    sig = (eps * t * (1 - t)).sqrt()[:, None, None]
+    return Q0 @ torch.linalg.matrix_exp(t[:, None, None] * K) @ torch.linalg.matrix_exp(sig * skew_gauss(K.shape))
+
+def loss_fn(model, A, B, X1, Pplant, iso, bce_weight=0.2):
+    """Isomorphic pairs: regress x1_hat on the signed target D P (the Euclidean conditional mean;
+    the drift uses its polar projection). Non-isomorphic pairs: Q_t is drawn on a bridge toward the
+    planted near-isomorphism, and only the gate is trained (target 0)."""
+    b, n, _ = A.shape
+    t = torch.rand(b, device=A.device) * 0.999
+    Q0 = haar(b, n)
+    X1s = closest_signed(Pplant, Q0)                  # for negatives Pplant is a near-isomorphism
+    Qt = group_bridge_sample(Q0, X1s, t)
+    xhat, g = model(A, B, Qt, t)
+    w = iso[:, None, None]
+    mse = (w * (xhat - X1s) ** 2).sum((1, 2)).div(n).sum() / iso.sum().clamp(min=1)
+    bce = F.binary_cross_entropy_with_logits(g, iso)
+    return mse + bce_weight * bce, mse.detach(), bce.detach()
+
+@torch.no_grad()
+def run_bridge(model, A, B, n_steps=SAMPLE_STEPS, eps=EPS, keep_traj=False):
+    """Geodesic Euler-Maruyama on O(n):  Q <- Q exp( log(Q^T U)/(1-t) dt + sqrt(eps dt) Xi ),
+    U = polar projection of x1_hat into the component of Q. The last step lands on U."""
+    b, n, _ = A.shape
+    Q = haar(b, n, A.device)
+    ts = torch.linspace(0, 1, n_steps + 1, device=A.device)
+    traj = dict(Q=[Q.clone()], xhat=[], s=[]) if keep_traj else None
+    for k in range(n_steps):
+        t, dt = ts[k], ts[k + 1] - ts[k]
+        xhat, g = model(A, B, Q, t.expand(b))
+        U = polar_same_component(xhat, Q)
+        if k == n_steps - 1:
+            Q = U
+        else:
+            V = so_log(Q.transpose(1, 2) @ U) / (1 - t) * dt + (eps * dt).sqrt() * skew_gauss((b, n, n), A.device)
+            Q = Q @ torch.linalg.matrix_exp(V)
+        if keep_traj:
+            traj["Q"].append(Q.clone())
+            traj["xhat"].append(xhat.clone())
+            traj["s"].append(torch.sigmoid(g))
+    return Q, torch.sigmoid(g), traj
+
+def decode(Q, A, B):
+    """Hungarian on Q o Q (sign-blind), then the exact certificate."""
+    n = Q.shape[0]
+    r, c = linear_sum_assignment(-(Q ** 2))
+    P = np.zeros((n, n), np.float32)
+    P[r, c] = 1
+    return P, is_isomorphism(P, A, B), float(np.abs(np.abs(Q) - P).max())
