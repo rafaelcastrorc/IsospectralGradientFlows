@@ -9,6 +9,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
+import zipfile
 
 import numpy as np
 
@@ -22,6 +23,7 @@ else:
     from graph_matching.training import weight_rounds
     from graph_matching.training.checkpoints import sha256_file
     from graph_matching.benchmarks.evaluation import result_row
+    from graph_matching.data.datasets import FrozenDataset
     from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.benchmarks.methods import (
         NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, baseline_evaluations,
@@ -41,7 +43,8 @@ else:
     from graph_matching.solvers.spectral import spectral_match, spectral_scores
     from graph_matching.training.weight_rounds import load_round, model_folder, round_folders, train_round
 
-TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
+REPOSITORY = Path(__file__).resolve().parents[1]
+TRAINED_WEIGHTS = REPOSITORY / "trained_weights"
 
 
 def adjacency(n, edges):
@@ -360,8 +363,16 @@ class MethodLabels(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
 class RepositoryRounds(unittest.TestCase):
+    def test_every_frozen_dataset_has_its_archive_and_weights(self):
+        self.assertEqual({path.name for path in TRAINED_WEIGHTS.iterdir() if path.is_dir()},
+                         set(FrozenDataset))
+        for dataset in FrozenDataset:
+            with self.subTest(dataset=dataset.name):
+                names = zipfile.ZipFile(REPOSITORY / f"{dataset.archive}.zip").namelist()
+                self.assertIn(f"gi_experiments/datasets/{dataset}/data.pkl", names)
+
     def test_every_round_matches_its_record_and_model(self):
-        for dataset in ("9624d142d7f6d6f3f1ba5aff", "9acf8ebd677608dde3fd9517"):
+        for dataset in FrozenDataset:
             for name in REFERENCE_MODELS:
                 self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
         records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))

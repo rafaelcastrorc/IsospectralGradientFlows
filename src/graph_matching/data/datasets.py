@@ -8,6 +8,7 @@ no model trains on, and they may contain non-isomorphic pairs: those have no pla
 permutation (`P` is None).
 """
 from dataclasses import dataclass
+from enum import Enum
 import hashlib
 import json
 from pathlib import Path
@@ -20,6 +21,31 @@ from .permutations import verify_permutation
 
 _PAIR_ARRAYS = ("A", "B", "A_raw", "B_raw", "P", "T0")
 _PAIR_FIELDS = ("case_id", "family", "name", "n", "unique", "graph_id", "other_graph_id")
+
+
+class FrozenDataset(str, Enum):
+    """The frozen datasets that the repository's trained weights and stored results use.
+
+    Each member is the dataset's identifier: the first 24 characters of the dataset identity
+    saved in its `data.pkl`, which names its folders. A member is a string, so it is passed
+    wherever a dataset identifier is expected, such as `load_latest_rounds`.
+
+    Attributes:
+        archive: Name of the ZIP archive in the repository that ships the dataset.
+    """
+
+    REFERENCE = ("9624d142d7f6d6f3f1ba5aff", "gi_experiments")
+    HARD_FAMILIES = ("9acf8ebd677608dde3fd9517", "gi_experiments_hard_families")
+
+    def __new__(cls, dataset_id, archive):
+        member = str.__new__(cls, dataset_id)
+        member._value_ = dataset_id
+        member.archive = archive
+        return member
+
+    # The identifier, not "FrozenDataset.REFERENCE", in paths, messages and f-strings.
+    __str__ = str.__str__
+    __format__ = str.__format__
 
 
 @dataclass(frozen=True)

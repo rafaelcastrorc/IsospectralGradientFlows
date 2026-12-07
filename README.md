@@ -55,7 +55,21 @@ A round is one complete training run of a model. Its `best.pt` holds the
 weights of the update with the highest validation score. Retraining a model in
 Section 8 adds the next round, such as `round_2`, and leaves earlier rounds
 unchanged. Section 8 and `graph_matching.training.weight_rounds.load_latest_rounds`
-always load the latest round of each model.
+always load the latest round of each model. Outside the notebook, name the
+dataset with `FrozenDataset` from `graph_matching.data.datasets`:
+
+```python
+import torch
+
+from graph_matching.benchmarks.methods import REFERENCE_MODELS
+from graph_matching.data.datasets import FrozenDataset
+from graph_matching.training.weight_rounds import load_latest_rounds
+
+name = "spectral_two_start_learned_flow"
+models, checkpoints, missing = load_latest_rounds(
+    {name: REFERENCE_MODELS[name]}, "trained_weights", FrozenDataset.REFERENCE,
+    seed=0, device="cuda" if torch.cuda.is_available() else "cpu")
+```
 
 `round.json` records the experiment identifier, the selected update, the
 validation score, the SHA-256 hash of `best.pt`, the dataset, the training
@@ -73,8 +87,9 @@ bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 Retraining is off by default. To retrain, list the models in
 `RETRAIN_REFERENCE_MODELS` in Section 7.1, for example
-`("learned_flow_with_recovery", "recovery_network")`. Set `DATA_SOURCE` to `"reference"` or
-`"hard_families"`, keep `QUICK_CHECK = False`, and run Sections 1–8.
+`("learned_flow_with_recovery", "recovery_network")`. Set `DATA_SOURCE` to `FrozenDataset.REFERENCE` or
+`FrozenDataset.HARD_FAMILIES`, keep `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and
+run Sections 1–8.
 
 Section 8 trains each listed model with `fit`, using its loss and the training
 settings in `REFERENCE_MODELS` (40,000 updates for every model). It saves the
@@ -113,8 +128,8 @@ When a method's stored rows are missing or no longer match, the notebook stops a
 names each such method and what changed. To evaluate and store them:
 
 1. In Section 7.1, set `STORE_BENCHMARK_RESULTS = True`, keep
-   `QUICK_CHECK = False`, and set `DATA_SOURCE` to `"reference"` or
-   `"hard_families"`.
+   `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and set `DATA_SOURCE` to
+   `FrozenDataset.REFERENCE` or `FrozenDataset.HARD_FAMILIES`.
 2. Run Sections 1–12. For every baseline benchmark of that dataset (validation,
    held-out test, the three transfer pair sets, noise and larger graphs on
    validation and test, and the starting-matrix benchmark), they evaluate and store
@@ -145,7 +160,7 @@ polymer chain pairs. The last two include non-isomorphic pairs.
 1. Put the ZIPs where the notebook finds `gi_experiments.zip` (see the table
    above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
    their paths.
-2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
+2. Set `DATA_SOURCE = FrozenDataset.HARD_FAMILIES` in Section 7.1 and run Sections 1–10.
    Section 10.1 shows the stored results of every baseline on the validation
    pairs, including the nonlearned methods listed in Section 5 and the anchor
    search scored by each spectral score network. `BASELINE_METHODS` selects the
@@ -233,7 +248,7 @@ noise level it keeps, for each pair, the start with the fewest mismatched vertex
 pairs, and shows that start's accuracy and the total time of all starts. How often some start is correct needs the planted relabeling,
 so it appears only as a labeled diagnostic.
 
-To evaluate a custom dataset, select it in Section 7.1. The noisy copies and
+To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies and
 larger pairs then come from its frozen pairs and generators.
 
 ## Tune a single-network learned flow
@@ -301,9 +316,9 @@ missing files while preserving existing files. If a restore is interrupted,
 rerun Section 7.1 with the ZIP available. Set `REFERENCE_INPUT` to its new path
 if you moved it.
 
-For a run with `DATA_SOURCE = "custom"`, also transfer the exact `data.pkl`
+For a run with `CUSTOM_DATASET = True`, also transfer the exact `data.pkl`
 from `research_template/custom_datasets` and set `CUSTOM_DATA_INPUT` to that
-file in Section 7.1. The reference dataset comes from the existing archive.
+file in Section 7.1. The frozen dataset `DATA_SOURCE` comes from its existing archive.
 
 Hardware, library versions, the CUDA solver preference, and activation
 checkpointing settings are recorded with the run. Changing runtimes can affect

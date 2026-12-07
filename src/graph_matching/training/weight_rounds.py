@@ -21,7 +21,8 @@ def model_folder(root, dataset_id, name):
 
     Args:
         root: The repository's `trained_weights` folder.
-        dataset_id: Full identifier of the dataset the model is trained on.
+        dataset_id: Identifier of the dataset the model is trained on, or its first 24
+            characters, such as `FrozenDataset.REFERENCE`.
         name: Key of the model in `REFERENCE_MODELS`.
     """
     return Path(root) / dataset_id[:24] / name
@@ -67,7 +68,8 @@ def load_latest_rounds(reference_models, root, dataset_id, *, seed, device):
     Args:
         reference_models: `REFERENCE_MODELS`, or a subset of it.
         root: The repository's `trained_weights` folder.
-        dataset_id: Identifier of the dataset in use.
+        dataset_id: Identifier of the dataset in use, or its first 24 characters, such as
+            `FrozenDataset.REFERENCE`.
         seed: Initialization seed of the freshly built models the weights load into.
         device: Device that runs the loaded models.
 
