@@ -16,9 +16,37 @@ _DISK_RESERVE_BYTES = 64 * _COPY_BUFFER_BYTES
 _SKIP_BACKUP_DIRS = frozenset({".ipynb_checkpoints", "__pycache__"})
 
 
-def pending_restore(destination: Path) -> Path | None:
-    """Return the source of a ZIP restore that has yet to finish."""
-    marker = destination / _PENDING_RESTORE
+def _pending_marker(destination: Path, archive_name: str) -> Path:
+    # One marker per archive name: several archives restore into one project folder, and
+    # an interrupted restore of one must neither block nor hide the others.
+    return destination / f"{_PENDING_RESTORE}.{safe_name(archive_name)}"
+
+
+def convert_unnamed_marker(destination: Path, project: str) -> None:
+    """Name the marker that runtimes before 0.4.0 wrote for an interrupted restore.
+
+    Those runtimes restored only the project archive and wrote one unnamed marker, so
+    an unnamed marker belongs to the project archive.
+
+    Args:
+        destination: Project folder that receives restored files.
+        project: Project name, which is also the default archive name.
+    """
+    unnamed = destination / _PENDING_RESTORE
+    if unnamed.is_symlink():
+        raise ValueError(f"Restore marker must be a regular file: {unnamed}")
+    if unnamed.exists():
+        unnamed.replace(_pending_marker(destination, project))
+
+
+def pending_restore(destination: Path, archive_name: str) -> Path | None:
+    """Return the source of a restore of the named archive that has yet to finish.
+
+    Args:
+        destination: Project folder that receives restored files.
+        archive_name: Name of the archive, without .zip, as `Workspace.open` uses it.
+    """
+    marker = _pending_marker(destination, archive_name)
     if marker.is_symlink():
         raise ValueError(f"Restore marker must be a regular file: {marker}")
     if marker.exists():
@@ -50,6 +78,7 @@ def restore_archive(
     writable_root: str | Path,
     required_relative: str | Path | None = None,
     directories: tuple[str, ...] = (),
+    archive_name: str | None = None,
 ) -> RestoreResult:
     """Restore <project>/... files without replacing any file already present.
 
@@ -64,13 +93,15 @@ def restore_archive(
         writable_root: Root that must contain the destination.
         required_relative: Optional relative file path that the ZIP must contain.
         directories: Top-level directory names to restore. Empty selects all.
+        archive_name: Name under which an interrupted restore is recorded, so that
+            discovery of the same archive resumes it. None uses the project name.
     """
     project = safe_name(project)
     directories = tuple(safe_name(name) for name in directories)
     archive_path = Path(archive_path).expanduser().resolve()
     destination = contained(Path(destination), Path(writable_root))
     destination.mkdir(parents=True, exist_ok=True)
-    marker = destination / _PENDING_RESTORE
+    marker = _pending_marker(destination, archive_name if archive_name is not None else project)
     restored = existing = 0
     with ZipFile(archive_path) as archive:
         planned: list[tuple[ZipInfo, Path]] = []
@@ -83,7 +114,7 @@ def restore_archive(
             if (member.is_absolute() or ".." in member.parts or "\\" in item.filename
                     or member.parts[0] != project):
                 raise ValueError(f"Unexpected archive path: {item.filename}")
-            if len(member.parts) > 1 and member.parts[1] == _PENDING_RESTORE:
+            if len(member.parts) > 1 and member.parts[1].startswith(_PENDING_RESTORE):
                 raise ValueError(f"Reserved archive path: {item.filename}")
             if any(part.startswith("._") or part == ".DS_Store" for part in member.parts):
                 continue
@@ -215,7 +246,7 @@ def export_archive(
                 path = directory / name
                 if (path.is_symlink() or not path.is_file() or path.suffix == ".tmp"
                         or relative_dir / name in excluded
-                        or name == _PENDING_RESTORE
+                        or name.startswith(_PENDING_RESTORE)
                         or path.name.startswith("._") or path.name == ".DS_Store"):
                     continue
                 contained(path, root)

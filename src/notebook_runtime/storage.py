@@ -2,11 +2,13 @@
 import importlib
 from pathlib import Path
 
+# Earlier releases defined LocalStorage, RunpodStorage and mounted_filesystem here; code
+# that imports them from this module keeps working.
 from experiment_runtime.storage import (
     LocalStorage as LocalStorage,
     RunpodStorage as RunpodStorage,
     mounted_filesystem as mounted_filesystem,
-    StorageInfo, StorageLayout, StorageProvider, contained, safe_name, write_probe,
+    StorageInfo, StorageLayout, StorageProvider, write_probe,
 )
 
 
@@ -65,10 +67,8 @@ class KaggleStorage(StorageProvider):
         return self._info
 
     def layout(self, project: str, backup_name: str | None = None) -> StorageLayout:
-        """Discover attached inputs recursively and keep existing Kaggle output paths."""
-        self.info
-        safe_name(project)
-        backup_name = safe_name(backup_name or f"{project}_backups")
-        # Kaggle already provides one output root per notebook. Keep existing output paths.
-        return StorageLayout(self.root, self.root, contained(self.root / backup_name, self.root),
-                             (self.input_root,), recursive_inputs=True)
+        """Discover attached inputs recursively; write project outputs to the output root."""
+        layout = super().layout(project, backup_name)
+        # Kaggle gives each notebook one output root, so the project writes there directly.
+        return StorageLayout(self.root, self.root, layout.backup_root, (self.input_root,),
+                             recursive_inputs=True)

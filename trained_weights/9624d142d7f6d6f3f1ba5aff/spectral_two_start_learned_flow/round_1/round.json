@@ -1,0 +1,24 @@
+{
+  "model": "spectral_two_start_learned_flow",
+  "round": 1,
+  "experiment_id": "fbfd886f17425bdde2075892f28f92d4219141162bd693c5d24ab6dc713ffeb0",
+  "step": 29000,
+  "validation_score": 0.976875,
+  "sha256": "57450553f583b0520e0291be4cba87a57d3089a8ec45e2f7b6625393cd006770",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Run on the feature/new_benchmarks branch, commit 3e4f82bd38d4, inputs/best.pt of Spectral_Best_Model_Test_Results.zip",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

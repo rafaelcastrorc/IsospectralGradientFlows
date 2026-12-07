@@ -1,0 +1,516 @@
+"""The noise and larger-graph benchmark, several starting matrices per pair, and the rounds of
+trained weights."""
+import hashlib
+import json
+import math
+from pathlib import Path
+import shutil
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+try:
+    import torch
+except ImportError:
+    torch = None
+else:
+    import pandas as pd
+
+    from graph_matching import weight_rounds
+    from graph_matching.checkpoints import sha256_file
+    from graph_matching.evaluation import result_row
+    from graph_matching.graphs import normalize_adjacency
+    from graph_matching.methods import (
+        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, evaluate_nonlearned,
+    )
+    from graph_matching.models.spectral_scores import SpectralScoreNetwork
+    from graph_matching.pairs import haar_orthogonal
+    from graph_matching.permutations import (
+        adjacency_mismatches, is_permutation_matrix, round_scores, verify_permutation,
+    )
+    from graph_matching.reports import method_display_name, method_order
+    from graph_matching.noise_benchmark import (
+        edge_swap_count, evaluate_model_starts, make_noisy_cases, start_matrix,
+        start_sensitivity_tables,
+    )
+    from graph_matching.solvers.quadratic_assignment import faq_match
+    from graph_matching.solvers.spectral import spectral_match, spectral_scores
+    from graph_matching.weight_rounds import load_round, model_folder, round_folders, train_round
+
+TRAINED_WEIGHTS = Path(__file__).resolve().parents[1] / "trained_weights"
+
+
+def adjacency(n, edges):
+    raw = np.zeros((n, n), dtype=np.float32)
+    for i, j in edges:
+        raw[i, j] = raw[j, i] = 1
+    return raw
+
+
+def frozen_case(raw, case_id, *, unique, seed=0):
+    """A frozen pair in the stored format: A is a relabeled copy of B."""
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(raw))
+    P = np.eye(len(raw), dtype=np.float32)[order]
+    A_raw = raw[np.ix_(order, order)].copy()
+    return dict(A=normalize_adjacency(A_raw), B=normalize_adjacency(raw), A_raw=A_raw,
+                B_raw=raw.copy(), P=P, T0=haar_orthogonal(len(raw), rng), unique=unique,
+                n=len(raw), family="test", name="test", graph_id=case_id, case_id=case_id)
+
+
+# A spider with legs of one, two, and three edges has no nontrivial automorphism.
+SPIDER = adjacency(7, [(0, 1), (0, 2), (2, 3), (0, 4), (4, 5), (5, 6)])
+# Distinct eigenvalues and a nonsingular |U||V|^T make the spectral matching matrix unique, so
+# it does not depend on the eigensolver. Trees such as SPIDER lack the second property.
+WELL_POSED = adjacency(7, [(0, 1), (0, 2), (0, 3), (1, 2), (1, 4), (1, 5), (2, 5), (2, 6), (3, 6)])
+CYCLE = adjacency(8, [(i, (i + 1) % 8) for i in range(8)])
+COMPLETE = adjacency(5, [(i, j) for i in range(5) for j in range(i + 1, 5)])
+# Ten vertices: every pair is an edge except four disjoint pairs.
+DENSE = adjacency(10, [(i, j) for i in range(10) for j in range(i + 1, 10)
+                       if (i, j) not in {(0, 1), (2, 3), (4, 5), (6, 7)}])
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class NoisyPairs(unittest.TestCase):
+    def cases(self):
+        return [frozen_case(SPIDER, "spider", unique=True),
+                frozen_case(CYCLE, "cycle", unique=False),
+                frozen_case(COMPLETE, "complete", unique=False),
+                frozen_case(DENSE, "dense", unique=False)]
+
+    def test_swap_counts(self):
+        self.assertEqual([edge_swap_count(level, 40)
+                          for level in ("clean", "1 swap", "3 swaps", "2%", "5%", "20%")],
+                         [0, 1, 3, 1, 2, 8])
+        self.assertEqual(edge_swap_count("20%", 7), 1)
+        for level in ("0 swaps", "swap", "0%", "150%", "x%", "noise"):
+            with self.assertRaises(ValueError):
+                edge_swap_count(level, 40)
+
+    def test_noisy_copies_change_only_b(self):
+        for level in ("1 swap", "20%"):
+            noisy = {case["source_case_id"]: case
+                     for case in make_noisy_cases(self.cases(), level, 0, 7)}
+            self.assertEqual(set(noisy), {"spider", "cycle", "dense"})
+            for frozen in self.cases():
+                if frozen["case_id"] not in noisy:
+                    continue
+                case = noisy[frozen["case_id"]]
+                B, clean = case["B_raw"], frozen["B_raw"]
+                edges = int(clean.sum() // 2)
+                swaps = edge_swap_count(level, edges)
+                nonedges = len(clean) * (len(clean) - 1) // 2 - edges
+                self.assertTrue(np.array_equal(B, B.T) and not np.diag(B).any()
+                                and np.isin(B, [0, 1]).all())
+                self.assertEqual((case["removed_edges"], case["added_edges"]),
+                                 (swaps, min(swaps, nonedges)))
+                self.assertEqual(int(B.sum() // 2),
+                                 edges - case["removed_edges"] + case["added_edges"])
+                self.assertEqual(int(np.triu(B != clean, 1).sum()),
+                                 case["removed_edges"] + case["added_edges"])
+                for key in ("A", "A_raw", "P", "T0"):
+                    self.assertTrue(np.array_equal(case[key], frozen[key]))
+                self.assertTrue(np.array_equal(case["B_clean_raw"], clean))
+                self.assertTrue(np.allclose(case["B"], normalize_adjacency(B)))
+                self.assertEqual(case["case_id"], f"{frozen['case_id']}|{level}|0")
+        dense = next(case for case in make_noisy_cases(self.cases(), "20%", 0, 7)
+                     if case["source_case_id"] == "dense")
+        self.assertEqual((dense["removed_edges"], dense["added_edges"]), (8, 4))
+
+    def test_clean_copy_is_the_frozen_pair(self):
+        cases = self.cases()
+        frozen = {case["case_id"]: case for case in cases}
+        clean = make_noisy_cases(cases, "clean", 0, 7)
+        self.assertEqual([case["source_case_id"] for case in clean], ["spider", "cycle", "dense"])
+        for case in clean:
+            self.assertIs(case["B"], frozen[case["source_case_id"]]["B"])
+            self.assertTrue(np.array_equal(case["B_raw"], frozen[case["source_case_id"]]["B_raw"]))
+        with self.assertRaises(ValueError):
+            make_noisy_cases(self.cases(), "clean", 1, 7)
+
+    def test_copies_are_reproducible_and_independent_of_other_pairs(self):
+        first = make_noisy_cases(self.cases(), "5%", 1, 7)
+        again = make_noisy_cases(self.cases(), "5%", 1, 7)
+        alone = make_noisy_cases(self.cases()[1:2], "5%", 1, 7)[0]
+        self.assertTrue(all(np.array_equal(a["B_raw"], b["B_raw"]) for a, b in zip(first, again)))
+        self.assertTrue(np.array_equal(first[1]["B_raw"], alone["B_raw"]))
+        other_draw = make_noisy_cases(self.cases(), "5%", 2, 7)
+        self.assertFalse(np.array_equal(first[1]["B_raw"], other_draw[1]["B_raw"]))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class PairScores(unittest.TestCase):
+    def noisy(self, raw, unique, level="1 swap"):
+        case = frozen_case(raw, "case", unique=unique, seed=3)
+        return make_noisy_cases([case], level, 0, 11)[0]
+
+    def test_planted_relabeling_on_noisy_pair(self):
+        case = self.noisy(SPIDER, True)
+        row = result_row(case, "m", 0, case["P"])
+        self.assertTrue(row["correct"] and row["as_good_as_planted"])
+        self.assertEqual(row["mismatched_edges"], row["planted_mismatched_edges"])
+        self.assertEqual(row["planted_mismatched_edges"],
+                         case["removed_edges"] + case["added_edges"])
+        self.assertEqual(row["vertex_accuracy"], 1.0)
+        self.assertLess(row["edge_correctness"], 1.0)
+
+    def test_exact_match_to_the_observed_graph_is_not_a_clean_match(self):
+        case = self.noisy(SPIDER, True)
+        identity = np.eye(7, dtype=np.float32)
+        row = result_row(dict(case, A_raw=case["B_raw"], P=identity), "m", 0, identity)
+        self.assertEqual(row["mismatched_edges"], 0)
+        self.assertFalse(row["correct"])
+
+    def test_automorphism_counts_as_correct(self):
+        case = self.noisy(CYCLE, False, "clean")
+        rotation = np.eye(8, dtype=np.float32)[[(i + 1) % 8 for i in range(8)]]
+        row = result_row(case, "m", 0, case["P"] @ rotation)
+        self.assertTrue(row["correct"])
+        self.assertTrue(math.isnan(row["vertex_accuracy"]))
+
+    def test_wrong_and_missing_permutations(self):
+        case = self.noisy(SPIDER, True, "clean")
+        order = case["P"].argmax(axis=1)
+        wrong = np.eye(7, dtype=np.float32)[np.r_[order[1], order[0], order[2:]]]
+        row = result_row(case, "m", 0, wrong)
+        self.assertFalse(row["correct"])
+        self.assertAlmostEqual(row["vertex_accuracy"], 5 / 7)
+        for permutation in (None, np.ones((7, 7), dtype=np.float32)):
+            row = result_row(case, "m", 0, permutation)
+            self.assertFalse(row["correct"] or row["as_good_as_planted"])
+            self.assertEqual((row["edge_correctness"], row["vertex_accuracy"]), (0.0, 0.0))
+
+    def test_frozen_pair_scores_against_its_own_b(self):
+        case = frozen_case(CYCLE, "cycle", unique=False)
+        row = result_row(case, "m", 0, case["P"])
+        self.assertTrue(row["correct"])
+        self.assertEqual((row["mismatched_edges"], row["planted_mismatched_edges"]), (0, 0))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class NonlearnedSolvers(unittest.TestCase):
+    def test_spectral_check_is_optional(self):
+        case = frozen_case(SPIDER, "spider", unique=True)
+        noisy = make_noisy_cases([case], "1 swap", 0, 5)[0]
+        self.assertIsNone(spectral_match(noisy["A_raw"], noisy["B_raw"]))
+        permutation = spectral_match(noisy["A_raw"], noisy["B_raw"], compare_spectra=False)
+        self.assertTrue(is_permutation_matrix(permutation, 7))
+        exact = spectral_match(case["A_raw"], case["B_raw"])
+        self.assertTrue(np.array_equal(
+            exact, spectral_match(case["A_raw"], case["B_raw"], compare_spectra=False)))
+
+    def test_spectral_scores_round_to_a_match(self):
+        case = frozen_case(WELL_POSED, "well posed", unique=True)
+        scores = spectral_scores(torch.as_tensor(case["A"])[None], torch.as_tensor(case["B"])[None])
+        self.assertEqual(scores.dtype, torch.float32)
+        self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"],
+                                           round_scores(scores[0].numpy())))
+
+    def test_batched_scores_equal_each_pair(self):
+        # The cycle's repeated eigenvalues run the per-pair loop over equal-eigenvalue blocks
+        # at batch positions after the first.
+        for raw, name, unique in ((WELL_POSED, "well posed", True), (CYCLE, "cycle", False)):
+            with self.subTest(name):
+                cases = [frozen_case(raw, name, unique=unique, seed=seed) for seed in (0, 1, 2)]
+                A, B = (torch.as_tensor(np.stack([case[key] for case in cases]))
+                        for key in ("A", "B"))
+                batch = spectral_scores(A, B)
+                for index in range(len(cases)):
+                    alone = spectral_scores(A[index:index + 1], B[index:index + 1])[0]
+                    self.assertTrue(torch.allclose(batch[index], alone, atol=1e-6))
+
+    def test_exact_methods_may_reject_noisy_pairs(self):
+        # Nauty rejects the noisy spider: no relabeling maps A onto it. That is no failure
+        # of the method, because the planted relabeling does not map A onto it either.
+        case = frozen_case(SPIDER, "spider", unique=True)
+        noisy = make_noisy_cases([case], "1 swap", 0, 5)
+        rows = evaluate_nonlearned(["nauty"], noisy, anchor_states=1)
+        self.assertEqual(rows["correct"].tolist(), [False])
+        broken = {**NONLEARNED_METHODS, "nauty": NONLEARNED_METHODS["nauty"]._replace(
+            solve=lambda A, B: None)}
+        with patch.dict("graph_matching.methods.NONLEARNED_METHODS", broken), \
+                self.assertRaisesRegex(RuntimeError, "found no match"):
+            evaluate_nonlearned(["nauty"], [case], anchor_states=1)
+
+    def test_faq_random_starts(self):
+        case = frozen_case(SPIDER, "spider", unique=True)
+        noisy = make_noisy_cases([case], "20%", 0, 5)[0]
+        A, B = noisy["A_raw"], noisy["B_raw"]
+        one = faq_match(A, B, "uniform")
+        ten = faq_match(A, B, "uniform", random_starts=9)
+        self.assertTrue(np.array_equal(ten, faq_match(A, B, "uniform", random_starts=9)))
+        self.assertLessEqual(adjacency_mismatches(A, B, ten), adjacency_mismatches(A, B, one))
+        self.assertTrue(is_permutation_matrix(ten, 7))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class SeveralStarts(unittest.TestCase):
+    def setUp(self):
+        self.calls = []
+
+        def evaluate_model_with_recovery(model, cases, device, *, name, seed=0, **settings):
+            # Mismatches depend only on the starting matrix, so the test knows the best start.
+            self.calls.append(settings)
+            rows = [dict(case_id=case["case_id"], method=name, seed=seed,
+                         mismatched_edges=None if case["T0"][0, 0] < -0.9 else
+                         int(1000 * abs(float(case["T0"][0, 0]))), seconds=1.0, correct=False)
+                    for case in reversed(cases)]
+            return pd.DataFrame(rows)
+
+        patcher = patch("graph_matching.noise_benchmark.evaluate_model_with_recovery",
+                        evaluate_model_with_recovery)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        rng = np.random.default_rng(0)
+        self.cases = [dict(case_id=f"pair{i}", n=6, T0=haar_orthogonal(6, rng)) for i in range(5)]
+
+    def test_every_start_is_reported(self):
+        rows = evaluate_model_starts(None, self.cases, "cpu", name="m", starts=3,
+                                     recovery_method="hungarian")
+        self.assertEqual(len(rows), 3 * len(self.cases))
+        self.assertTrue(all(call == {"recovery_method": "hungarian"} for call in self.calls))
+        for _, row in rows.iterrows():
+            case = next(case for case in self.cases if case["case_id"] == row["case_id"])
+            first = float(start_matrix(case, row["start"])[0, 0])
+            self.assertEqual(row["mismatched_edges"],
+                             None if first < -0.9 else int(1000 * abs(first)))
+        self.assertEqual(sorted(rows["start"].unique()), [0, 1, 2])
+
+    def test_start_matrices(self):
+        case = self.cases[0]
+        self.assertIs(start_matrix(case, 0), case["T0"])
+        second = start_matrix(case, 2)
+        self.assertTrue(np.array_equal(second, start_matrix(case, 2)))
+        self.assertTrue(np.allclose(second @ second.T, np.eye(6), atol=1e-5))
+        self.assertFalse(np.array_equal(second, start_matrix(self.cases[1], 2)))
+        # A noisy copy starts from the same matrices as its frozen pair.
+        noisy = dict(case, case_id=f"{case['case_id']}|5%|0", source_case_id=case["case_id"])
+        self.assertTrue(np.array_equal(start_matrix(noisy, 2), second))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class StartSensitivity(unittest.TestCase):
+    def setUp(self):
+        attempts = {  # level, pair: mismatched vertex pairs and correctness of starts 0, 1, 2.
+            ("clean", "p1"): ([3, 0, 0], [False, True, True]),
+            ("clean", "p2"): ([2, 4, 1], [False, False, False]),
+            ("5%", "p3"): ([5, 2, 2], [False, True, False]),
+            ("5%", "p4"): ([1, 3, 0], [True, False, False]),
+        }
+        rows = [dict(method="m", seed=0, level=level, case_id=pair, start=start,
+                     mismatched_edges=mismatches[start], correct=correct[start], seconds=1.0)
+                for (level, pair), (mismatches, correct) in attempts.items()
+                for start in (2, 0, 1)]
+        self.tables = start_sensitivity_tables(pd.DataFrame(rows), (1, 3))
+
+    def row(self, name, **keys):
+        table = self.tables[name]
+        for key, value in keys.items():
+            table = table[table[key] == value]
+        self.assertEqual(len(table), 1)
+        return table.iloc[0]
+
+    def test_accuracy_of_each_start(self):
+        self.assertEqual([self.row("per_start", level="clean", start=k)["accuracy"]
+                          for k in range(3)], [0, 0.5, 0.5])
+        spread = self.row("spread", level="clean")
+        self.assertEqual((spread["t0"], spread["minimum"], spread["maximum"]), (0, 0, 0.5))
+        self.assertAlmostEqual(spread["mean"], 1 / 3)
+        # Levels keep the order in which they were run, not alphabetical order.
+        self.assertEqual(list(self.tables["spread"]["level"]), ["clean", "5%"])
+
+    def test_verified_stop_on_clean_pairs(self):
+        stop = self.row("verified_stop", budget=3)
+        self.assertEqual((stop["solved"], stop["mean_starts"], stop["mean_seconds"]),
+                         (0.5, 2.5, 2.5))
+        stop = self.row("verified_stop", budget=1)
+        self.assertEqual((stop["solved"], stop["mean_starts"], stop["mean_seconds"]), (0, 1, 1))
+
+    def test_fewest_mismatches_and_selection_gap(self):
+        kept = self.row("fewest_mismatches", level="5%", budget=3)
+        self.assertEqual((kept["accuracy"], kept["some_start_correct"], kept["mean_seconds"]),
+                         (0.5, 1, 3))
+        kept = self.row("fewest_mismatches", level="5%", budget=1)
+        self.assertEqual((kept["accuracy"], kept["some_start_correct"], kept["mean_seconds"]),
+                         (0.5, 0.5, 1))
+        self.assertEqual(self.row("fewest_mismatches", level="clean", budget=3)["accuracy"], 0.5)
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class MethodLabels(unittest.TestCase):
+    def test_labels_and_order(self):
+        self.assertEqual(method_display_name("faq_10_starts"),
+                         "FAQ, uniform start and 9 random starts")
+        self.assertEqual(method_display_name("my model"), "my model")
+        methods = ["my model", "faq_uniform", "nauty", "brockett_fixed_flow", "learned_flow_with_recovery"]
+        self.assertEqual(sorted(methods, key=method_order),
+                         ["learned_flow_with_recovery", "brockett_fixed_flow", "nauty", "faq_uniform", "my model"])
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class RepositoryRounds(unittest.TestCase):
+    def test_every_round_matches_its_record_and_model(self):
+        first_rounds = {
+            "9624d142d7f6d6f3f1ba5aff": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
+                                         "spectral_two_start_learned_flow"),
+            "9acf8ebd677608dde3fd9517": ("learned_flow_with_recovery", "recovery_network", "spectral_score_network",
+                                         "anchor_supervised_score_network"),
+        }
+        for dataset, names in first_rounds.items():
+            for name in names:
+                self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
+        records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))
+        for path in records:
+            record = json.loads(path.read_text())
+            dataset, name, folder = path.parts[-4:-1]
+            with self.subTest(round=str(path.parent.relative_to(TRAINED_WEIGHTS))):
+                self.assertEqual((record["model"], f"round_{record['round']}"), (name, folder))
+                self.assertTrue(record["dataset_id"].startswith(dataset))
+                # A round records the complete settings it was trained with.
+                self.assertEqual(set(record["training"]), set(REFERENCE_MODELS[name].training))
+                self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
+
+    def test_every_reference_model_trains_for_40000_updates(self):
+        for name, reference in REFERENCE_MODELS.items():
+            with self.subTest(model=name):
+                self.assertEqual(reference.training, REFERENCE_TRAINING_SETTINGS)
+        self.assertEqual(REFERENCE_TRAINING_SETTINGS["updates"], 40_000)
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class WeightRounds(unittest.TestCase):
+    DATASET = "0123456789abcdef" * 4
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.loaded = []
+
+        def load_checkpoint(model, path, *, expected_id, expected_step, freeze, device):
+            self.loaded.append((Path(path), expected_id, expected_step, freeze))
+            return model, {"best_step": expected_step}
+
+        patcher = patch.object(weight_rounds, "load_checkpoint", load_checkpoint)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.folder = model_folder(self.root, self.DATASET, "recovery_network")
+
+    def add_round(self, number, weights=b"weights", dataset_id=DATASET):
+        folder = self.folder / f"round_{number}"
+        folder.mkdir(parents=True)
+        (folder / "best.pt").write_bytes(weights)
+        record = dict(model="recovery_network", round=number, experiment_id=f"id{number}",
+                      step=number * 100, sha256=hashlib.sha256(weights).hexdigest(),
+                      dataset_id=dataset_id)
+        (folder / "round.json").write_text(json.dumps(record))
+        return folder
+
+    def test_rounds_are_ordered_by_number_and_partial_copies_skipped(self):
+        for number in (1, 2, 10):
+            self.add_round(number)
+        (self.folder / "round_11.partial").mkdir()
+        self.assertEqual([path.name for path in round_folders(self.folder)],
+                         ["round_1", "round_2", "round_10"])
+        self.assertEqual(self.folder.relative_to(self.root).parts,
+                         (self.DATASET[:24], "recovery_network"))
+        self.assertEqual(round_folders(self.root / "missing"), [])
+
+    def test_round_is_loaded_against_its_record(self):
+        folder = self.add_round(10)
+        _, metadata = load_round(None, folder, dataset_id=self.DATASET[:24], device="cpu")
+        self.assertEqual(metadata, {"best_step": 1000, "round": 10})
+        self.assertEqual(self.loaded, [(folder / "best.pt", "id10", 1000, True)])
+
+    def test_changed_weights_are_rejected(self):
+        folder = self.add_round(1)
+        (folder / "best.pt").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "differ from their round record"):
+            load_round(None, folder, dataset_id=self.DATASET, device="cpu")
+
+    def test_latest_round_of_each_model_is_loaded(self):
+        for number in (1, 2, 10):
+            self.add_round(number)
+        built = []
+        reference = types.SimpleNamespace(build=lambda seed: built.append(seed) or f"model {seed}")
+        models, checkpoints, missing = weight_rounds.load_latest_rounds(
+            {"recovery_network": reference, "learned_flow_with_recovery": reference}, self.root, self.DATASET,
+            seed=3, device="cpu")
+        self.assertEqual(models, {"recovery_network": "model 3"})
+        self.assertEqual(checkpoints, {"recovery_network": {"best_step": 1000, "round": 10}})
+        self.assertEqual(missing, ["learned_flow_with_recovery"])
+        self.assertEqual(built, [3])
+
+    def test_retraining_needs_known_models_and_a_full_frozen_dataset(self):
+        with self.assertRaisesRegex(ValueError, "Unknown reference models"):
+            weight_rounds.check_retraining(("faq_uniform",), REFERENCE_MODELS, full_frozen_dataset=True)
+        with self.assertRaisesRegex(ValueError, "full frozen dataset"):
+            weight_rounds.check_retraining(("recovery_network",), REFERENCE_MODELS, full_frozen_dataset=False)
+        weight_rounds.check_retraining((), REFERENCE_MODELS, full_frozen_dataset=False)
+        weight_rounds.check_retraining(("recovery_network",), REFERENCE_MODELS, full_frozen_dataset=True)
+
+    def test_rounds_of_another_dataset_are_rejected(self):
+        folder = self.add_round(1, dataset_id="f" * 64)
+        with self.assertRaisesRegex(ValueError, "Round trained on dataset"):
+            load_round(None, folder, dataset_id=self.DATASET, device="cpu")
+
+    def test_training_adds_a_round_after_the_cuda_check(self):
+        first = self.add_round(1)
+        events, fitted = [], []
+
+        def fit(model, loss_fn, train_pools, validation_cases, *, output_dir, **settings):
+            events.append("fit")
+            checkpoint = Path(output_dir) / "best.pt"
+            checkpoint.parent.mkdir(parents=True)
+            checkpoint.write_bytes(b"retrained")
+            fitted.append((loss_fn, Path(output_dir), settings))
+            return dict(checkpoint=str(checkpoint), experiment_id="new", best_step=7,
+                        best_validation=0.5)
+
+        def check_cuda_training(settings, train_pools, *, device, runtime):
+            events.append("cuda check")
+
+        training = dict(updates=3)
+        with patch.object(weight_rounds, "fit", fit), \
+                patch.object(weight_rounds, "check_cuda_training", check_cuda_training):
+            second = train_round(
+                self.folder, "model", "loss", {}, [], training=training, dataset_id=self.DATASET,
+                device="cpu", run_root=self.root / "runs", seed=0,
+                runtime=types.SimpleNamespace(name="local"), source="test")
+        self.assertEqual(events, ["cuda check", "fit"])
+        self.assertEqual((first / "best.pt").read_bytes(), b"weights")
+        self.assertEqual(second, self.folder / "round_2")
+        self.assertEqual((second / "best.pt").read_bytes(), b"retrained")
+        self.assertFalse((self.folder / "round_2.partial").exists())
+        record = json.loads((second / "round.json").read_text())
+        self.assertEqual({key: record[key] for key in ("model", "round", "experiment_id", "step")},
+                         dict(model="recovery_network", round=2, experiment_id="new", step=7))
+        self.assertEqual((record["sha256"], record["training"], record["source"]),
+                         (hashlib.sha256(b"retrained").hexdigest(), training, "test"))
+        loss_fn, output_dir, settings = fitted[0]
+        self.assertEqual((loss_fn, output_dir), ("loss", self.root / "runs" / "round_2"))
+        self.assertEqual(settings["updates"], 3)
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class SpectralScoreNetworkStart(unittest.TestCase):
+    def test_scores_start_from_the_spectral_scores(self):
+        model = SpectralScoreNetwork(width=8, depth=2, seed=0)
+        self.assertEqual(tuple(model.recovery.weights[0].shape), (7, 8, 7))
+        with torch.no_grad():
+            model.recovery.weights[-1].zero_()
+            model.recovery.biases[-1].zero_()
+        case = frozen_case(WELL_POSED, "well posed", unique=True)
+        with torch.no_grad():
+            output = model(case["A"], case["B"], case["T0"])
+        scores = spectral_scores(torch.as_tensor(case["A"])[None],
+                                 torch.as_tensor(case["B"])[None])[0]
+        self.assertTrue(torch.allclose(output["scores"], scores))
+        self.assertTrue(verify_permutation(case["A_raw"], case["B_raw"],
+                                           round_scores(output["scores"].numpy())))
+
+
+if __name__ == "__main__":
+    unittest.main()

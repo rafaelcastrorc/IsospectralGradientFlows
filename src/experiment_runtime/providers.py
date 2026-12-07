@@ -1,4 +1,4 @@
-"""Compute and storage orchestration for Python experiments."""
+"""Compute providers for Python experiments: device setup, storage preparation and workspaces."""
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timezone
@@ -105,6 +105,7 @@ class ComputeProvider(ABC):
         optional_reference: str | Path | None = None,
         protected_reference_dirs: tuple[str, ...] = (),
         archive_dirs: tuple[str, ...] = (),
+        archive_name: str | None = None,
     ) -> Workspace:
         """Open an experiment workspace on the prepared storage provider.
 
@@ -118,13 +119,15 @@ class ComputeProvider(ABC):
                 Supply at most one of the two marker arguments.
             protected_reference_dirs: Relative reference directories reserved for inputs.
             archive_dirs: Top-level directories to restore and back up. Empty selects all.
+            archive_name: File name, without .zip, of the archive that discovery looks for.
+                None looks for <project>.zip.
         """
         return Workspace.open(
             self.storage.layout(project, backup_name), self.storage.info, project,
             output_name=output_name, reference=reference, required_reference=required_reference,
             optional_reference=optional_reference,
             protected_reference_dirs=protected_reference_dirs,
-            archive_dirs=archive_dirs,
+            archive_dirs=archive_dirs, archive_name=archive_name,
         )
 
     def record_session(self, workspace: Workspace, *, packages: tuple[str, ...] = ()) -> Path:

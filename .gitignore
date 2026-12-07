@@ -1,0 +1,3 @@
+# Folders written by an interrupted save of trained weights or stored results.
+*.partial/
+*.replaced/

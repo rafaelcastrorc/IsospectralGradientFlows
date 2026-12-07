@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .archives import RestoreResult, export_archive, pending_restore, restore_archive
+from .archives import (
+    RestoreResult, convert_unnamed_marker, export_archive, pending_restore, restore_archive,
+)
 from .storage import StorageInfo, StorageLayout, contained, safe_name
 
 DEFAULT_OUTPUT_NAME = "experiments"
@@ -27,8 +29,8 @@ def _output_root(
 
 
 def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
-                    required: bool) -> Path:
-    interrupted = pending_restore(layout.project_root)
+                    required: bool, archive_name: str) -> Path:
+    interrupted = pending_restore(layout.project_root, archive_name)
     if interrupted is not None:
         if not interrupted.is_file():
             raise FileNotFoundError(
@@ -53,10 +55,10 @@ def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
             else:
                 folders.update(path.resolve() for path in root.rglob(project) if path.is_dir())
             archives.update(
-                path.resolve() for path in root.rglob(f"{project}.zip") if path.is_file()
+                path.resolve() for path in root.rglob(f"{archive_name}.zip") if path.is_file()
             )
         else:
-            folder, archive = root / project, root / f"{project}.zip"
+            folder, archive = root / project, root / f"{archive_name}.zip"
             if folder.is_dir() and (marker is None or (folder / marker).is_file()):
                 folders.add(folder.resolve())
             if archive.is_file():
@@ -72,7 +74,7 @@ def _find_reference(layout: StorageLayout, project: str, marker: Path | None, *,
             return layout.project_root
         locations = ", ".join(map(str, layout.input_roots))
         raise FileNotFoundError(
-            f"Cannot find {project}.zip or {project}/{marker}. "
+            f"Cannot find {archive_name}.zip or {project}/{marker}. "
             f"Upload/attach the input under {locations}, or set reference explicitly."
         )
     return candidates[0]
@@ -106,6 +108,7 @@ class Workspace:
         optional_reference: str | Path | None = None,
         protected_reference_dirs: tuple[str, ...] = (),
         archive_dirs: tuple[str, ...] = (),
+        archive_name: str | None = None,
     ) -> "Workspace":
         """Discover reference inputs and open the writable workspace.
 
@@ -120,8 +123,11 @@ class Workspace:
                 Supply at most one of the two marker arguments.
             protected_reference_dirs: Relative reference directories reserved for inputs.
             archive_dirs: Top-level directories to restore and back up. Empty selects all.
+            archive_name: File name, without .zip, of the archive that discovery looks for.
+                None looks for <project>.zip. Its files still sit under <project>/.
         """
         project, output_name = safe_name(project), safe_name(output_name)
+        archive_name = safe_name(archive_name if archive_name is not None else project)
         required = _relative(required_reference) if required_reference is not None else None
         if required is not None and optional_reference is not None:
             raise ValueError("Use either a required or an optional reference file.")
@@ -129,8 +135,11 @@ class Workspace:
         protected = tuple(_relative(value) for value in protected_reference_dirs)
         archive_dirs = tuple(safe_name(name) for name in archive_dirs)
         project_root = contained(layout.project_root, layout.writable_root)
+        if project_root.is_dir():
+            convert_unnamed_marker(project_root, project)
         source = (Path(reference).expanduser().resolve() if reference is not None
-                  else _find_reference(layout, project, marker, required=required is not None))
+                  else _find_reference(layout, project, marker, required=required is not None,
+                                       archive_name=archive_name))
         is_archive = source.suffix.lower() == ".zip"
         reference_root = project_root if is_archive else source
         output_root = project_root / output_name
@@ -140,7 +149,7 @@ class Workspace:
         if is_archive:
             restoration = restore_archive(
                 source, project_root, project=project, writable_root=layout.writable_root,
-                required_relative=required, directories=archive_dirs,
+                required_relative=required, directories=archive_dirs, archive_name=archive_name,
             )
         elif not source.is_dir() and (reference is not None or required is not None):
             raise FileNotFoundError(f"Reference folder does not exist: {source}")

@@ -2,49 +2,212 @@
 
 ## Evaluate the baselines using saved weights
 
-The archive contains the reference dataset, both original trained baseline
-checkpoints, and their run files and recorded comparisons. The notebook loads
-the saved weights, computes validation scores, and shows the recorded test tables.
-[Download the experiment archive](gi_experiments.zip).
+The trained reference models keep their weights in the [`trained_weights`](trained_weights)
+folder, one round per training run. The archive contains the reference dataset
+and the reference run's files and recorded comparisons. The notebook loads the
+latest round of weights, computes validation scores, and shows the recorded test
+tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.3.3-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.1-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel and archive where the notebook can find them.
+2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
+   archive where the notebook can find them.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
-   | Colab | Upload the wheel through the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
-   | Kaggle | Attach the wheel and experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
-   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel and ZIP on that volume. | `/workspace/gi_experiments/research_template` |
-   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+   | Colab | Upload the wheel through the Files pane. Put the `trained_weights` and `benchmark_results` folders in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel, the `trained_weights` and `benchmark_results` folders, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
+   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, Section 10 finds `benchmark_results/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
 
    Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
    `LIBRARY_WHEEL` to point to a wheel in a different location. Use
-   `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder.
+   `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder,
+   `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location, and
+   `BENCHMARK_RESULTS_INPUT` for a `benchmark_results` folder in a different location.
 
 3. For the reference comparison, use the defaults in the first cell of
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
-   order. Section 8 loads and verifies the saved weights. Section 10.1 reports
-   scores on the frozen validation pairs. Section 10.2 shows the recorded
-   test results for the original baselines.
+   order. Section 8 loads and verifies the latest round of weights of each
+   reference model trained on the selected dataset. Section 10.1 shows the stored
+   baseline results on the frozen validation pairs. Section 10.2 shows the recorded test results
+   for the reference baselines.
 
-The archive stores the reference dataset and original learned-flow (update
-16,000) and recovery-only (update 13,000) checkpoints at these paths.
+The weights of each model are stored by dataset, with one subfolder per round:
+
+```text
+trained_weights/
+├── 9624d142d7f6d6f3f1ba5aff/        reference dataset
+│   ├── learned_flow_with_recovery/round_1/
+│   │   ├── best.pt
+│   │   └── round.json
+│   ├── recovery_network/round_1/
+│   ├── spectral_score_network/round_1/
+│   ├── anchor_supervised_score_network/round_1/
+│   └── spectral_two_start_learned_flow/round_1/
+└── 9acf8ebd677608dde3fd9517/        hard-families dataset
+    └── the same five models
+```
+
+`round.json` records the experiment identifier, the selected update, the
+validation score, the SHA-256 hash of `best.pt`, the dataset, the training
+settings, and where the run came from. The archive stores the reference dataset
+at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
+
+On pairs with repeated eigenvalues the spectral score networks' scores depend on
+the eigenvector basis the solver returns, so their validation score can differ from
+the one in their `round.json`. The spectral two-start learned flow (notebook Section 3.3)
+takes 45 steps from each of two starts, so its results can also differ between
+devices on some pairs.
+
+### Retrain the reference models
+
+Retraining is off by default. To retrain, list the models in
+`RETRAIN_REFERENCE_MODELS` in Section 7.1, for example
+`("learned_flow_with_recovery", "recovery_network")`. Set `DATA_SOURCE` to `"reference"` or
+`"hard_families"`, keep `QUICK_CHECK = False`, and run Sections 1–8.
+
+Section 8 trains each listed model with `fit`, using its loss and the training
+settings in `REFERENCE_MODELS` (40,000 updates for every model). It saves the
+validation-selected weights as the next round for the selected dataset. Earlier
+rounds stay unchanged, and every later section uses the new round. Each run of
+Section 8 trains a new round of every listed model: if training is interrupted,
+remove the models that finished from `RETRAIN_REFERENCE_MODELS` and run Section 8
+again, which resumes the interrupted one.
+
+The `trained_weights` folder must be writable. On Kaggle, copy it to
+`/kaggle/working` and set `TRAINED_WEIGHTS_INPUT`. On Colab, keep it in **My Drive**
+so new rounds outlast the session. Commit the new round folders to share them.
+
+## Stored baseline results
+
+The notebook does not evaluate the baselines by default. Sections 10 and 12 load
+the results stored in the repository's `benchmark_results/<dataset>/<benchmark>/`.
+Each benchmark folder holds the following files:
+
+- `pairs.csv.gz`: what describes each pair, such as its family, size and noise.
+- `pair_results.csv.gz`: every baseline's results on each pair.
+- `non_isomorphic_results.csv.gz`: the exact methods' certificates, for the
+  transfer pair sets.
+- `comparison.json`: what the rows depend on (the pairs, the evaluation settings,
+  the method and model code, the hashes of the trained weights) and the runtime
+  that produced them. Library functions are identified by their public names, so
+  other library versions load the same results.
+
+A model from Section 11 still runs and is compared with these rows.
+
+When the stored results no longer match, for example after a reference model is
+retrained or a method is edited, the notebook stops and names what changed. To
+evaluate and store the results:
+
+1. In Section 7.1, set `STORE_BENCHMARK_RESULTS = True`, keep
+   `QUICK_CHECK = False`, and set `DATA_SOURCE` to `"reference"` or
+   `"hard_families"`.
+2. Run Sections 1–12. They evaluate every baseline benchmark of that dataset:
+   validation, held-out test, the three transfer pair sets, noise and larger
+   graphs on validation and test, and the starting-matrix benchmark. The `TEST`
+   prompt is not shown.
+3. Commit the `benchmark_results` folder.
+
+Loading only reads the folder; storing needs it writable, like `trained_weights`.
+`BENCHMARK_RESULTS_INPUT` points to a copy elsewhere. A quick check or a custom dataset has no stored results:
+its baselines are evaluated once in the workspace, and that saved comparison is
+reused.
+
+## Evaluate on the hard-families dataset and the transfer pairs
+
+[`gi_experiments_hard_families.zip`](gi_experiments_hard_families.zip) holds a
+second frozen dataset: the reference generator families plus strongly regular,
+CFI and Latin square graphs (6,481 training structures, 292 validation pairs,
+1,318 test pairs). Its trained weights are in
+`trained_weights/9acf8ebd677608dde3fd9517/`.
+
+[`gi_transfer_pairs.zip`](gi_transfer_pairs.zip) holds three pair sets that no
+model trains on: larger hard graphs and molecules, NCI molecule pairs, and
+polymer chain pairs. The last two include non-isomorphic pairs.
+
+1. Put the ZIPs where the notebook finds `gi_experiments.zip` (see the table
+   above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
+   their paths.
+2. Set `DATA_SOURCE = "hard_families"` in Section 7.1 and run Sections 1–10.
+   Section 10.1 shows the stored results of every baseline on the validation
+   pairs, including the nonlearned methods listed in Section 5 and the anchor
+   search scored by each spectral score network. `BASELINE_METHODS` selects the
+   nonlearned methods shown. `ANCHOR_STATES` is the number of anchor lists each
+   anchor search may try per pair (32 by default, the budget the spectral score
+   networks were evaluated with).
+3. To show the frozen baselines on the held-out test pairs, set
+   `SHOW_BASELINE_TEST = True` in Section 10.2 and type `TEST` at the prompt.
+   For the transfer pairs, set `SHOW_TRANSFER_BASELINES = True` in Section
+   10.3. Accuracy counts isomorphic pairs; a separate table reports which exact
+   methods certify the non-isomorphic pairs.
+
+The baseline rows come from the stored results (see Stored baseline results).
 
 ```text
 gi_experiments/
-└── datasets/9624d142d7f6d6f3f1ba5aff/
-    ├── data.pkl
-    ├── learned_flow/35363363223f0cd31fec248f/best.pt
-    └── score_only/19af3c98da663e606c9ad4f7/best.pt
+├── datasets/9acf8ebd677608dde3fd9517/data.pkl
+└── transfer_pairs/
+    ├── larger_hard_graphs_and_molecules/pairs.pkl
+    ├── nci_molecule_pairs/pairs.pkl
+    └── polymer_chain_pairs/pairs.pkl
 ```
+
+## Train a model of Section 8 again
+
+In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
+`"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
+`"anchor_supervised_score_network"` or `"spectral_two_start_learned_flow"`. Section 11.3 trains
+that model with its own loss on the selected dataset, and the spectral score
+networks are also compared with their anchor search. The spectral two-start learned flow
+selects its checkpoints and is compared with its own decoder. The sweep below varies single-network flows only. To add a
+round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
+
+## Compare a model on noisy and larger graphs
+
+Section 12 shows the stored results of every baseline, and evaluates the model
+selected in Section 11.3, on noisy copies of the frozen pairs and on larger
+generated graphs.
+
+- Each noisy copy removes random edges of `B` and adds as many random
+  nonedges: one swap, or 2%, 5%, 10%, or 20% of the edges, with three copies
+  per level. `A`, `P`, and `T0` stay frozen.
+- Larger pairs with 96, 128, and 256 vertices come from the dataset's own
+  generators and seeds. For the hard-families dataset these are the reference
+  families; its larger hard graphs are in the transfer pair sets.
+- Every model runs once per pair from its frozen `T0`.
+
+A prediction is correct only if it maps `A` exactly onto the clean `B`. The
+report also shows edge and vertex agreement and timing for each noise level,
+graph size, and family. The per-pair rows are in the stored results and in
+every comparison saved with a selected model.
+
+1. Select or load a model in Section 11.3. To compare only the baselines, leave
+   `CUSTOM_MODE = "skip"`.
+2. In Section 12.1, set `SHOW_NOISE_VALIDATION = True` and run Section 12.2
+   for the validation comparison.
+3. For final reporting, set `SHOW_NOISE_TEST = True` in Section 12.4
+   and type `TEST` at the prompt.
+
+Section 12.5 is a separate benchmark of how each model depends on its starting
+matrix. Set `SHOW_START_SENSITIVITY = True` in Section 12.1 to show it on the
+validation split. Each model runs from its frozen `T0` and from seeded Haar
+matrices, up to the largest of `START_BUDGETS`. The report shows the accuracy
+from each start, and its mean, minimum, and maximum. On clean pairs it shows
+restarts that stop at the first start that maps `A` exactly onto `B`. At every
+noise level it keeps, for each pair, the start with the fewest mismatched vertex
+pairs, and shows that start's accuracy and the total time of all starts. How often some start is correct needs the planted relabeling,
+so it appears only as a labeled diagnostic.
+
+To evaluate a custom dataset, select it in Section 7.1. The noisy copies and
+larger pairs then come from its frozen pairs and generators.
 
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
-   the number of Cayley updates per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
-   the size of each Cayley update, and `FLOW_LOSS_WEIGHTS` for the objectives.
+   the number of Cayley steps per forward pass, `SWEEP_CAYLEY_STEP_SIZES` for
+   the size of each Cayley step, and `FLOW_LOSS_WEIGHTS` for the objectives.
    The `updates` setting in `SWEEP_TRAINING_OVERRIDES` counts optimizer updates
    per trial.
 2. Run Section 11.3. The sweep ranks trials by validation macro accuracy with
@@ -62,15 +225,19 @@ training sample with the validation split at each validation check using the
 same objective and temperature. The lower panel shows the loss on training
 batches under the optimizer's schedule. Run the training cell with internet
 access if the runtime needs to install Matplotlib.
-Resuming an older checkpoint starts the comparison at its saved update.
+If a resumed checkpoint has no loss point at its saved update, the trainer
+measures one there before training continues.
 
-Custom training defaults to `activation_checkpointing="auto"`. It checks free
-CUDA memory against an estimate for the largest configured batch and retries the
-same batch with activation checkpointing if CUDA runs out of memory before the
-optimizer update. Set `"activation_checkpointing": "on"` or
-`"activation_checkpointing": "off"` in `SWEEP_TRAINING_OVERRIDES` for a sweep
-or `CUSTOM_TRAINING_OVERRIDES` for a single run. All three policies keep saving
-`latest.pt` and `best.pt` on schedule.
+Custom training of a single-network flow defaults to
+`activation_checkpointing="auto"`. It checks free CUDA memory against an
+estimate for the largest configured batch and retries the same batch with
+activation checkpointing if CUDA runs out of memory before the optimizer update.
+Set `"activation_checkpointing": "on"` or `"activation_checkpointing": "off"` in
+`SWEEP_TRAINING_OVERRIDES` for a sweep or `CUSTOM_TRAINING_OVERRIDES` for a
+single run. All three policies keep saving `latest.pt` and `best.pt` on schedule.
+The Section 8 architectures have no such control: they ignore `"auto"` and
+reject `"on"` and `"off"`, and the learned flow always recomputes its flow steps
+during training.
 
 ## Save and resume across providers
 
@@ -94,7 +261,7 @@ leave `CUSTOM_RESUME_INPUT = None` to resume in place. Save or download Kaggle
 outputs before ending the session. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
 [Runpod network volumes](https://docs.runpod.io/storage/network-volumes)
 
-Section 12 can export a ZIP with the reference dataset, saved checkpoints, and
+Section 13 can export a ZIP with the reference dataset, saved checkpoints, and
 reports. Stop writers first, then run the cell with `CREATE_BACKUP = True`.
 Set `REFERENCE_INPUT` to that ZIP on the destination notebook. Restore fills in
 missing files while preserving existing files. If a restore is interrupted,
@@ -107,21 +274,27 @@ file in Section 7.1. The reference dataset comes from the existing archive.
 
 Hardware, library versions, the CUDA solver preference, and activation
 checkpointing settings are recorded with the run. Changing runtimes can affect
-floating-point results. To transfer a custom `latest.pt` created before
-portable resume was added, first open it with the updated notebook on the
-original runtime with the same training settings. Transfer the new
-`latest.pt` it writes. The frozen baselines continue to use their original
-`best.pt` files in Section 8.
+floating-point results. A custom `latest.pt` without a `portable_resume`
+record resumes only on the runtime that wrote it: resume it there once with the
+same training settings, and transfer the `latest.pt` it then writes. The
+reference models keep using their rounds of weights in Section 8.
 
 ## Use the runtime library from Python
 
-The wheel installs two import packages. `experiment_runtime` provides device
+The wheel installs three import packages. `experiment_runtime` provides device
 selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `notebook_runtime` adds Colab and Kaggle adapters and provider detection.
+`graph_matching` holds the research code the notebook imports: graph
+generators and pairs (`graphs`, `pairs`, `datasets`), models (`models`),
+losses, the trainer (`training`), matching methods (`solvers`, `methods`) and
+evaluation (`evaluation`, `reports`). It needs PyTorch, NumPy, SciPy, pandas,
+NetworkX, pynauty, IPython (for the tables in `reports`) and, for Bliss,
+python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
+under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.3.3-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.1-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
@@ -148,11 +321,14 @@ workspace = runtime.prepare().open_workspace("my_project")
 checkpoint_dir = workspace.output_dir("checkpoints")
 ```
 
-When CUDA preflight is enabled, the runtime tests cuSOLVER first. If cuSOLVER
-fails, the runtime verifies the previous solver preference. The notebook checks
-forward and backward on the configured training batch shapes before custom
-training. On the `sm_75` build of PyTorch `2.14.1+cu130`, preflight uses
-cuSOLVER to avoid the batched-solve failure reproduced on Colab's Tesla T4.
+When CUDA preflight is enabled, the runtime selects cuSOLVER and checks
+forward and backward passes. If that check fails, it retries with the solver
+preferred before and keeps that solver if the check passes. The notebook runs the
+check on the configured training batch shapes before custom training. On a GPU
+with compute capability 7.5, such as Colab's Tesla T4, with PyTorch
+`2.14.1+cu130`, the default and MAGMA solvers fail on batched solves: the
+runtime replaces the default solver with cuSOLVER even without preflight, and
+preflight has no fallback.
 
-Run the adapter suite from the repository root with
+Run the test suite from the repository root with
 `PYTHONPATH=src python -m unittest discover -s tests -v`.

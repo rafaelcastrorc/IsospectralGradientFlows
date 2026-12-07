@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notebook-runtime"
-version = "0.3.3"
-description = "Compute and storage utilities for Python experiments and hosted notebooks"
+version = "0.4.1"
+description = "Compute, storage and graph-matching research code for Python experiments and hosted notebooks"
 requires-python = ">=3.10"
 readme = "README.md"
 dependencies = []
@@ -16,3 +16,4 @@ where = ["src"]
 [tool.setuptools.package-data]
 experiment_runtime = ["py.typed"]
 notebook_runtime = ["py.typed"]
+graph_matching = ["solvers/third_party_licenses/*_LICENSE"]

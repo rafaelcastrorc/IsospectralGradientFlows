@@ -63,7 +63,9 @@ class TorchContext:
 def _cuda_operation_check(
     torch: ModuleType, device: "torch.device", solve_shapes: Iterable[CudaSolveShape]
 ) -> None:
-    """Exercise convolution, batched multiplication, solve and backward without RNG drift.
+    """Exercise convolution, batched multiplication, solve and backward on CUDA.
+
+    The caller's random number generator state is left unchanged.
 
     Args:
         torch: PyTorch module loaded by device setup.
