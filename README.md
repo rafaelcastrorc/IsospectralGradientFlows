@@ -273,6 +273,13 @@ also has `summary.csv`, `paired.csv`, `coverage.csv` and `study.json`. These
 record macro and per-family/size results, paired fixes and breaks, excluded
 draws, and the checkpoint identities and settings that lock the test selection.
 
+The recorded [Reference](benchmark_results/9624d142d7f6d6f3f1ba5aff/ablations_validation) and [Hard families](benchmark_results/9acf8ebd677608dde3fd9517/ablations_validation) validation runs use the full frozen
+splits and one CPU draw at each noise level. The two noise protocol
+folders sit beside each clean benchmark. The clean folder also stores the
+pooled and paired summaries as compressed CSVs. To compare the shared swap
+draws with the main noise benchmark, join on case ID using its
+`frozen pairs` rows and the same seed and draw numbers.
+
 Section 13.1 asks for confirmation before it reads the held-out pairs. Repeating
 the same confirmed study opens its completed report.
 

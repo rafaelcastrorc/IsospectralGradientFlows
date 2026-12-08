@@ -1,0 +1,103 @@
+{
+  "identity": {
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "dataset_sha256": "4ad67658f443f928b274f5760672e2782e1942f2b5b04b07f48de6f77c3c11a5",
+    "cases_fingerprint": "d2fd01c69f1a0418dd536b359cb824e34277919a0faeda11862c2a12b86d0109",
+    "settings": {
+      "max_anchor_guesses": 4,
+      "flip_draws": 1,
+      "swap_draws": 1,
+      "flip_seed": 20261207,
+      "swap_seed": 20261203,
+      "batch_size": 16
+    },
+    "code": {
+      "ablations.py": "8969f85af506240f5d91d95d3a7405d5d1a54da6c00d6e39eb3d9160345e5988",
+      "ablation_cases.py": "a68d5a8e234b9e98df5c86ae1027ea94521fb7d83836c46372a7be1573159052",
+      "ablation_inference.py": "cd4fed1b5fb6e7886d9d1beaeffffc1f3759a29fb5084d58842e92ce217f774a",
+      "ablation_results.py": "e5f44b75e932b9082d01b97351a976f03ed695c7a7cdc5fc9c94369ed615309c",
+      "evaluation.py": "482cba03f52974d172e77dcfc4cdea7cae175593051a17b73f67e9e3d4926907",
+      "noise_benchmark.py": "d85b6618d78f1f761796db0cde8a6a0665bbd8b081a3e654371182fdeb57b9f5",
+      "permutations.py": "84dece7fb67324303240fb323874a8c48a21e5efd51851f3541d22d1009573cd",
+      "flows.py": "5725578932cf4db11544299f09d52a6423df6dd91aba50bddf8930f558fa19bd",
+      "spectral_scores.py": "e93c5dab69dab1b5bc613213f40e5eea06ff635d2d6ccf69131d3276e5f6d7ff",
+      "anchor_search.py": "bdd53a2365d3d51d0be578d4fc26bb00a15bee18ece87f1c19c088e7f666fda7",
+      "spectral.py": "5a18f8fa8831c500f32573b89f56fe84ee461f96ffba38aaa5ee48ab231b0c70"
+    },
+    "checkpoints": {
+      "learned_flow_with_recovery": {
+        "sha256": "556f98afce16f98f1cd29b392439788e6990c341e45dd3383d21ef81b5d3db8e",
+        "experiment_id": "8c7c145b8a5e747dfa0aef8185d1ea2be5cbe31071de2066dbe872235a68a6d6",
+        "best_step": 24000,
+        "best_validation": 0.25048076923076923,
+        "round": 1
+      },
+      "recovery_network": {
+        "sha256": "70d7acc5c19371abe88d21c876834c258e44d2c48698042db6f643d3f6b71e99",
+        "experiment_id": "ff68a5f46ca93c77de7e23db48059f739c5eea7f2a77779b6a3bbff50e2487d3",
+        "best_step": 25000,
+        "best_validation": 0.43701923076923077,
+        "round": 1
+      },
+      "spectral_score_network": {
+        "sha256": "31880da3301604b0d3f1b41749de4f7ad0e369caaad763572c9886004c4a961d",
+        "experiment_id": "a8befbf6cd104cafc9e7438b1489230334b25220182e0de2a2fc69bedd05b5ac",
+        "best_step": 38000,
+        "best_validation": 0.7105769230769231,
+        "round": 1
+      }
+    },
+    "seed": 0
+  },
+  "selected": {
+    "initializer": "spectral",
+    "steps": 0,
+    "decoder": "wl_anchor",
+    "model": "flow"
+  },
+  "selection_rule": "highest clean family/size macro exact rate; ties by configuration key",
+  "test_configs": [
+    {
+      "initializer": "haar",
+      "steps": 0,
+      "decoder": "hungarian",
+      "model": "flow"
+    },
+    {
+      "initializer": "haar",
+      "steps": 30,
+      "decoder": "hungarian",
+      "model": "flow"
+    },
+    {
+      "initializer": "spectral",
+      "steps": 0,
+      "decoder": "wl_anchor",
+      "model": "flow"
+    },
+    {
+      "initializer": "spectral",
+      "steps": 30,
+      "decoder": "wl_anchor",
+      "model": "flow"
+    },
+    {
+      "initializer": "haar",
+      "steps": 0,
+      "decoder": "hungarian",
+      "model": "score_only"
+    },
+    {
+      "initializer": "spectral",
+      "steps": 0,
+      "decoder": "hungarian",
+      "model": "spectral_seed"
+    },
+    {
+      "initializer": "spectral",
+      "steps": 0,
+      "decoder": "hungarian",
+      "model": "spectral_score"
+    }
+  ]
+}

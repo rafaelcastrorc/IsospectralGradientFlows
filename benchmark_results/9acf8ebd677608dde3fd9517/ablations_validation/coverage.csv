@@ -1,0 +1,11 @@
+protocol,level,draw,eligible,skipped,skipped_case_ids
+clean,clean,0,292,0,[]
+flip,1,0,292,0,[]
+flip,2,0,292,0,[]
+flip,4,0,292,0,[]
+flip,8,0,292,0,[]
+swap,1 swap,0,288,4,"[""n16-structured-1bb0de1242691f43"", ""n24-structured-0739e9d4443f6a4c"", ""n32-structured-98ea89973a607234"", ""n48-structured-abfc007412a516a7""]"
+swap,2%,0,288,4,"[""n16-structured-1bb0de1242691f43"", ""n24-structured-0739e9d4443f6a4c"", ""n32-structured-98ea89973a607234"", ""n48-structured-abfc007412a516a7""]"
+swap,5%,0,288,4,"[""n16-structured-1bb0de1242691f43"", ""n24-structured-0739e9d4443f6a4c"", ""n32-structured-98ea89973a607234"", ""n48-structured-abfc007412a516a7""]"
+swap,10%,0,288,4,"[""n16-structured-1bb0de1242691f43"", ""n24-structured-0739e9d4443f6a4c"", ""n32-structured-98ea89973a607234"", ""n48-structured-abfc007412a516a7""]"
+swap,20%,0,288,4,"[""n16-structured-1bb0de1242691f43"", ""n24-structured-0739e9d4443f6a4c"", ""n32-structured-98ea89973a607234"", ""n48-structured-abfc007412a516a7""]"
