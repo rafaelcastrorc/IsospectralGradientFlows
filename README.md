@@ -9,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.2-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.3-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
    archive where the notebook can find them.
@@ -255,6 +255,27 @@ so it appears only as a labeled diagnostic.
 To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies and
 larger pairs then come from its frozen pairs and generators.
 
+## Measure the flow’s contribution with frozen weights
+
+Choose the reference or hard-families dataset in Section 7, load its weights in
+Section 8, and set `RUN_FLOW_ABLATIONS = True` in Section 13. Use Hungarian recovery.
+The 0-, 10-, 30- and 60-update comparisons share the same checkpoint and recovery
+head. Section 13 applies the original ten-update prefix or a second pass through
+the complete schedule. It compares the frozen Haar and spectral starts and the
+three decoders under the same score matrices.
+
+The report is written in the workspace under `ablations/<dataset>/<split>/<study>`.
+Inside it, `benchmark_results/<dataset>/ablations_<split>/` contains the clean
+pair table and one folder per configuration, each with `record.json` and
+`results.csv.gz`. The matching `ablations_flip_<split>` and
+`ablations_swap_<split>` folders hold the two noise protocols. The study
+also has `summary.csv`, `paired.csv`, `coverage.csv` and `study.json`. These
+record macro and per-family/size results, paired fixes and breaks, excluded
+draws, and the checkpoint identities and settings that lock the test selection.
+
+Section 13.1 asks for confirmation before it reads the held-out pairs. Repeating
+the same confirmed study opens its completed report.
+
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
@@ -313,7 +334,7 @@ leave `CUSTOM_RESUME_INPUT = None` to resume in place. Save or download Kaggle
 outputs before ending the session. [Kaggle notebook documentation](https://www.kaggle.com/docs/notebooks)
 [Runpod network volumes](https://docs.runpod.io/storage/network-volumes)
 
-Section 13 can export a ZIP with the reference dataset, saved checkpoints, and
+Section 14 can export a ZIP with the reference dataset, saved checkpoints, and
 reports. Stop writers first, then run the cell with `CREATE_BACKUP = True`.
 Set `REFERENCE_INPUT` to that ZIP on the destination notebook. Restore fills in
 missing files while preserving existing files. If a restore is interrupted,
@@ -350,7 +371,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.2-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.3-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
