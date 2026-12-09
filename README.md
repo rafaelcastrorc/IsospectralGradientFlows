@@ -9,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.2-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.3-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
    archive where the notebook can find them.
@@ -351,7 +351,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.2-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.3-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
