@@ -93,6 +93,8 @@ REFERENCE_MODELS = {
     "spectral_two_start_learned_flow": ReferenceModel(
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
         partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS, flow=True),
+    # The steps, network size and anchor guesses of the spectral two-start learned flow, so
+    # the two models differ in their generator, step size and training objective only.
     "double_bracket_flow_matching": ReferenceModel(
         partial(DoubleBracketFlowMatching, steps=45, width=32, depth=3, anchor_guesses=4),
         make_flow_matching_loss, REFERENCE_TRAINING_SETTINGS, flow=True),

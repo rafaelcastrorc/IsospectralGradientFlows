@@ -20,6 +20,7 @@ else:
     from graph_matching.models.double_bracket_flow_matching import (
         DoubleBracketFlow, DoubleBracketFlowMatching, geodesic_target, make_flow_matching_loss,
     )
+    from graph_matching.models.flows import cayley_step
     from graph_matching.models.spectral_two_start_flow import opposite_start
     from graph_matching.solvers.spectral import isospectral_scores
     from graph_matching.training.losses import two_start_loss
@@ -27,7 +28,7 @@ else:
 
 # Fingerprint of the model and its objective. A change starts unfinished training runs of
 # the model again and marks its stored results as out of date.
-DOUBLE_BRACKET_FLOW_MATCHING_IDENTITY = "4c468fb94c0eda8c65eee195a10305ad9d8941d43893bd554640ba9b6c34853a"
+DOUBLE_BRACKET_FLOW_MATCHING_IDENTITY = "bd46d45b96958e110eb320260b6fa6145709abb39e91ab99c9233c466d97582d"
 
 
 def record(graph, name):
@@ -125,6 +126,20 @@ class Sampler(unittest.TestCase):
         with torch.no_grad():
             final = flow(A, B, Q0, isospectral_scores(A, B))
         torch.testing.assert_close(final, P, rtol=0, atol=5e-3)
+
+    def test_step_k_uses_the_gain_and_the_step_fraction_of_step_k(self):
+        A, B, T0 = (self.batch[key] for key in ("A", "B", "T0"))
+        spectral = isospectral_scores(A, B)
+        flow = DoubleBracketFlow(steps=4, seed=0, width=4, depth=1)
+        with torch.no_grad():
+            flow.gain.copy_(torch.tensor([0.5, 1.0, 2.0, 4.0]))
+            # The last layer starts near zero; a visible correction makes the step fraction count.
+            flow.flow.weights[-1].mul_(50)
+            theta = T0
+            for k in range(4):
+                proposal = flow.gain[k] * (A @ theta @ B) + flow.flow(A, B, theta, (k + 1) / 4, spectral)
+                theta = cayley_step(theta, proposal / 4)
+            torch.testing.assert_close(flow(A, B, T0, spectral), theta, rtol=0, atol=1e-5)
 
     def test_evaluation_runs_the_flow_from_both_starts_and_decodes_a_permutation(self):
         A, B, T0 = (self.batch[key] for key in ("A", "B", "T0"))

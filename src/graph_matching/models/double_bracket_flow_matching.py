@@ -1,5 +1,5 @@
 """Double-bracket flow matching: a flow on the orthogonal group trained to follow the
-geodesic from its start to the planted permutation (Model A of the project proposal).
+geodesic from its start to the planted permutation.
 
 For an isomorphic pair with planted permutation P and a start Q_0 in the component of
 O(n) that contains P, the target path is the geodesic
@@ -88,8 +88,9 @@ class DoubleBracketFlow(nn.Module):
             spectral: `isospectral_scores` of each pair, [batch, n, n], read at every step.
         """
         identity = torch.eye(theta.shape[-1], device=theta.device, dtype=theta.dtype)
-        for k in range(self.steps):
-            theta = cayley_step(theta, self.proposal(A, B, theta, k, spectral) / self.steps,
+        # The step indices are built on the device once, not copied to it at every step.
+        for step in torch.arange(self.steps, device=theta.device):
+            theta = cayley_step(theta, self.proposal(A, B, theta, step, spectral) / self.steps,
                                 identity)
         return theta
 
@@ -114,9 +115,11 @@ class DoubleBracketFlowMatching(SpectralTwoStartFlow):
             depth: Number of hidden layers.
             anchor_guesses: Anchor guesses per start in `decode`.
         """
-        super().__init__(steps=steps, step_size=1 / steps, seed=seed, width=width, depth=depth,
+        super().__init__(steps=steps, seed=seed, width=width, depth=depth,
                          anchor_guesses=anchor_guesses)
         # The parent's forward pass and decoder run whichever flow is stored under "single".
+        # This flow replaces the one the parent builds, and with it the parent's step size:
+        # `DoubleBracketFlow` always takes steps of size 1 / steps.
         self.single = DoubleBracketFlow(steps=steps, seed=seed, width=width, depth=depth)
 
     def forward(self, A, B, theta0):
