@@ -192,11 +192,11 @@ gi_experiments/
 
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
 `"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
-`"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"` or
-`"schrodinger_bridge"`. Section 11.3 trains that model with its own loss on the selected
-dataset, and the spectral score networks are also compared with their anchor search. The
-spectral two-start learned flow and the Schrödinger bridge select their checkpoints and are
-compared with their own decoders. The sweep below varies single-network flows only. To add a
+`"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"`,
+`"double_bracket_flow_matching"` or `"schrodinger_bridge"`. Section 11.3 trains that model
+with its own loss on the selected dataset, and the spectral score networks are also compared
+with their anchor search. The spectral two-start learned flow, double-bracket flow matching
+and the Schrödinger bridge select their checkpoints and are compared with their own decoders. The sweep below varies single-network flows only. To add a
 round of a reference model's weights instead, use `RETRAIN_REFERENCE_MODELS`.
 
 ## Compare a model on noisy and larger graphs
