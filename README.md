@@ -49,9 +49,10 @@ trained_weights/
 │   ├── spectral_score_network/round_1/
 │   ├── anchor_supervised_score_network/round_1/
 │   ├── spectral_two_start_learned_flow/round_1/
+│   ├── double_bracket_flow_matching/round_1/
 │   └── schrodinger_bridge/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    └── the same six models
+    └── the same seven models
 ```
 
 A round is one complete training run of a model. Its `best.pt` holds the
@@ -82,8 +83,9 @@ at `gi_experiments/datasets/9624d142d7f6d6f3f1ba5aff/data.pkl`.
 On pairs with repeated eigenvalues the spectral score networks' scores depend on
 the eigenvector basis the solver returns, so their validation score can differ from
 the one in their `round.json`. The spectral two-start learned flow (notebook Section 3.3)
-takes 45 steps from each of two starts, and the Schrödinger bridge (Section 3.4)
-takes 50 steps, so their results can also differ between devices on some pairs. The
+and double-bracket flow matching (Section 3.5) take 45 steps from each of two starts, and
+the Schrödinger bridge (Section 3.4) takes 50 steps, so their results can also differ
+between devices on some pairs. The
 bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Retrain the reference models
