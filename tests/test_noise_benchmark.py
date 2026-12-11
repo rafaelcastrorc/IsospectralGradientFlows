@@ -39,6 +39,12 @@ else:
         edge_swap_count, evaluate_model_starts, make_noisy_cases, start_matrix,
         start_sensitivity_tables,
     )
+    from graph_matching.benchmarks.noise_inputs import (
+        FrozenNoiseInputs, GeneratedNoiseInputs, NoiseSettings, extra_start, graph_key,
+        spectral_radius, write_noise_inputs,
+    )
+    from graph_matching.data.datasets import pair_set_fingerprint, read_pair_set
+    from graph_matching.identity import _data_fingerprint
     from graph_matching.solvers.quadratic_assignment import faq_match
     from graph_matching.solvers.spectral import spectral_match, spectral_scores
     from graph_matching.training.weight_rounds import load_round, model_folder, round_folders, train_round
@@ -97,7 +103,7 @@ class NoisyPairs(unittest.TestCase):
     def test_noisy_copies_change_only_b(self):
         for level in ("1 swap", "20%"):
             noisy = {case["source_case_id"]: case
-                     for case in make_noisy_cases(self.cases(), level, 0, 7)}
+                     for case in make_noisy_cases(self.cases(), level, 0, 7, spectral_radius)}
             self.assertEqual(set(noisy), {"spider", "cycle", "dense"})
             for frozen in self.cases():
                 if frozen["case_id"] not in noisy:
@@ -118,30 +124,30 @@ class NoisyPairs(unittest.TestCase):
                 for key in ("A", "A_raw", "P", "T0"):
                     self.assertTrue(np.array_equal(case[key], frozen[key]))
                 self.assertTrue(np.array_equal(case["B_clean_raw"], clean))
-                self.assertTrue(np.allclose(case["B"], normalize_adjacency(B)))
+                self.assertTrue(np.array_equal(case["B"], normalize_adjacency(B)))
                 self.assertEqual(case["case_id"], f"{frozen['case_id']}|{level}|0")
-        dense = next(case for case in make_noisy_cases(self.cases(), "20%", 0, 7)
+        dense = next(case for case in make_noisy_cases(self.cases(), "20%", 0, 7, spectral_radius)
                      if case["source_case_id"] == "dense")
         self.assertEqual((dense["removed_edges"], dense["added_edges"]), (8, 4))
 
     def test_clean_copy_is_the_frozen_pair(self):
         cases = self.cases()
         frozen = {case["case_id"]: case for case in cases}
-        clean = make_noisy_cases(cases, "clean", 0, 7)
+        clean = make_noisy_cases(cases, "clean", 0, 7, spectral_radius)
         self.assertEqual([case["source_case_id"] for case in clean], ["spider", "cycle", "dense"])
         for case in clean:
             self.assertIs(case["B"], frozen[case["source_case_id"]]["B"])
             self.assertTrue(np.array_equal(case["B_raw"], frozen[case["source_case_id"]]["B_raw"]))
         with self.assertRaises(ValueError):
-            make_noisy_cases(self.cases(), "clean", 1, 7)
+            make_noisy_cases(self.cases(), "clean", 1, 7, spectral_radius)
 
     def test_copies_are_reproducible_and_independent_of_other_pairs(self):
-        first = make_noisy_cases(self.cases(), "5%", 1, 7)
-        again = make_noisy_cases(self.cases(), "5%", 1, 7)
-        alone = make_noisy_cases(self.cases()[1:2], "5%", 1, 7)[0]
+        first = make_noisy_cases(self.cases(), "5%", 1, 7, spectral_radius)
+        again = make_noisy_cases(self.cases(), "5%", 1, 7, spectral_radius)
+        alone = make_noisy_cases(self.cases()[1:2], "5%", 1, 7, spectral_radius)[0]
         self.assertTrue(all(np.array_equal(a["B_raw"], b["B_raw"]) for a, b in zip(first, again)))
         self.assertTrue(np.array_equal(first[1]["B_raw"], alone["B_raw"]))
-        other_draw = make_noisy_cases(self.cases(), "5%", 2, 7)
+        other_draw = make_noisy_cases(self.cases(), "5%", 2, 7, spectral_radius)
         self.assertFalse(np.array_equal(first[1]["B_raw"], other_draw[1]["B_raw"]))
 
 
@@ -149,7 +155,7 @@ class NoisyPairs(unittest.TestCase):
 class PairScores(unittest.TestCase):
     def noisy(self, raw, unique, level="1 swap"):
         case = frozen_case(raw, "case", unique=unique, seed=3)
-        return make_noisy_cases([case], level, 0, 11)[0]
+        return make_noisy_cases([case], level, 0, 11, spectral_radius)[0]
 
     def test_planted_relabeling_on_noisy_pair(self):
         case = self.noisy(SPIDER, True)
@@ -198,7 +204,7 @@ class PairScores(unittest.TestCase):
 class NonlearnedSolvers(unittest.TestCase):
     def test_spectral_check_is_optional(self):
         case = frozen_case(SPIDER, "spider", unique=True)
-        noisy = make_noisy_cases([case], "1 swap", 0, 5)[0]
+        noisy = make_noisy_cases([case], "1 swap", 0, 5, spectral_radius)[0]
         self.assertIsNone(spectral_match(noisy["A_raw"], noisy["B_raw"]))
         permutation = spectral_match(noisy["A_raw"], noisy["B_raw"], compare_spectra=False)
         self.assertTrue(is_permutation_matrix(permutation, 7))
@@ -230,7 +236,7 @@ class NonlearnedSolvers(unittest.TestCase):
         # Nauty rejects the noisy spider: no relabeling maps A onto it. That is no failure
         # of the method, because the planted relabeling does not map A onto it either.
         case = frozen_case(SPIDER, "spider", unique=True)
-        noisy = make_noisy_cases([case], "1 swap", 0, 5)
+        noisy = make_noisy_cases([case], "1 swap", 0, 5, spectral_radius)
         def nauty_rows(cases):
             evaluations = baseline_evaluations({}, ["nauty"], device="cpu", seed=0,
                                                anchor_states=1, settings={})
@@ -248,7 +254,7 @@ class NonlearnedSolvers(unittest.TestCase):
 
     def test_faq_random_starts(self):
         case = frozen_case(SPIDER, "spider", unique=True)
-        noisy = make_noisy_cases([case], "20%", 0, 5)[0]
+        noisy = make_noisy_cases([case], "20%", 0, 5, spectral_radius)[0]
         A, B = noisy["A_raw"], noisy["B_raw"]
         one = faq_match(A, B, "uniform")
         ten = faq_match(A, B, "uniform", random_starts=9)
@@ -276,7 +282,9 @@ class SeveralStarts(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         rng = np.random.default_rng(0)
-        self.cases = [dict(case_id=f"pair{i}", n=6, T0=haar_orthogonal(6, rng)) for i in range(5)]
+        self.cases = [dict(case_id=f"pair{i}", n=6, T0=haar_orthogonal(6, rng),
+                           starts=np.stack([haar_orthogonal(6, rng) for _ in range(2)]))
+                      for i in range(5)]
 
     def test_every_start_is_reported(self):
         rows = evaluate_model_starts(None, self.cases, "cpu", name="m", starts=3,
@@ -293,13 +301,186 @@ class SeveralStarts(unittest.TestCase):
     def test_start_matrices(self):
         case = self.cases[0]
         self.assertIs(start_matrix(case, 0), case["T0"])
-        second = start_matrix(case, 2)
-        self.assertTrue(np.array_equal(second, start_matrix(case, 2)))
-        self.assertTrue(np.allclose(second @ second.T, np.eye(6), atol=1e-5))
-        self.assertFalse(np.array_equal(second, start_matrix(self.cases[1], 2)))
-        # A noisy copy starts from the same matrices as its frozen pair.
-        noisy = dict(case, case_id=f"{case['case_id']}|5%|0", source_case_id=case["case_id"])
-        self.assertTrue(np.array_equal(start_matrix(noisy, 2), second))
+        self.assertTrue(np.array_equal(start_matrix(case, 2), case["starts"][1]))
+        with self.assertRaisesRegex(ValueError, "has 3 starts, not 4"):
+            start_matrix(case, 3)
+        with self.assertRaisesRegex(ValueError, "has 3 starts, not 4"):
+            evaluate_model_starts(None, self.cases, "cpu", name="m", starts=4)
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class NoiseInputs(unittest.TestCase):
+    """Inputs of the noise benchmarks computed here and read back from a written folder."""
+
+    def setUp(self):
+        from graph_matching.data.graphs import (
+            sample_erdos_renyi, sample_regular, sample_sbm, sample_tree)
+        self.settings = NoiseSettings(noise_levels=("clean", "1 swap", "20%"), draws=2, seed=7,
+                                      larger_sizes=(14,),
+                                      larger_per_family={"validation": 1, "test": 1})
+        self.generated = GeneratedNoiseInputs(
+            per_family={"validation": 1, "test": 1}, pool_seed=1701, include_structured=True,
+            samplers={"random": sample_erdos_renyi, "sbm": sample_sbm,
+                      "regular": sample_regular, "tree": sample_tree},
+            case_seeds={"validation": 3401, "test": 4901})
+        self.frozen = {"validation": [frozen_case(SPIDER, "spider", unique=True),
+                                      frozen_case(CYCLE, "cycle", unique=False)],
+                       "test": [frozen_case(DENSE, "dense", unique=False)]}
+        self.other = {"validation": [frozen_case(COMPLETE, "complete", unique=False)],
+                      "test": [frozen_case(WELL_POSED, "well posed", unique=True)]}
+        self.directory = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.directory)
+        self.folder = self.directory / "noise_pairs"
+        write_noise_inputs(self.folder, self.generated, [self.frozen, self.other],
+                           dataset_ids=["dataset" * 4, "other" * 5], settings=self.settings,
+                           starts=3)
+        self.inputs = FrozenNoiseInputs(self.folder, "dataset" * 4)
+
+    def case_sets(self, inputs, split, starts):
+        return list(inputs.case_sets(split, self.frozen[split], self.settings.larger_sizes,
+                                     starts))
+
+    def test_frozen_inputs_equal_the_generated_ones(self):
+        self.assertEqual(self.inputs.settings, self.settings)
+        for split, starts in (("validation", 3), ("test", 1)):
+            read = self.case_sets(self.inputs, split, starts)
+            made = self.case_sets(self.generated, split, starts)
+            self.assertEqual([case_set.label for case_set in read], ["frozen pairs", "14 vertices"])
+            for read_set, made_set in zip(read, made, strict=True):
+                self.assertEqual([case["case_id"] for case in read_set.cases],
+                                 [case["case_id"] for case in made_set.cases])
+                for a, b in zip(read_set.cases, made_set.cases):
+                    for key in ("A", "B", "A_raw", "B_raw", "P", "T0"):
+                        self.assertTrue(np.array_equal(a[key], b[key]))
+                    self.assertEqual(len(a["starts"]), starts - 1)
+                    for start in range(1, starts):
+                        self.assertTrue(np.array_equal(start_matrix(a, start),
+                                                       start_matrix(b, start)))
+                        self.assertTrue(np.array_equal(
+                            start_matrix(a, start), extra_start(a["case_id"], a["n"], start)))
+                for level in self.settings.noise_levels[1:]:
+                    for draw in range(2):
+                        noisy = make_noisy_cases(read_set.cases, level, draw, 7,
+                                                 read_set.spectral_radius)
+                        again = make_noisy_cases(made_set.cases, level, draw, 7,
+                                                 made_set.spectral_radius)
+                        for a, b in zip(noisy, again, strict=True):
+                            self.assertTrue(np.array_equal(a["B"], b["B"]))
+                            self.assertTrue(np.array_equal(a["B"],
+                                                           normalize_adjacency(a["B_raw"])))
+                        # A noisy copy keeps the starts of its frozen pair.
+                        for a in noisy:
+                            source = next(case for case in read_set.cases
+                                          if case["case_id"] == a["source_case_id"])
+                            for start in range(1, starts):
+                                self.assertTrue(np.array_equal(start_matrix(a, start),
+                                                               start_matrix(source, start)))
+
+    def test_a_pair_s_starts_do_not_depend_on_the_other_pairs(self):
+        cases = self.frozen["validation"]
+        alone = next(self.generated.case_sets("validation", cases[1:], (), 3)).cases[0]
+        together = next(self.generated.case_sets("validation", cases, (), 3)).cases[1]
+        for start in (1, 2):
+            self.assertTrue(np.array_equal(start_matrix(alone, start),
+                                           start_matrix(together, start)))
+        first, second = start_matrix(alone, 1), start_matrix(alone, 2)
+        self.assertFalse(np.array_equal(first, second))
+        self.assertTrue(np.allclose(first @ first.T, np.eye(8), atol=1e-5))
+
+    def test_each_benchmark_identifies_only_the_files_it_reads(self):
+        identities = {(split, starts): self.inputs.identity(split, starts)
+                      for split, starts in (("validation", 1), ("validation", 3), ("test", 1))}
+        self.assertEqual(len(set(identities.values())), 3)
+        other = FrozenNoiseInputs(self.folder, "other" * 5)
+        self.assertNotEqual(other.identity("test", 1), identities["test", 1])
+        # A changed start file changes the starting-matrix benchmark alone.
+        path = self.folder / "starts" / "validation_14" / "start_2.npz"
+        manifest = json.loads((self.folder / "noise_pairs.json").read_text())
+        manifest["files"]["starts/validation_14/start_2.npz"] = "0" * 64
+        (self.folder / "noise_pairs.json").write_text(json.dumps(manifest))
+        changed = FrozenNoiseInputs(self.folder, "dataset" * 4)
+        self.assertEqual(changed.identity("validation", 1), identities["validation", 1])
+        self.assertEqual(changed.identity("test", 1), identities["test", 1])
+        self.assertNotEqual(changed.identity("validation", 3), identities["validation", 3])
+        with self.assertRaisesRegex(ValueError, "start_2.npz is missing or differs"):
+            self.case_sets(changed, "validation", 3)
+        self.assertTrue(path.is_file())
+
+    def test_a_changed_file_is_refused_when_read(self):
+        path = self.folder / "radii" / "test_14.npz"
+        path.write_bytes(path.read_bytes()[:-1] + bytes([path.read_bytes()[-1] ^ 1]))
+        inputs = FrozenNoiseInputs(self.folder, "dataset" * 4)
+        self.case_sets(inputs, "validation", 3)
+        with self.assertRaisesRegex(ValueError, "test_14.npz is missing or differs"):
+            self.case_sets(inputs, "test", 1)
+
+    def test_inputs_outside_the_folder_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "no inputs for dataset"):
+            FrozenNoiseInputs(self.folder, "missing")
+        with self.assertRaisesRegex(ValueError, "no test pairs with 16 vertices"):
+            self.inputs.larger_cases("test", 16)
+        with self.assertRaisesRegex(ValueError, "holds 3 starts per pair, not 4"):
+            self.case_sets(self.inputs, "validation", 4)
+        with self.assertRaisesRegex(ValueError, "holds 3 starts per pair, not 4"):
+            self.inputs.check_starts(4)
+        self.generated.check_starts(40)
+        (self.folder / "pairs" / "test_14.pkl.gz").unlink()
+        with self.assertRaisesRegex(ValueError, r"test_14.pkl.gz is missing or differs"):
+            self.inputs.larger_cases("test", 14)
+        with self.assertRaisesRegex(ValueError, r"holds no starts/\w+_test/start_1.npz"):
+            self.case_sets(self.inputs, "test", 2)
+        stranger = next(self.inputs.case_sets("validation", self.frozen["test"], (), 2))
+        with self.assertRaisesRegex(ValueError, "no starting matrices for pair dense"):
+            start_matrix(stranger.cases[0], 1)
+        case_set = self.case_sets(self.inputs, "validation", 1)[0]
+        noisy = make_noisy_cases(case_set.cases, "5%", 0, 7, spectral_radius)
+        with self.assertRaisesRegex(ValueError, "no spectral radius for this noisy graph"):
+            case_set.spectral_radius(noisy[0]["B_raw"])
+        self.inputs.check_settings(self.settings)
+        with self.assertRaisesRegex(ValueError, r"draws=2, larger_sizes=\[14\]; the benchmark "
+                                                r"asks for draws=3, larger_sizes=\[16\]"):
+            self.inputs.check_settings(NoiseSettings(**{
+                **vars(self.settings), "draws": 3, "larger_sizes": (16,)}))
+
+    def test_larger_pairs_are_pair_sets(self):
+        pair_set = read_pair_set(self.folder / "pairs" / "test_14.pkl.gz", "test_14")
+        self.assertEqual(pair_set.provenance["split"], "test")
+        self.assertEqual(pair_set_fingerprint(self.inputs.larger_cases("test", 14)),
+                         pair_set.fingerprint)
+        again = self.directory / "again"
+        write_noise_inputs(again, self.generated, [self.frozen, self.other],
+                           dataset_ids=["dataset" * 4, "other" * 5], settings=self.settings,
+                           starts=3)
+        # Identical inputs give identical files.
+        for path in sorted(self.folder.rglob("*")):
+            if path.is_file():
+                self.assertEqual(path.read_bytes(),
+                                 (again / path.relative_to(self.folder)).read_bytes())
+
+    def test_graph_keys_name_the_graph(self):
+        self.assertEqual(graph_key(SPIDER), graph_key(SPIDER.astype(np.float64)))
+        self.assertNotEqual(graph_key(SPIDER), graph_key(SPIDER[np.ix_([1, 0, *range(2, 7)],
+                                                                         [1, 0, *range(2, 7)])]))
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
+class RepositoryNoisePairs(unittest.TestCase):
+    """The repository's noise_pairs folder holds the inputs of the stored noise benchmarks."""
+
+    def test_the_folder_matches_the_stored_results(self):
+        results = REPOSITORY / "benchmark_results"
+        for dataset in FrozenDataset:
+            inputs = FrozenNoiseInputs(REPOSITORY / "noise_pairs", dataset)
+            for benchmark, split, starts in (("noise_validation", "validation", 1),
+                                             ("noise_test", "test", 1),
+                                             ("start_sensitivity", "validation", 10)):
+                with self.subTest(dataset=dataset.name, benchmark=benchmark):
+                    pairs = json.loads((results / dataset / benchmark / "pairs.json").read_text())
+                    self.assertEqual(pairs["identity"]["noise benchmark"]["inputs"],
+                                     inputs.identity(split, starts))
+                    for n in inputs.settings.larger_sizes:
+                        self.assertEqual(pairs["case_fingerprints"][f"{n} vertices"],
+                                         _data_fingerprint({}, inputs.larger_cases(split, n)))
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")

@@ -7,8 +7,10 @@ A pair set holds frozen evaluation pairs only. Pair sets test transfer to graphs
 no model trains on, and they may contain non-isomorphic pairs: those have no planted
 permutation (`P` is None).
 """
+from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import Enum
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -139,10 +141,12 @@ def check_pair(case):
 def write_pair_set(path, name, cases, provenance):
     """Save a frozen pair set; an existing file must hold exactly the same pairs.
 
-    The file stores the fields of `PairSet` as a dict, with the name under "pair_set".
+    The file stores the fields of `PairSet` as a dict, with the name under "pair_set". A path
+    ending in ".gz" is compressed with gzip, with a fixed time so identical pairs give
+    identical files.
 
     Args:
-        path: Destination `pairs.pkl`.
+        path: Destination `pairs.pkl` or `pairs.pkl.gz`.
         name: Identifier of the pair set.
         cases: Pairs with the fields that `check_pair` requires.
         provenance: JSON-serializable record of the sources and construction.
@@ -165,7 +169,9 @@ def write_pair_set(path, name, cases, provenance):
     temporary = path.with_suffix(".tmp")
     payload = dict(pair_set=name, cases=pair_set.cases, fingerprint=pair_set.fingerprint,
                    provenance=pair_set.provenance)
-    with temporary.open("wb") as handle:
+    with temporary.open("wb") as raw, (
+            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0)
+            if path.suffix == ".gz" else nullcontext(raw)) as handle:
         pickle.dump(payload, handle, protocol=pickle.HIGHEST_PROTOCOL)
     temporary.replace(path)
     return pair_set
@@ -175,7 +181,7 @@ def read_pair_set(path, name):
     """Load a trusted pair set and verify its name and contents.
 
     Args:
-        path: The pair set's `pairs.pkl`.
+        path: The pair set's `pairs.pkl`, or `pairs.pkl.gz` written compressed.
         name: Identifier the pair set must have.
 
     Returns:
@@ -184,7 +190,7 @@ def read_pair_set(path, name):
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"Pair set missing: {path}. Check TRANSFER_INPUT.")
-    with path.open("rb") as handle:
+    with (gzip.open if path.suffix == ".gz" else open)(path, "rb") as handle:
         payload = pickle.load(handle)
     if payload.get("pair_set") != name:
         raise ValueError(f"Expected pair set {name} in {path}.")

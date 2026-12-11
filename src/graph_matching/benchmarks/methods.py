@@ -19,6 +19,9 @@ from .evaluation import evaluate_model_with_recovery, evaluate_solver
 from .noise_benchmark import evaluate_model_starts
 from ..identity import _fingerprint
 from ..models.decoding import DecodingModel
+from ..models.double_bracket_flow_matching import (
+    DoubleBracketFlowMatching, make_flow_matching_loss,
+)
 from ..training.losses import (
     make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
 )
@@ -90,6 +93,11 @@ REFERENCE_MODELS = {
     "spectral_two_start_learned_flow": ReferenceModel(
         partial(SpectralTwoStartFlow, steps=45, step_size=0.5, width=32, depth=3, anchor_guesses=4),
         partial(_same_loss, two_start_loss), REFERENCE_TRAINING_SETTINGS, flow=True),
+    # The steps, network size and anchor guesses of the spectral two-start learned flow, so
+    # the two models differ in their generator, step size and training objective only.
+    "double_bracket_flow_matching": ReferenceModel(
+        partial(DoubleBracketFlowMatching, steps=45, width=32, depth=3, anchor_guesses=4),
+        make_flow_matching_loss, REFERENCE_TRAINING_SETTINGS, flow=True),
     # Validation selects the weights with the 50-step bridge and Hungarian decoding; the
     # variants run the same weights with one step, or refine the scores with FAQ. The noise
     # and starting-matrix benchmarks leave the bridge out: its 50 steps on their graphs of
@@ -174,6 +182,7 @@ _LABELS = {
     "spectral_score_network": "Spectral score network (no flow)",
     "anchor_supervised_score_network": "Anchor-supervised score network (no flow)",
     "spectral_two_start_learned_flow": "Spectral learned flow, two starts",
+    "double_bracket_flow_matching": "Double-bracket flow matching, two starts",
     "schrodinger_bridge": "Schrödinger bridge (50 steps)",
     "schrodinger_bridge_1_step": "Schrödinger bridge (1 step)",
     "schrodinger_bridge_faq": "Schrödinger bridge (50 steps) + FAQ",

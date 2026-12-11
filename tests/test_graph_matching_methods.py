@@ -349,6 +349,8 @@ class ReferenceModels(unittest.TestCase):
         self.assertEqual([evaluation.name for evaluation in evaluations], ["recovery_network"])
         self.assertEqual(evaluations[0].identity["starts"], 3)
         case = relabeled_pair(adjacency(nx.petersen_graph()), seed=0)
+        rng = np.random.default_rng(0)
+        case["starts"] = np.stack([haar_orthogonal(10, rng) for _ in range(2)])
         self.assertEqual(sorted(evaluations[0].evaluate([case])["start"]), [0, 1, 2])
 
     def test_only_the_exact_methods_certify_non_isomorphic_pairs(self):
@@ -457,7 +459,7 @@ class AcceleratorScoring(unittest.TestCase):
 # run resumes only while its model and loss fingerprints are unchanged; a change to either
 # value means the stored rows of the methods using that code are evaluated again, or
 # earlier runs start over.
-STORED_RESULTS_CODE_IDENTITY = "63585e77305e695b8b699a82dfe4174286afd199c8ace15f6c07efd005006889"
+STORED_RESULTS_CODE_IDENTITY = "f5dad9ec792ebf00a5eced152df1b6b3f37c9611b12c1ccaf9aad28ae8aec898"
 SPECTRAL_NETWORKS_IDENTITY = "3702540c4717c77c77465921dbdb7f2913b5461814b9f387069c197a7986e0f3"
 TWO_START_FLOW_IDENTITY = "2b95640762e25d470dd05d219345bfdf492551d1e5848bc2209f5c552b38e474"
 
