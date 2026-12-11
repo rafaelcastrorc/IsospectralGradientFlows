@@ -9,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.2-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.3-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
    archive where the notebook can find them.
@@ -213,22 +213,23 @@ generated graphs.
   families; its larger hard graphs are in the transfer pair sets.
 - Every model runs once per pair from its frozen `T0`.
 
-Section 12 leaves out the Schrödinger bridge and its three variants, because they
-would take about 60 hours, about $83 at the $1.39 an hour an RTX 5090 rented for.
-Sections 10.1–10.3 include them.
+Section 12 runs the Schrödinger bridge and its three variants on the noisy and larger
+pairs. The starting-matrix benchmark leaves them out (`start_benchmark=False` in
+`REFERENCE_MODELS`), because it runs every pair from 10 starts.
 
-- Each bridge step but the last takes the logarithm of a rotation through a
-  nonsymmetric eigendecomposition (`torch.linalg.eig`), whose cost grows with the cube
-  of the number of vertices. On the RTX 5090 a 256-vertex pair takes about 2 seconds
-  with 50 steps.
+- Each bridge step but the last takes the logarithm of a rotation through a symmetric
+  eigendecomposition (`torch.linalg.eigh`). For 256 vertices it takes about 3 ms on a
+  CPU, against about 30 ms for the nonsymmetric eigendecomposition (`torch.linalg.eig`)
+  the bridge used before; the two logarithms agree to about 1e-12 on random rotations.
+- With `torch.linalg.eig`, a 256-vertex pair took about 2 seconds with 50 steps on an
+  RTX 5090. Per dataset, the bridge would then have taken 19.8 hours for the starting
+  matrices, 7.9 hours for the noise test and 2.0 hours for noise validation, estimated
+  from its measured time per pair at each graph size.
 - Section 12 has many large pairs. On the reference dataset, the noise test has
   33,344 pairs, 4,176 of them with 256 vertices. The starting-matrix benchmark runs
   7,616 pairs from 10 starts each, 10,880 runs with 256 vertices.
 - The 50-step bridge runs twice per pair, once with Hungarian decoding and once with
   FAQ, and the 1-step bridge twice as well.
-- Per dataset this comes to 19.8 hours for the starting matrices, 7.9 hours for the
-  noise test and 2.0 hours for noise validation, estimated from the bridge's measured
-  time per pair at each graph size.
 
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
@@ -350,7 +351,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.2-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.3-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
