@@ -9,23 +9,24 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.3-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.4-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the
-   archive where the notebook can find them.
+2. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs`
+   folders, and the archive where the notebook can find them.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
-   | Colab | Upload the wheel through the Files pane. Put the `trained_weights` and `benchmark_results` folders in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
-   | Kaggle | Attach the wheel, the `trained_weights` and `benchmark_results` folders, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
-   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights` and `benchmark_results` folders, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
-   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, Section 10 finds `benchmark_results/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+   | Colab | Upload the wheel through the Files pane. Put the `trained_weights`, `benchmark_results` and `noise_pairs` folders in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs` folders, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs` folders, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
+   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, Section 10 finds `benchmark_results/`, Section 12 finds `noise_pairs/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
 
    Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
    `LIBRARY_WHEEL` to point to a wheel in a different location. Use
    `REFERENCE_INPUT` in Section 7.1 to select a specific ZIP or extracted folder,
-   `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location, and
-   `BENCHMARK_RESULTS_INPUT` for a `benchmark_results` folder in a different location.
+   `TRAINED_WEIGHTS_INPUT` for a `trained_weights` folder in a different location,
+   `BENCHMARK_RESULTS_INPUT` for a `benchmark_results` folder in a different location,
+   and `NOISE_PAIRS_INPUT` for a `noise_pairs` folder in a different location.
 
 3. For the reference comparison, use the defaults in the first cell of
    Section 7.1 for the dataset, seed, and recovery method. Run Sections 1–10 in
@@ -216,6 +217,18 @@ generated graphs.
   families; its larger hard graphs are in the transfer pair sets.
 - Every model runs once per pair from its frozen `T0`.
 
+The repository's `noise_pairs` folder holds the larger pairs, the extra starting
+matrices of Section 12.5 and the spectral radius of every noisy copy of `B`, so the
+benchmarks of the two frozen datasets evaluate the same pairs on every computer.
+The random starting matrices come from a QR factorization and the spectral radii
+from an eigenvalue solver, whose last bits depend on the processor and the number of
+BLAS threads. The noisy copies themselves are drawn from seeds, which give the same
+edges everywhere. `graph_matching.benchmarks.noise_inputs.write_noise_inputs` wrote
+the folder, and `noise_pairs/noise_pairs.json` records the settings of Section 12.1 it
+holds inputs for, which those settings must match. The folder keeps the inputs of each
+set of pairs in separate files, and each stored benchmark records the identity of the
+files it reads, so changing one file marks out of date only the results that read it.
+
 Section 12 leaves out the Schrödinger bridge and its three variants, because they
 would take about 60 hours, about $83 at the $1.39 an hour an RTX 5090 rented for.
 Sections 10.1–10.3 include them.
@@ -248,15 +261,17 @@ every comparison saved with a selected model.
 Section 12.5 is a separate benchmark of how each model depends on its starting
 matrix. Set `SHOW_START_SENSITIVITY = True` in Section 12.1 to show it on the
 validation split. Each model runs from its frozen `T0` and from seeded Haar
-matrices, up to the largest of `START_BUDGETS`. The report shows the accuracy
-from each start, and its mean, minimum, and maximum. On clean pairs it shows
-restarts that stop at the first start that maps `A` exactly onto `B`. At every
-noise level it keeps, for each pair, the start with the fewest mismatched vertex
-pairs, and shows that start's accuracy and the total time of all starts. How often some start is correct needs the planted relabeling,
-so it appears only as a labeled diagnostic.
+matrices, read from `noise_pairs`, up to the largest of `START_BUDGETS`. The report
+shows the accuracy from each start, and its mean, minimum, and maximum. On clean pairs
+it shows restarts that stop at the first start that maps `A` exactly onto `B`. At
+every noise level it keeps, for each pair, the start with the fewest mismatched vertex
+pairs, and shows that start's accuracy and the total time of all starts. How often
+some start is correct needs the planted relabeling, so it appears only as a labeled
+diagnostic.
 
-To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies and
-larger pairs then come from its frozen pairs and generators.
+To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies,
+larger pairs and extra starting matrices are then computed from its frozen pairs and
+generators on the computer that runs the notebook.
 
 ## Tune a single-network learned flow
 
@@ -345,7 +360,7 @@ utilities and the non-isomorphic pairs that train the Schrödinger bridge's gate
 `models` (the score networks, the learned flows and the Schrödinger bridge),
 `solvers` (the matching algorithms), `training` (the trainer, the reference
 objectives, checkpoints and saved rounds) and `benchmarks` (evaluation, the
-compared methods, the noise benchmark, stored results and reports); `identity`
+compared methods, the noise benchmark and its frozen inputs, stored results and reports); `identity`
 fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
 NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
 the tables in `benchmarks.reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
@@ -353,7 +368,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.3-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.4-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

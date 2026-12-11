@@ -23,7 +23,8 @@
         "validation": 16,
         "test": 64
       },
-      "generator_code": "93eceba684944c1e0b32ef2608d0378fbee6e7135f60bf2c8c65c6e0dffeed97"
+      "generator_code": "54e592f0d32795e573976bec4209aee43832a917ed9d4d5ff29d8cbfd05631cf",
+      "inputs": "c2d7202c9834c0abd88029b3af4d6c9f3aa04c38d1bb153e63942e2d935ed6da"
     }
   },
   "evaluation": {
@@ -57,7 +58,8 @@
         "validation": 16,
         "test": 64
       },
-      "generator_code": "93eceba684944c1e0b32ef2608d0378fbee6e7135f60bf2c8c65c6e0dffeed97"
+      "generator_code": "54e592f0d32795e573976bec4209aee43832a917ed9d4d5ff29d8cbfd05631cf",
+      "inputs": "c2d7202c9834c0abd88029b3af4d6c9f3aa04c38d1bb153e63942e2d935ed6da"
     }
   },
   "case_fingerprints": {

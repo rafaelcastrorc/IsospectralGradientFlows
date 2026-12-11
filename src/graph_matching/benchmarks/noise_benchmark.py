@@ -1,8 +1,9 @@
 """Noisy copies of frozen pairs, several starting matrices per pair, and their summaries.
 
-A noisy copy removes random edges of B and adds as many random nonedges, while A, P and
-T0 stay frozen. A prediction is still correct only if it maps A exactly onto the clean B,
-the graph that A relabels; `result_row` reads that graph from B_clean_raw.
+A noisy copy removes random edges of B and adds as many random nonedges, while A, P, T0
+and the extra starting matrices stay frozen. A prediction is still correct only if it maps
+A exactly onto the clean B, the graph that A relabels; `result_row` reads that graph from
+B_clean_raw.
 """
 from collections import defaultdict
 import hashlib
@@ -12,9 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .evaluation import evaluate_model_with_recovery, result_tables
-from ..data.graphs import normalize_adjacency
 from ..models.flows import _positive_integer
-from ..data.pairs import haar_orthogonal
 
 
 def edge_swap_count(level, edges):
@@ -41,14 +40,16 @@ def edge_swap_count(level, edges):
                      "Use 'clean', '<k> swaps', or '<p>%' with 0 < p <= 100.")
 
 
-def make_noisy_cases(cases, level, draw, seed):
+def make_noisy_cases(cases, level, draw, seed, spectral_radius):
     """Noisy copies of frozen pairs for one noise level and draw.
 
     Each copy removes random edges of B and adds as many random nonedges; a graph with
-    fewer nonedges than swaps gets all of them. A, P, and T0 are frozen, so every method
-    sees the same noisy pairs. B_clean_raw keeps the graph that A relabels. A complete
-    graph is left out at every level, because it has no nonedge to add and any relabeling
-    matches it.
+    fewer nonedges than swaps gets all of them. A, P, T0 and the pair's other fields are
+    frozen, so every method sees the same noisy pairs. B_clean_raw keeps the graph that A
+    relabels. A complete graph is left out at every level, because it has no nonedge to add
+    and any relabeling matches it.
+
+    The noisy B is divided by its spectral radius, as `normalize_adjacency` divides a graph.
 
     Args:
         cases: Frozen evaluation pairs from `make_evaluation_cases`.
@@ -56,6 +57,8 @@ def make_noisy_cases(cases, level, draw, seed):
         draw: Index of the independent noisy copy. The clean level has only draw 0.
         seed: Base seed. A copy depends only on this seed, the draw, the level, and the
             pair's case_id, so it does not change when other pairs are added or removed.
+        spectral_radius: Function from a noisy binary adjacency matrix to its spectral
+            radius, such as `FrozenNoiseInputs.spectral_radius`.
     """
     if level == "clean" and draw != 0:
         raise ValueError("The clean level has one copy, draw 0.")
@@ -76,9 +79,16 @@ def make_noisy_cases(cases, level, draw, seed):
         noisy = raw.copy()
         noisy[rows[removed], columns[removed]] = noisy[columns[removed], rows[removed]] = 0
         noisy[rows[added], columns[added]] = noisy[columns[added], rows[added]] = 1
+        if swaps == 0:
+            B = case["B"]
+        else:
+            radius = spectral_radius(noisy)
+            if radius == 0:
+                raise ValueError("Cannot normalize an edgeless graph by its spectral radius.")
+            B = (noisy / radius).astype(np.float32)
         noisy_cases.append(dict(
             case, case_id=f"{case['case_id']}|{level}|{draw}", source_case_id=case["case_id"],
-            B_raw=noisy, B=case["B"] if swaps == 0 else normalize_adjacency(noisy),
+            B_raw=noisy, B=B,
             B_clean_raw=raw, removed_edges=len(removed), added_edges=len(added),
         ))
     return noisy_cases
@@ -102,16 +112,17 @@ def label_noisy_rows(rows, noisy, label, level, draw):
 
 
 def start_matrix(case, start):
-    """Starting matrix number `start` for a pair: its frozen T0, then Haar matrices seeded by the pair.
+    """Starting matrix number `start` for a pair: its frozen T0, then its "starts" sequence.
 
     A noisy copy keeps the starts of its frozen pair, as it keeps its T0, so noise levels
-    are compared from the same starts.
+    are compared from the same starts. `NoiseInputs.case_sets` adds the "starts" sequence.
     """
     if start == 0:
         return case["T0"]
-    pair = case.get("source_case_id", case["case_id"])
-    digest = hashlib.sha256(f"{pair}|start {start}".encode()).digest()
-    return haar_orthogonal(case["n"], np.random.default_rng(int.from_bytes(digest[:8], "little")))
+    if start > len(case["starts"]):
+        raise ValueError(f"Pair {case['case_id']} has {len(case['starts']) + 1} starts, "
+                         f"not {start + 1}.")
+    return case["starts"][start - 1]
 
 
 def evaluate_model_starts(model, cases, device, *, name, seed=0, starts=1, **settings):
