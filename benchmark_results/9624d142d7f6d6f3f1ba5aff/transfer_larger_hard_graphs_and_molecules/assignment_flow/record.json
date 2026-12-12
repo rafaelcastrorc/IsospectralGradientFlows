@@ -1,0 +1,43 @@
+{
+  "identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "assignment_flow",
+    "checkpoint": "35f954993646406aff5e11d4a0abdccae2d4f8fb4223fd94f709cde2624b4bbe",
+    "step": 1000,
+    "starts": 1,
+    "code": {
+      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
+      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
+      "assignment_flow.py": "a49007dc9e838a41f2749ff86742dcba9038e3099cf690d9e876c52db262f260"
+    },
+    "batch_size": 16,
+    "training_seed": 20261212
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "8ff782ec06f30d2e48bcad999f8fbba156698366ca7bb29850db529be9e1ca0d",
+  "validation_score": 0.49843750000000003
+}

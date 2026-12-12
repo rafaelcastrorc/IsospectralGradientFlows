@@ -1,0 +1,50 @@
+{
+  "identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "robust_cayley_flow",
+    "checkpoint": "0c387ba4e1e965b569499dfac482d3b26794358874c456ef29f51aa08289506c",
+    "step": 5000,
+    "starts": 10,
+    "code": {
+      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
+      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
+      "robust_cayley.py": "32e566b015b99663474339d3a2065e65f7ea4ca5feeec3ebd9e119d5d866b538"
+    },
+    "batch_size": 16,
+    "training_seed": 20261212
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "start",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "9a1acfe13e555da669e18b05c126c5f37c91736204f02509aa3f24d99173f43a",
+  "validation_score": 0.4906249999999999
+}

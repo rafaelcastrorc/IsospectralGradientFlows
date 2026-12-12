@@ -1,0 +1,13 @@
+method,level,structured,random,sbm,regular,tree
+two_start_flow,clean,69.0,100.0,100.0,98.0,98.0
+two_start_flow,1 swap,0.0,0.0,0.0,0.0,2.0
+two_start_flow,2%,0.0,0.0,0.0,0.0,0.0
+two_start_flow,5%,0.0,0.0,0.0,0.0,2.0
+two_start_flow,10%,0.0,0.0,0.0,0.0,0.0
+two_start_flow,20%,0.0,0.0,0.0,0.0,0.0
+proximal_coset_flow,clean,100.0,100.0,100.0,100.0,100.0
+proximal_coset_flow,1 swap,94.0,100.0,98.0,97.0,59.0
+proximal_coset_flow,2%,75.0,100.0,97.0,94.0,48.0
+proximal_coset_flow,5%,62.0,89.0,91.0,73.0,25.0
+proximal_coset_flow,10%,19.0,34.0,39.0,9.0,0.0
+proximal_coset_flow,20%,0.0,0.0,0.0,0.0,0.0

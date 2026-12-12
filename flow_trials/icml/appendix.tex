@@ -1,0 +1,1330 @@
+\begin{table*}[t]
+\caption{Complete coverage across 54 held-out conditions. Clean averages 14 conditions and Noisy averages 40. The equal-condition score averages all 54 conditions. Balanced gives each of the two groups half the weight. These exploratory summaries reuse some graphs across conditions.}
+\label{tab:p1-rank}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Clean & Noisy & Equal conditions & Balanced \\
+\midrule
+Proximal Coset & 96.92 & 35.73 & \textbf{51.59} & \textbf{66.32} \\
+FAQ convex & 70.35 & \textbf{35.88} & 44.82 & 53.12 \\
+FAQ spectral & 75.60 & 23.42 & 36.95 & 49.51 \\
+Anchor network + search & 98.25 & 13.71 & 35.62 & 55.98 \\
+Spectral network + search & 97.88 & 13.45 & 35.34 & 55.67 \\
+Spectral anchor search & 97.80 & 11.87 & 34.15 & 54.84 \\
+Assignment Flow & 75.72 & 16.27 & 31.69 & 46.00 \\
+Assignment, support only & 74.52 & 15.16 & 30.55 & 44.84 \\
+Anchor network & 75.79 & 13.71 & 29.80 & 44.75 \\
+Spectral network & 76.17 & 13.45 & 29.71 & 44.81 \\
+Robust Cayley & 61.27 & 15.54 & 27.39 & 38.40 \\
+Quadratic control & 58.68 & 15.04 & 26.35 & 36.86 \\
+bliss & \textbf{100.00} & 0.00 & 25.93 & 50.00 \\
+nauty & \textbf{100.00} & 0.00 & 25.93 & 50.00 \\
+Klus--Sahai 4096 & 98.96 & 0.00 & 25.66 & 49.48 \\
+Spectral any spectra & 62.70 & 11.89 & 25.06 & 37.29 \\
+Spectral scores & 62.59 & 11.87 & 25.02 & 37.23 \\
+FAQ 10 starts & 33.66 & 19.14 & 22.91 & 26.40 \\
+Spectral two-start flow & 84.91 & 0.02 & 22.03 & 42.46 \\
+Klus--Sahai 32 & 81.19 & 0.00 & 21.05 & 40.60 \\
+Double-bracket flow matching & 79.72 & 0.00 & 20.67 & 39.86 \\
+GRAMPA & 41.63 & 8.35 & 16.98 & 24.99 \\
+Spectral & 62.70 & 0.00 & 16.26 & 31.35 \\
+Spectral normalized & 62.59 & 0.00 & 16.23 & 31.30 \\
+FAQ uniform & 25.67 & 11.26 & 14.99 & 18.46 \\
+Learned flow + recovery & 22.21 & 1.60 & 6.94 & 11.90 \\
+Recovery network & 19.28 & 0.35 & 5.26 & 9.82 \\
+Nonnegative fixed flow & 0.07 & 0.00 & 0.02 & 0.04 \\
+Brockett fixed flow & 0.07 & 0.00 & 0.02 & 0.04 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference. Clean validation, test and transfer exact recovery (\%). Larger includes hard graphs and molecules. Dashes indicate unavailable comparisons.}
+\label{tab:p1-9624-clean}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Val. & Test & Larger & NCI & Polymer \\
+\midrule
+Search only (256) & \textbf{100.00} & \textbf{100.00} & 93.75 & \textbf{100.00} & \textbf{100.00} \\
+Anchor network + search & \textbf{100.00} & \textbf{100.00} & 92.19 & \textbf{100.00} & 99.57 \\
+Spectral network + search & \textbf{100.00} & \textbf{100.00} & 92.19 & \textbf{100.00} & \textbf{100.00} \\
+Index order (256) & \textbf{100.00} & \textbf{100.00} & -- & -- & -- \\
+bliss & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Spectral anchor search & \textbf{100.00} & \textbf{100.00} & 91.41 & \textbf{100.00} & 99.57 \\
+Klus--Sahai 4096 & \textbf{100.00} & \textbf{100.00} & 95.31 & \textbf{100.00} & 97.17 \\
+Individualizing (32) & \textbf{100.00} & \textbf{100.00} & -- & -- & -- \\
+Individualizing (256) & \textbf{100.00} & \textbf{100.00} & 96.09 & \textbf{100.00} & \textbf{100.00} \\
+nauty & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Coset, final & \textbf{100.00} & 99.20 & -- & -- & -- \\
+Proximal Coset & \textbf{100.00} & 99.20 & 89.06 & \textbf{100.00} & \textbf{100.00} \\
+Coset Projected & \textbf{100.00} & 98.40 & 87.50 & 99.27 & \textbf{100.00} \\
+Coset, initial stage & \textbf{100.00} & 98.40 & 87.50 & 99.27 & \textbf{100.00} \\
+Klus--Sahai 32 & 96.69 & 95.44 & 80.62 & 91.26 & 56.16 \\
+Spectral two-start flow & 98.00 & 92.80 & 85.23 & 93.09 & 69.17 \\
+Schrödinger bridge & 93.00 & 91.00 & 79.58 & 83.85 & 31.70 \\
+Schrödinger bridge + FAQ & 98.00 & 91.00 & 79.58 & 84.34 & 31.92 \\
+Spectral network & 92.00 & 89.10 & 66.44 & 79.28 & 91.20 \\
+Anchor network & 91.69 & 86.79 & 56.97 & 74.29 & 86.83 \\
+FAQ spectral & 90.25 & 86.01 & 59.30 & 70.38 & 92.54 \\
+Double-bracket flow matching & 84.38 & 84.29 & 77.46 & 89.05 & 75.11 \\
+Robust Cayley & 92.75 & 82.80 & 59.49 & 72.01 & 47.99 \\
+Assignment Flow & 88.19 & 81.91 & 65.23 & 75.80 & 91.79 \\
+Schrödinger bridge (1) + FAQ & 91.00 & 81.12 & 64.41 & 66.14 & 24.02 \\
+Assignment, support only & 86.94 & 79.92 & 61.25 & 72.30 & 91.50 \\
+Quadratic control & 86.62 & 78.67 & 43.59 & 54.49 & 31.78 \\
+Schrödinger bridge (1) & 82.44 & 75.75 & 34.42 & 39.23 & 13.04 \\
+Spectral & 78.38 & 70.88 & 40.88 & 48.07 & 78.15 \\
+Spectral any spectra & 78.38 & 70.88 & 40.88 & 48.07 & 78.15 \\
+Spectral scores & 80.25 & 70.42 & 39.94 & 48.12 & 79.91 \\
+Spectral normalized & 80.25 & 70.42 & 39.94 & 48.12 & 79.91 \\
+Quadratic, final & 75.56 & 66.36 & 32.42 & 31.85 & 6.74 \\
+Learned flow + recovery & 67.12 & 65.56 & 61.99 & 56.53 & 10.33 \\
+FAQ convex & 66.69 & 65.03 & 75.11 & 81.22 & 88.28 \\
+GRAMPA & 60.25 & 55.44 & 29.45 & 35.39 & 34.64 \\
+FAQ 10 starts & 58.50 & 50.40 & 39.12 & 22.55 & 2.81 \\
+Recovery network & 57.50 & 50.19 & 28.99 & 22.37 & 3.99 \\
+FAQ uniform & 38.56 & 38.55 & 15.97 & 10.00 & 0.45 \\
+Brockett fixed flow & 4.00 & 0.00 & 0.35 & 0.16 & 0.00 \\
+Nonnegative fixed flow & 4.00 & 0.00 & 0.35 & 0.16 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, test. Registered methods, all sizes pooled by family and size before averaging (\%).}
+\label{tab:p1-9624-test-pool}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & 99.50 & \textbf{87.57} & \textbf{74.20} & \textbf{47.26} & 15.02 & 1.50 \\
+FAQ spectral & 82.38 & 63.26 & 51.39 & 17.30 & 4.29 & 0.59 \\
+Robust Cayley & 75.85 & 59.66 & 24.23 & 5.78 & 0.74 & 0.22 \\
+Assignment Flow & 79.40 & 58.81 & 32.54 & 4.41 & 0.38 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 57.01 & 12.65 & 2.96 & 0.55 & 0.00 \\
+Spectral network & 84.98 & 57.01 & 12.65 & 2.96 & 0.55 & 0.00 \\
+Quadratic control & 74.09 & 56.90 & 19.42 & 4.48 & 0.43 & 0.21 \\
+FAQ convex & 64.27 & 56.46 & 52.25 & 44.96 & \textbf{32.56} & \textbf{2.60} \\
+Anchor network + search & \textbf{100.00} & 55.89 & 13.43 & 2.79 & 0.38 & 0.00 \\
+Anchor network & 83.62 & 55.89 & 13.43 & 2.79 & 0.38 & 0.00 \\
+Spectral any spectra & 70.27 & 51.46 & 9.57 & 0.61 & 0.03 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 51.43 & 9.39 & 0.52 & 0.01 & 0.00 \\
+Spectral scores & 69.84 & 51.43 & 9.39 & 0.52 & 0.01 & 0.00 \\
+FAQ 10 starts & 47.00 & 44.11 & 36.74 & 27.20 & 12.67 & 2.15 \\
+GRAMPA & 52.38 & 36.39 & 6.54 & 0.13 & 0.00 & 0.00 \\
+FAQ uniform & 38.90 & 34.82 & 17.38 & 7.62 & 2.35 & 0.44 \\
+Learned flow + recovery & 46.41 & 18.08 & 5.29 & 1.16 & 0.00 & 0.00 \\
+Recovery network & 35.70 & 2.86 & 0.33 & 0.09 & 0.00 & 0.00 \\
+Spectral & 70.27 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 69.84 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 91.34 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 83.22 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 88.73 & 0.00 & 0.01 & 0.23 & 0.21 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, test, original sizes. Macro exact recovery (\%).}
+\label{tab:p1-9624-test-frozen}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal, final & \textbf{100.00} & \textbf{88.56} & 86.20 & 63.22 & 16.87 & 1.60 \\
+Proximal Coset & 99.20 & 87.56 & \textbf{87.04} & \textbf{65.86} & 22.11 & 2.40 \\
+Proximal, initial stage & 98.40 & 87.17 & 84.32 & 63.34 & 18.96 & 0.69 \\
+Proximal, no networks & 99.20 & 85.26 & 82.60 & 60.72 & 18.06 & 0.35 \\
+FAQ spectral & 86.01 & 63.11 & 59.19 & 23.83 & 5.92 & 0.79 \\
+Robust Cayley & 82.80 & 58.90 & 32.64 & 9.20 & 1.19 & 0.35 \\
+FAQ convex & 65.03 & 57.06 & 56.79 & 47.48 & \textbf{30.40} & 1.98 \\
+Assignment Flow & 81.91 & 56.69 & 43.02 & 6.96 & 0.60 & 0.00 \\
+Assignment, support only & 79.92 & 54.71 & 35.48 & 3.94 & 0.56 & 0.00 \\
+Quadratic control & 78.67 & 54.51 & 26.22 & 7.12 & 0.69 & 0.33 \\
+Ungated two-start, frozen & 78.91 & 54.45 & 26.14 & 6.55 & 0.71 & 0.33 \\
+Spectral network + search & \textbf{100.00} & 54.08 & 20.20 & 4.73 & 0.88 & 0.00 \\
+Spectral network & 89.10 & 54.08 & 20.20 & 4.73 & 0.88 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 52.95 & 21.20 & 4.46 & 0.60 & 0.00 \\
+Anchor network & 86.79 & 52.95 & 21.20 & 4.46 & 0.60 & 0.00 \\
+Quadratic, final & 66.36 & 50.58 & 20.48 & 4.88 & 0.98 & 0.00 \\
+Spectral any spectra & 70.88 & 46.33 & 15.04 & 0.98 & 0.04 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 46.25 & 14.75 & 0.83 & 0.02 & 0.00 \\
+Spectral scores & 70.42 & 46.25 & 14.75 & 0.83 & 0.02 & 0.00 \\
+Ungated spectral scores & 71.19 & 46.12 & 14.79 & 1.00 & 0.02 & 0.00 \\
+FAQ 10 starts & 50.40 & 46.08 & 44.37 & 35.36 & 17.82 & \textbf{3.21} \\
+GRAMPA & 55.44 & 33.92 & 9.19 & 0.21 & 0.00 & 0.00 \\
+FAQ uniform & 38.55 & 32.06 & 20.62 & 10.56 & 3.42 & 0.62 \\
+Learned flow + recovery & 65.56 & 26.30 & 8.47 & 1.85 & 0.00 & 0.00 \\
+Recovery network & 50.19 & 3.77 & 0.52 & 0.15 & 0.00 & 0.00 \\
+Spectral & 70.88 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 70.42 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 95.44 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 84.29 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 92.80 & 0.00 & 0.02 & 0.38 & 0.33 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, test, 96 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-test-96}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{89.38} & \textbf{66.67} & 26.98 & 4.17 & 0.00 \\
+FAQ spectral & 79.38 & 64.17 & 48.12 & 8.54 & 2.29 & 0.52 \\
+Assignment Flow & 82.19 & 64.17 & 25.31 & 0.42 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 63.65 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 78.75 & 63.65 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Assignment, support only & 80.94 & 63.33 & 17.81 & 0.10 & 0.00 & 0.00 \\
+Robust Cayley & 68.12 & 62.60 & 14.90 & 0.21 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 62.40 & 1.04 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 78.75 & 62.40 & 1.04 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 70.94 & 62.19 & 12.50 & 0.21 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.10 & 1.15 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 69.69 & 60.10 & 1.15 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.38 & 60.00 & 1.15 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 58.12 & 59.79 & 7.19 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 65.00 & 55.00 & 48.33 & \textbf{41.98} & \textbf{34.48} & \textbf{4.90} \\
+GRAMPA & 48.75 & 40.52 & 3.23 & 0.00 & 0.00 & 0.00 \\
+FAQ 10 starts & 40.00 & 40.00 & 31.88 & 17.92 & 5.42 & 0.62 \\
+FAQ uniform & 39.38 & 38.75 & 16.04 & 4.79 & 1.04 & 0.21 \\
+Learned flow + recovery & 28.75 & 10.31 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 21.88 & 2.92 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 69.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 88.44 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 84.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 84.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, test, 128 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-test-128}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{88.73} & \textbf{55.90} & 18.90 & 2.77 & 0.00 \\
+FAQ spectral & 77.75 & 63.73 & 45.27 & 6.54 & 1.67 & 0.10 \\
+Assignment Flow & 75.62 & 62.27 & 19.17 & 0.10 & 0.00 & 0.00 \\
+Assignment, support only & 75.31 & 61.96 & 13.12 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 61.88 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 78.75 & 61.88 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 68.12 & 60.42 & 9.69 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 79.06 & 60.31 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 60.31 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 64.69 & 60.21 & 11.56 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.10 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 70.31 & 60.10 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.38 & 60.00 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 57.50 & 60.00 & 6.04 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 64.00 & 55.92 & 44.58 & \textbf{40.31} & \textbf{36.77} & \textbf{3.75} \\
+FAQ 10 starts & 44.00 & 41.33 & 28.02 & 16.29 & 5.71 & 0.52 \\
+GRAMPA & 49.38 & 40.52 & 2.71 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.79 & 13.96 & 2.71 & 0.62 & 0.21 \\
+Learned flow + recovery & 14.69 & 2.81 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 12.81 & 1.15 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 70.31 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 86.44 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 83.06 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 83.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, test, 256 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-test-256}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{84.62} & 35.79 & 2.88 & 2.67 & 0.00 \\
+FAQ spectral & 71.88 & 62.58 & 21.77 & 4.12 & 0.73 & 0.10 \\
+Assignment, support only & 68.12 & 60.83 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 67.81 & 60.62 & 0.73 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.21 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 76.88 & 60.21 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 59.38 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.06 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 66.56 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 60.31 & 60.00 & 2.08 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 60.00 & 60.00 & 4.17 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 59.69 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 77.19 & 59.69 & 0.00 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.42 & \textbf{41.15} & \textbf{40.00} & \textbf{37.19} & \textbf{2.29} \\
+FAQ 10 starts & 40.00 & 41.12 & 12.19 & 6.54 & 1.15 & 0.00 \\
+GRAMPA & 43.75 & 40.52 & 0.42 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 39.06 & 39.69 & 5.94 & 0.62 & 0.00 & 0.00 \\
+Spectral normalized & 66.56 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.06 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 78.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 76.56 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 77.81 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, validation. Registered methods, all sizes pooled by family and size before averaging (\%).}
+\label{tab:p1-9624-validation-pool}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{90.36} & \textbf{72.38} & \textbf{47.02} & 14.17 & 0.00 \\
+FAQ spectral & 84.64 & 64.46 & 50.71 & 19.23 & 4.58 & 0.18 \\
+Assignment Flow & 83.57 & 59.82 & 32.86 & 6.07 & 0.89 & 0.00 \\
+Robust Cayley & 80.00 & 59.46 & 25.18 & 5.95 & 0.95 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 56.19 & 14.17 & 2.62 & 0.18 & 0.00 \\
+Spectral network & 85.89 & 56.19 & 14.17 & 2.62 & 0.18 & 0.00 \\
+Quadratic control & 76.79 & 55.12 & 21.07 & 4.23 & 0.95 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 54.94 & 14.11 & 2.92 & 0.12 & 0.00 \\
+Anchor network & 85.71 & 54.94 & 14.11 & 2.92 & 0.12 & 0.00 \\
+FAQ convex & 61.96 & 54.82 & 48.93 & 44.64 & \textbf{31.43} & \textbf{3.63} \\
+Spectral anchor search & \textbf{100.00} & 52.86 & 11.37 & 1.01 & 0.00 & 0.00 \\
+Spectral scores & 75.18 & 52.86 & 11.37 & 1.01 & 0.00 & 0.00 \\
+Spectral any spectra & 74.64 & 51.13 & 11.49 & 1.19 & 0.24 & 0.00 \\
+FAQ 10 starts & 52.14 & 45.36 & 37.14 & 26.90 & 12.98 & 0.42 \\
+GRAMPA & 53.04 & 36.25 & 6.85 & 0.18 & 0.00 & 0.00 \\
+FAQ uniform & 37.14 & 33.39 & 18.15 & 7.74 & 2.80 & 0.30 \\
+Learned flow + recovery & 42.86 & 17.44 & 5.60 & 1.25 & 0.24 & 0.00 \\
+Recovery network & 37.14 & 4.05 & 0.83 & 0.12 & 0.00 & 0.00 \\
+Spectral two-start flow & 89.82 & 0.30 & 0.06 & 0.24 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 74.64 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & 99.29 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 90.54 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 75.18 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 79.29 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, validation, original sizes. Macro exact recovery (\%).}
+\label{tab:p1-9624-validation-frozen}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{90.73} & \textbf{85.21} & \textbf{71.88} & 24.79 & 0.00 \\
+Proximal, initial stage & \textbf{100.00} & 89.69 & 84.48 & 68.85 & 21.77 & 0.10 \\
+Proximal, final & \textbf{100.00} & 89.27 & \textbf{85.21} & 66.04 & 18.02 & 0.00 \\
+Proximal, no networks & \textbf{100.00} & 87.92 & 83.23 & 67.92 & 20.21 & 0.10 \\
+FAQ spectral & 88.75 & 64.17 & 57.92 & 28.85 & 6.46 & 0.10 \\
+Assignment Flow & 85.94 & 58.75 & 44.06 & 10.52 & 1.56 & 0.00 \\
+Robust Cayley & 91.25 & 58.65 & 36.25 & 10.42 & 1.67 & 0.00 \\
+Assignment, support only & 84.69 & 55.21 & 39.06 & 7.29 & 0.94 & 0.10 \\
+FAQ convex & 63.44 & 53.54 & 51.77 & 47.92 & \textbf{28.33} & \textbf{2.50} \\
+Spectral network + search & \textbf{100.00} & 51.98 & 24.69 & 4.58 & 0.31 & 0.00 \\
+Spectral network & 90.00 & 51.98 & 24.69 & 4.58 & 0.31 & 0.00 \\
+Quadratic control & 84.06 & 51.15 & 30.31 & 7.40 & 1.67 & 0.00 \\
+Anchor network & 89.69 & 50.42 & 24.06 & 5.10 & 0.21 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 50.42 & 24.06 & 5.10 & 0.21 & 0.00 \\
+FAQ 10 starts & 57.50 & 48.96 & 46.46 & 38.02 & 19.58 & 0.73 \\
+Quadratic, final & 72.81 & 47.19 & 23.75 & 5.31 & 1.04 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 45.42 & 19.58 & 1.77 & 0.00 & 0.00 \\
+Spectral scores & 77.50 & 45.42 & 19.58 & 1.77 & 0.00 & 0.00 \\
+Spectral any spectra & 75.62 & 43.54 & 19.79 & 2.08 & 0.42 & 0.00 \\
+GRAMPA & 56.25 & 32.60 & 10.73 & 0.31 & 0.00 & 0.00 \\
+FAQ uniform & 35.31 & 28.75 & 20.83 & 11.04 & 4.58 & 0.52 \\
+Learned flow + recovery & 64.38 & 27.29 & 9.79 & 2.19 & 0.42 & 0.00 \\
+Recovery network & 53.75 & 4.69 & 1.46 & 0.21 & 0.00 & 0.00 \\
+Spectral two-start flow & 97.50 & 0.52 & 0.10 & 0.42 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 75.62 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 95.94 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 77.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 80.62 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, validation, 96 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-validation-96}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{91.67} & \textbf{71.25} & 27.08 & 0.00 & 0.00 \\
+FAQ spectral & 85.00 & 65.42 & 50.42 & 9.58 & 2.92 & 0.00 \\
+Spectral any spectra & 78.75 & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Assignment, support only & 77.50 & 63.33 & 18.75 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 71.25 & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 85.00 & 62.92 & 2.08 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 62.92 & 2.08 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 78.75 & 62.50 & 28.75 & 0.42 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 62.50 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 83.75 & 62.50 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 75.00 & 61.67 & 12.92 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 71.25 & 60.83 & 10.42 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 58.75 & 60.00 & 6.67 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 57.92 & 49.58 & \textbf{40.83} & \textbf{36.67} & \textbf{5.42} \\
+GRAMPA & 53.75 & 42.08 & 3.33 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 38.75 & 40.00 & 20.00 & 5.83 & 0.83 & 0.00 \\
+FAQ 10 starts & 45.00 & 40.00 & 32.08 & 18.75 & 5.83 & 0.00 \\
+Learned flow + recovery & 25.00 & 10.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 28.75 & 8.75 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 71.25 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 78.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 77.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, validation, 128 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-validation-128}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{90.42} & \textbf{56.67} & 13.33 & 0.00 & 0.00 \\
+FAQ spectral & 76.25 & 63.33 & 45.00 & 6.67 & 2.50 & 0.83 \\
+Assignment, support only & 82.50 & 62.08 & 14.17 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 62.08 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 80.00 & 62.08 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 82.50 & 60.83 & 21.67 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 72.50 & 60.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 70.00 & 60.42 & 12.50 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 78.75 & 60.00 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 58.75 & 60.00 & 7.08 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 60.00 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 60.00 & 60.00 & 13.33 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 73.75 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.83 & 44.58 & \textbf{40.00} & \textbf{35.00} & \textbf{4.17} \\
+GRAMPA & 50.00 & 40.83 & 1.67 & 0.00 & 0.00 & 0.00 \\
+FAQ 10 starts & 45.00 & 40.00 & 27.08 & 12.50 & 5.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.17 & 15.42 & 2.92 & 0.42 & 0.00 \\
+Learned flow + recovery & 17.50 & 2.50 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 16.25 & 0.83 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 73.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 72.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 87.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 78.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, validation, 256 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9624-validation-256}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{87.50} & 37.92 & 1.25 & 0.00 & 0.00 \\
+FAQ spectral & 76.25 & 65.83 & 27.92 & 2.92 & 0.83 & 0.00 \\
+Spectral scores & 71.25 & 65.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 65.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment, support only & 81.25 & 63.75 & 2.50 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.83 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 77.50 & 60.83 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 80.00 & 60.42 & 3.33 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 77.50 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 68.75 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 60.00 & 60.00 & 3.33 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic, final & 60.00 & 60.00 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 60.00 & 60.00 & 5.00 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.83 & \textbf{41.25} & \textbf{40.00} & \textbf{35.00} & \textbf{5.83} \\
+FAQ 10 starts & 45.00 & 41.67 & 15.00 & 5.00 & 1.67 & 0.00 \\
+GRAMPA & 42.50 & 40.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.58 & 8.33 & 1.25 & 0.00 & 0.00 \\
+Spectral normalized & 71.25 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 68.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & 95.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 85.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 72.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference. Assignment ablation on validation draw zero at original sizes (\%).}
+\label{tab:p1-9624-diagnostic}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% \\
+\midrule
+Assignment Flow & \textbf{85.94} & \textbf{61.56} & \textbf{41.88} & \textbf{10.00} \\
+Assignment, support only & 84.69 & 55.94 & 36.56 & 7.50 \\
+Assignment, one step & 83.75 & 55.31 & 34.06 & 7.81 \\
+Assignment, prior only & 78.12 & 45.00 & 19.06 & 1.88 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, clean. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-0}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Spectral two-start flow & \textbf{96.22} & \textbf{95.80} & \textbf{95.17} & \textbf{95.59} & \textbf{96.43} & \textbf{95.80} & \textbf{97.27} & \textbf{96.01} & \textbf{95.38} & \textbf{95.59} \\
+Spectral network & 95.38 & 95.17 & 94.75 & \textbf{95.59} & 95.17 & 94.96 & 94.96 & 94.75 & 94.75 & 95.38 \\
+Anchor network & 95.17 & 94.75 & 94.33 & 94.96 & 94.96 & 95.17 & 95.38 & 95.38 & 94.96 & 94.54 \\
+Double-bracket flow matching & 92.65 & 92.44 & 93.49 & 93.49 & 92.65 & 93.07 & 92.86 & 93.70 & 93.28 & 93.07 \\
+Assignment Flow & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 & 91.39 \\
+Robust Cayley & 86.55 & 88.24 & 87.82 & 86.34 & 86.97 & 86.76 & 88.45 & 87.61 & 85.92 & 87.39 \\
+Quadratic control & 85.92 & 86.55 & 85.08 & 86.55 & 85.50 & 85.71 & 85.92 & 86.55 & 85.50 & 86.55 \\
+Learned flow + recovery & 47.27 & 48.53 & 45.59 & 45.17 & 45.59 & 44.96 & 45.17 & 45.80 & 45.38 & 43.28 \\
+Recovery network & 43.07 & 43.28 & 40.55 & 43.07 & 42.44 & 39.92 & 42.02 & 42.23 & 42.23 & 41.81 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, 1 swap. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-1}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} & \textbf{68.28} \\
+Robust Cayley & 67.65 & 66.81 & 67.02 & 67.30 & 66.18 & 67.86 & 67.86 & 67.23 & 67.86 & 67.23 \\
+Spectral network & 64.85 & 65.06 & 65.27 & 64.99 & 64.99 & 64.85 & 65.20 & 65.13 & 65.06 & 65.34 \\
+Quadratic control & 63.80 & 64.08 & 63.38 & 63.80 & 64.08 & 64.36 & 64.50 & 63.59 & 63.80 & 63.38 \\
+Anchor network & 63.38 & 63.24 & 63.66 & 63.31 & 63.38 & 63.38 & 63.24 & 63.52 & 63.59 & 63.59 \\
+Learned flow + recovery & 19.89 & 20.87 & 20.17 & 19.82 & 21.71 & 21.29 & 20.59 & 20.17 & 21.01 & 20.73 \\
+Recovery network & 4.55 & 3.99 & 3.78 & 4.27 & 4.13 & 4.41 & 4.06 & 4.06 & 4.13 & 4.13 \\
+Spectral two-start flow & 0.14 & 0.07 & 0.00 & 0.14 & 0.14 & 0.14 & 0.07 & 0.07 & 0.14 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, 2\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-2}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} & \textbf{38.24} \\
+Robust Cayley & 28.36 & 28.92 & 28.50 & 28.71 & 29.06 & 28.92 & 28.64 & 30.18 & 28.99 & 28.85 \\
+Quadratic control & 24.37 & 23.88 & 24.37 & 25.07 & 24.09 & 24.44 & 24.16 & 23.81 & 24.02 & 24.23 \\
+Anchor network & 16.18 & 16.46 & 15.97 & 16.11 & 16.18 & 16.46 & 16.11 & 16.46 & 16.18 & 16.32 \\
+Spectral network & 15.83 & 16.04 & 15.83 & 15.90 & 15.97 & 16.11 & 15.83 & 15.76 & 15.76 & 15.90 \\
+Learned flow + recovery & 5.32 & 4.55 & 4.76 & 4.76 & 4.48 & 5.11 & 4.48 & 4.69 & 5.32 & 4.55 \\
+Recovery network & 0.77 & 0.77 & 0.49 & 0.56 & 0.63 & 0.63 & 0.63 & 0.63 & 0.56 & 0.63 \\
+Spectral two-start flow & 0.07 & 0.07 & 0.07 & 0.00 & 0.00 & 0.14 & 0.07 & 0.07 & 0.00 & 0.07 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, 5\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-3}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} & \textbf{6.72} \\
+Robust Cayley & 6.16 & 6.37 & 5.60 & 5.95 & 5.95 & 5.88 & 6.16 & 6.02 & 5.95 & 6.09 \\
+Quadratic control & 4.34 & 4.55 & 4.13 & 3.92 & 4.83 & 4.48 & 3.85 & 3.92 & 4.55 & 4.20 \\
+Anchor network & 3.22 & 3.22 & 3.29 & 3.08 & 3.15 & 3.08 & 2.87 & 3.43 & 3.29 & 3.22 \\
+Spectral network & 2.66 & 2.45 & 2.80 & 2.59 & 2.73 & 2.59 & 2.59 & 2.59 & 2.80 & 2.52 \\
+Learned flow + recovery & 0.84 & 0.77 & 0.91 & 0.84 & 1.12 & 0.91 & 0.84 & 0.91 & 0.91 & 0.84 \\
+Spectral two-start flow & 0.28 & 0.00 & 0.00 & 0.07 & 0.00 & 0.00 & 0.07 & 0.14 & 0.00 & 0.28 \\
+Recovery network & 0.14 & 0.14 & 0.14 & 0.14 & 0.07 & 0.14 & 0.14 & 0.21 & 0.14 & 0.07 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, 10\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-4}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} & \textbf{0.84} \\
+Quadratic control & 0.49 & 0.56 & 0.63 & 0.35 & 0.42 & 0.49 & 0.56 & 0.56 & 0.56 & 0.56 \\
+Robust Cayley & 0.49 & 0.77 & 0.70 & 0.63 & 0.63 & 0.77 & 0.63 & 0.77 & 0.63 & 0.56 \\
+Spectral network & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 & 0.21 \\
+Anchor network & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 & 0.14 \\
+Learned flow + recovery & 0.07 & 0.00 & 0.00 & 0.00 & 0.14 & 0.00 & 0.07 & 0.00 & 0.00 & 0.07 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 0.00 & 0.00 & 0.00 & 0.07 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Reference, 20\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9624-start-5}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Anchor network & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Assignment Flow & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Brockett fixed flow & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Double-bracket flow matching & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Learned flow + recovery & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Nonnegative fixed flow & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Quadratic control & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.07} & \textbf{0.00} & 0.00 & \textbf{0.07} & \textbf{0.00} & \textbf{0.07} \\
+Recovery network & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Robust Cayley & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & \textbf{0.07} & 0.00 & \textbf{0.00} & 0.00 \\
+Spectral network & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+Spectral two-start flow & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families. Clean validation, test and transfer exact recovery (\%). Larger includes hard graphs and molecules. Dashes indicate unavailable comparisons.}
+\label{tab:p1-9acf-clean}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & Val. & Test & Larger & NCI & Polymer \\
+\midrule
+Klus--Sahai 4096 & 98.46 & \textbf{100.00} & 95.31 & \textbf{100.00} & 97.61 \\
+bliss & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Search only (256) & 99.23 & \textbf{100.00} & 93.75 & \textbf{100.00} & \textbf{100.00} \\
+Index order (256) & 99.23 & \textbf{100.00} & -- & -- & -- \\
+nauty & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} & \textbf{100.00} \\
+Individualizing (256) & 97.69 & 98.92 & 94.53 & \textbf{100.00} & \textbf{100.00} \\
+Individualizing (32) & 89.23 & 91.72 & -- & -- & -- \\
+Anchor network + search & 89.87 & 90.00 & 93.75 & \textbf{100.00} & \textbf{100.00} \\
+Spectral anchor search & 84.87 & 87.31 & 91.41 & \textbf{100.00} & 99.57 \\
+Spectral network + search & 90.51 & 86.77 & 91.41 & \textbf{100.00} & \textbf{100.00} \\
+Proximal Coset & 78.21 & 81.08 & 87.50 & \textbf{100.00} & \textbf{100.00} \\
+Coset Projected & 76.92 & 80.00 & 87.24 & 99.84 & 99.17 \\
+Coset, initial stage & 76.92 & 80.00 & 87.24 & 99.84 & 99.17 \\
+Coset, final & 76.92 & 80.00 & -- & -- & -- \\
+Klus--Sahai 32 & 74.38 & 78.04 & 80.62 & 91.26 & 56.16 \\
+Spectral two-start flow & 75.38 & 74.90 & 79.84 & 93.12 & 94.46 \\
+Schrödinger bridge & 71.54 & 71.94 & 76.45 & 81.05 & 26.41 \\
+Schrödinger bridge + FAQ & 74.62 & 71.94 & 76.69 & 81.26 & 26.78 \\
+Spectral network & 71.06 & 70.58 & 63.60 & 77.65 & 80.16 \\
+FAQ spectral & 69.42 & 70.01 & 59.30 & 70.38 & 92.54 \\
+Anchor network & 70.05 & 68.93 & 59.15 & 77.13 & 91.03 \\
+Double-bracket flow matching & 65.67 & 68.23 & 82.46 & 88.08 & 64.60 \\
+Schrödinger bridge (1) + FAQ & 69.23 & 68.02 & 69.26 & 70.91 & 20.42 \\
+Assignment Flow & 67.84 & 65.01 & 63.16 & 75.34 & 91.90 \\
+Assignment, support only & 66.88 & 64.46 & 61.25 & 72.30 & 91.50 \\
+Schrödinger bridge (1) & 63.41 & 62.75 & 53.41 & 48.17 & 14.58 \\
+Quadratic control & 64.09 & 61.94 & 63.14 & 61.88 & 35.47 \\
+Robust Cayley & 64.18 & 61.93 & 57.64 & 60.28 & 35.43 \\
+Spectral any spectra & 60.29 & 57.16 & 40.88 & 48.07 & 78.15 \\
+Spectral & 60.29 & 57.16 & 40.88 & 48.07 & 78.15 \\
+Spectral scores & 61.73 & 56.79 & 39.94 & 48.12 & 79.91 \\
+Spectral normalized & 61.73 & 56.79 & 39.94 & 48.12 & 79.91 \\
+FAQ convex & 51.30 & 52.44 & 75.11 & 81.22 & 88.53 \\
+GRAMPA & 46.35 & 44.71 & 29.45 & 35.39 & 34.64 \\
+FAQ 10 starts & 46.28 & 43.87 & 39.12 & 22.55 & 2.81 \\
+Recovery network & 43.70 & 39.42 & 31.11 & 23.12 & 4.44 \\
+FAQ uniform & 29.66 & 31.09 & 15.97 & 10.00 & 0.45 \\
+Learned flow + recovery & 25.05 & 18.11 & 29.95 & 21.21 & 3.80 \\
+Brockett fixed flow & 3.08 & 0.00 & 0.35 & 0.16 & 0.00 \\
+Nonnegative fixed flow & 3.08 & 0.00 & 0.35 & 0.16 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, test. Registered methods, all sizes pooled by family and size before averaging (\%).}
+\label{tab:p1-9acf-test-pool}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & 87.25 & \textbf{76.95} & \textbf{64.64} & \textbf{40.44} & 12.47 & 0.98 \\
+FAQ spectral & 72.07 & 55.00 & 44.83 & 15.04 & 3.73 & 0.51 \\
+Anchor network & 70.91 & 51.97 & 22.65 & 4.11 & 0.40 & 0.00 \\
+Anchor network + search & 93.26 & 51.97 & 22.65 & 4.11 & 0.40 & 0.00 \\
+Spectral network + search & 91.09 & 51.80 & 19.10 & 3.65 & 0.37 & 0.00 \\
+Spectral network & 70.84 & 51.80 & 19.10 & 3.65 & 0.37 & 0.00 \\
+Robust Cayley & 62.11 & 50.87 & 24.78 & 3.68 & 0.42 & 0.00 \\
+Assignment Flow & 68.20 & 50.72 & 26.63 & 3.56 & 0.35 & 0.00 \\
+Quadratic control & 62.52 & 50.71 & 24.93 & 3.89 & 0.44 & 0.00 \\
+FAQ convex & 55.88 & 49.45 & 45.58 & 39.46 & \textbf{28.31} & \textbf{2.26} \\
+Spectral any spectra & 61.11 & 44.75 & 8.32 & 0.53 & 0.02 & 0.00 \\
+Spectral scores & 60.73 & 44.72 & 8.16 & 0.45 & 0.01 & 0.00 \\
+Spectral anchor search & 91.45 & 44.72 & 8.16 & 0.45 & 0.01 & 0.00 \\
+FAQ 10 starts & 43.04 & 38.35 & 32.38 & 24.52 & 11.75 & 1.87 \\
+GRAMPA & 45.55 & 31.65 & 5.68 & 0.11 & 0.00 & 0.00 \\
+FAQ uniform & 33.82 & 30.28 & 15.11 & 6.62 & 2.04 & 0.38 \\
+Learned flow + recovery & 12.21 & 3.03 & 1.90 & 0.95 & 0.72 & 0.00 \\
+Recovery network & 29.99 & 2.32 & 0.18 & 0.02 & 0.00 & 0.00 \\
+Spectral & 61.11 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 60.73 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 80.15 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 72.33 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 78.76 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, test, original sizes. Macro exact recovery (\%).}
+\label{tab:p1-9acf-test-frozen}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & 81.08 & \textbf{72.43} & \textbf{70.19} & \textbf{52.36} & 17.76 & 1.45 \\
+Proximal, final & 81.08 & 71.69 & 69.40 & 50.36 & 15.11 & 1.94 \\
+Proximal, initial stage & 81.08 & 70.85 & 68.29 & 49.93 & 14.88 & 0.29 \\
+Proximal, no networks & 82.15 & 69.48 & 67.69 & 48.97 & 14.57 & 0.29 \\
+FAQ spectral & 70.01 & 50.90 & 47.95 & 19.22 & 4.78 & 0.64 \\
+Spectral network + search & 86.77 & 47.54 & 26.71 & 5.41 & 0.55 & 0.00 \\
+Spectral network & 70.58 & 47.54 & 26.71 & 5.41 & 0.55 & 0.00 \\
+Anchor network & 68.93 & 47.12 & 31.34 & 6.10 & 0.59 & 0.00 \\
+Anchor network + search & 90.00 & 47.12 & 31.34 & 6.10 & 0.59 & 0.00 \\
+Robust Cayley & 61.93 & 46.79 & 29.55 & 5.37 & 0.62 & 0.00 \\
+Quadratic control & 61.94 & 46.58 & 29.85 & 5.66 & 0.66 & 0.00 \\
+FAQ convex & 52.44 & 46.56 & 46.01 & 38.83 & \textbf{24.52} & 1.59 \\
+Assignment Flow & 65.01 & 45.19 & 33.05 & 5.21 & 0.52 & 0.00 \\
+Assignment, support only & 64.46 & 44.12 & 28.61 & 3.18 & 0.45 & 0.00 \\
+Spectral any spectra & 57.16 & 37.37 & 12.13 & 0.79 & 0.03 & 0.00 \\
+Spectral anchor search & 87.31 & 37.30 & 11.90 & 0.67 & 0.02 & 0.00 \\
+Spectral scores & 56.79 & 37.30 & 11.90 & 0.67 & 0.02 & 0.00 \\
+Ungated spectral scores & 57.41 & 37.20 & 11.93 & 0.81 & 0.02 & 0.00 \\
+FAQ 10 starts & 43.87 & 37.16 & 36.43 & 29.81 & 15.45 & \textbf{2.59} \\
+Ungated two-start, frozen & 55.18 & 37.05 & 12.53 & 1.24 & 0.03 & 0.00 \\
+GRAMPA & 44.71 & 27.35 & 7.41 & 0.17 & 0.00 & 0.00 \\
+FAQ uniform & 31.09 & 25.86 & 16.63 & 8.52 & 2.76 & 0.50 \\
+Learned flow + recovery & 18.11 & 3.85 & 2.60 & 1.41 & 1.08 & 0.00 \\
+Recovery network & 39.42 & 3.07 & 0.27 & 0.03 & 0.00 & 0.00 \\
+Spectral & 57.16 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 56.79 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 78.04 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 68.23 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 74.90 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, test, 96 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-test-96}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{88.65} & \textbf{66.25} & 24.79 & 0.52 & 0.00 \\
+FAQ spectral & 79.38 & 64.17 & 48.12 & 8.54 & 2.29 & 0.52 \\
+Anchor network & 77.50 & 64.06 & 9.48 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 64.06 & 9.48 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 81.56 & 63.75 & 22.71 & 0.31 & 0.00 & 0.00 \\
+Assignment, support only & 80.94 & 63.33 & 17.81 & 0.10 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 61.67 & 6.35 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 80.31 & 61.67 & 6.35 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 69.69 & 61.15 & 19.48 & 0.73 & 0.00 & 0.00 \\
+Robust Cayley & 67.50 & 60.73 & 19.27 & 0.52 & 0.00 & 0.00 \\
+Spectral scores & 69.69 & 60.10 & 1.15 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.10 & 1.15 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.38 & 60.00 & 1.15 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 65.00 & 55.00 & 48.33 & \textbf{41.98} & \textbf{34.48} & \textbf{4.90} \\
+GRAMPA & 48.75 & 40.52 & 3.23 & 0.00 & 0.00 & 0.00 \\
+FAQ 10 starts & 40.00 & 40.00 & 31.88 & 17.92 & 5.42 & 0.62 \\
+FAQ uniform & 39.38 & 38.75 & 16.04 & 4.79 & 1.04 & 0.21 \\
+Recovery network & 20.00 & 2.08 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 69.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 88.44 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 84.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 99.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, test, 128 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-test-128}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{86.98} & \textbf{57.62} & 18.38 & 4.10 & 0.00 \\
+FAQ spectral & 77.75 & 63.73 & 45.27 & 6.54 & 1.67 & 0.10 \\
+Assignment Flow & 74.69 & 61.96 & 17.08 & 0.10 & 0.00 & 0.00 \\
+Assignment, support only & 75.31 & 61.96 & 13.12 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 77.50 & 61.15 & 4.58 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 61.15 & 4.58 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 64.06 & 60.71 & 15.42 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 70.31 & 60.10 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.10 & 3.75 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 73.75 & 60.10 & 3.75 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.10 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.38 & 60.00 & 0.21 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 64.69 & 59.38 & 14.27 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 64.00 & 55.92 & 44.58 & \textbf{40.31} & \textbf{36.77} & \textbf{3.75} \\
+FAQ 10 starts & 44.00 & 41.33 & 28.02 & 16.29 & 5.71 & 0.52 \\
+GRAMPA & 49.38 & 40.52 & 2.71 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.79 & 13.96 & 2.71 & 0.62 & 0.21 \\
+Learned flow + recovery & 0.00 & 2.67 & 1.33 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 11.56 & 0.21 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 86.44 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 70.31 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 82.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 83.38 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, test, 256 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-test-256}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{83.27} & 35.69 & 4.31 & 0.00 & 0.00 \\
+FAQ spectral & 71.88 & 62.58 & 21.77 & 4.12 & 0.73 & 0.10 \\
+Assignment, support only & 68.12 & 60.83 & 0.42 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 70.00 & 60.73 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 68.12 & 60.73 & 0.31 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 60.73 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 69.06 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 66.56 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 60.00 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 56.81 & 57.19 & 10.52 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 55.88 & 56.46 & 10.10 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.42 & \textbf{41.15} & \textbf{40.00} & \textbf{37.19} & \textbf{2.29} \\
+FAQ 10 starts & 40.00 & 41.12 & 12.19 & 6.54 & 1.15 & 0.00 \\
+GRAMPA & 43.75 & 40.52 & 0.42 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 39.06 & 39.69 & 5.94 & 0.62 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 1.33 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 69.06 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 78.69 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 66.56 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 75.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 77.19 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, validation. Registered methods, all sizes pooled by family and size before averaging (\%).}
+\label{tab:p1-9acf-validation-pool}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & 86.18 & \textbf{76.80} & \textbf{60.33} & \textbf{38.92} & 11.13 & 0.20 \\
+FAQ spectral & 72.26 & 55.03 & 43.29 & 16.41 & 3.91 & 0.15 \\
+Assignment Flow & 71.34 & 50.66 & 26.47 & 4.93 & 0.56 & 0.00 \\
+Anchor network & 70.73 & 50.56 & 21.70 & 4.93 & 0.15 & 0.00 \\
+Anchor network + search & 93.58 & 50.56 & 21.70 & 4.93 & 0.15 & 0.00 \\
+Spectral network + search & 93.98 & 49.59 & 19.41 & 4.62 & 0.25 & 0.00 \\
+Spectral network & 69.51 & 49.59 & 19.41 & 4.62 & 0.25 & 0.00 \\
+Robust Cayley & 61.74 & 48.93 & 25.00 & 5.08 & 0.30 & 0.05 \\
+Quadratic control & 63.11 & 48.88 & 25.76 & 5.23 & 0.36 & 0.05 \\
+FAQ convex & 52.90 & 46.80 & 41.77 & 38.11 & \textbf{26.83} & \textbf{3.10} \\
+Spectral anchor search & 90.41 & 45.12 & 9.71 & 0.86 & 0.00 & 0.00 \\
+Spectral scores & 64.18 & 45.12 & 9.71 & 0.86 & 0.00 & 0.00 \\
+Spectral any spectra & 63.72 & 43.65 & 9.81 & 1.02 & 0.20 & 0.00 \\
+FAQ 10 starts & 45.33 & 41.29 & 32.52 & 24.05 & 12.46 & 0.36 \\
+GRAMPA & 45.12 & 30.95 & 5.84 & 0.15 & 0.00 & 0.00 \\
+FAQ uniform & 31.71 & 28.51 & 15.50 & 6.61 & 2.39 & 0.25 \\
+Learned flow + recovery & 14.18 & 2.59 & 2.24 & 0.71 & 0.20 & 0.00 \\
+Recovery network & 30.79 & 2.08 & 0.15 & 0.05 & 0.00 & 0.00 \\
+Spectral & 63.72 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 64.18 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & 98.41 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 77.29 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 68.29 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 77.59 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, validation, original sizes. Macro exact recovery (\%).}
+\label{tab:p1-9acf-validation-frozen}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal, final & 78.21 & \textbf{69.76} & 65.84 & 51.36 & 14.82 & 0.32 \\
+Proximal Coset & 78.21 & 69.66 & \textbf{66.05} & \textbf{54.25} & 17.39 & 0.32 \\
+Proximal, initial stage & 78.21 & 68.27 & 64.34 & 52.40 & 14.98 & 0.08 \\
+Proximal, no networks & 78.21 & 67.63 & 64.45 & 52.24 & 15.54 & 0.08 \\
+FAQ spectral & 68.27 & 49.36 & 44.55 & 22.20 & 4.97 & 0.08 \\
+Assignment Flow & 66.11 & 44.63 & 33.01 & 7.69 & 0.88 & 0.00 \\
+Anchor network & 68.51 & 44.07 & 31.65 & 7.77 & 0.24 & 0.00 \\
+Anchor network + search & 89.87 & 44.07 & 31.65 & 7.77 & 0.24 & 0.00 \\
+Spectral network + search & 90.51 & 43.19 & 28.61 & 7.29 & 0.40 & 0.00 \\
+Spectral network & 69.71 & 43.19 & 28.61 & 7.29 & 0.40 & 0.00 \\
+Quadratic control & 61.78 & 42.87 & 31.65 & 8.17 & 0.56 & 0.08 \\
+Robust Cayley & 62.26 & 42.55 & 31.09 & 8.01 & 0.48 & 0.08 \\
+Assignment, support only & 65.14 & 42.47 & 30.05 & 5.61 & 0.72 & 0.08 \\
+FAQ 10 starts & 45.51 & 41.72 & 37.02 & 30.96 & 17.24 & 0.56 \\
+FAQ convex & 48.80 & 41.19 & 39.82 & 36.86 & \textbf{21.79} & \textbf{1.92} \\
+Spectral anchor search & 84.87 & 34.94 & 15.06 & 1.36 & 0.00 & 0.00 \\
+Spectral scores & 59.62 & 34.94 & 15.06 & 1.36 & 0.00 & 0.00 \\
+Spectral any spectra & 58.17 & 33.49 & 15.22 & 1.60 & 0.32 & 0.00 \\
+GRAMPA & 43.27 & 25.08 & 8.25 & 0.24 & 0.00 & 0.00 \\
+FAQ uniform & 27.16 & 22.12 & 16.03 & 8.49 & 3.53 & 0.40 \\
+Learned flow + recovery & 22.36 & 4.09 & 3.53 & 1.12 & 0.32 & 0.00 \\
+Recovery network & 40.62 & 2.40 & 0.24 & 0.08 & 0.00 & 0.00 \\
+Spectral & 58.17 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 59.62 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & 98.46 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 73.80 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 62.98 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 75.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, validation, 96 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-validation-96}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{87.92} & \textbf{66.25} & 20.42 & 0.42 & 0.00 \\
+FAQ spectral & 85.00 & 65.42 & 50.42 & 9.58 & 2.92 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Assignment, support only & 77.50 & 63.33 & 18.75 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 71.25 & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 78.75 & 63.33 & 1.25 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 78.75 & 62.92 & 9.58 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 62.92 & 9.58 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 78.75 & 62.08 & 24.58 & 0.42 & 0.00 & 0.00 \\
+Robust Cayley & 61.25 & 61.25 & 15.42 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.83 & 7.08 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 72.50 & 60.83 & 7.08 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 68.75 & 60.42 & 16.67 & 0.42 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 57.92 & 49.58 & \textbf{40.83} & \textbf{36.67} & \textbf{5.42} \\
+GRAMPA & 53.75 & 42.08 & 3.33 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 38.75 & 40.00 & 20.00 & 5.83 & 0.83 & 0.00 \\
+FAQ 10 starts & 45.00 & 40.00 & 32.08 & 18.75 & 5.83 & 0.00 \\
+Recovery network & 27.50 & 4.17 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 78.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 71.25 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 77.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 85.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, validation, 128 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-validation-128}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{91.67} & \textbf{55.00} & 15.00 & 0.42 & 0.00 \\
+FAQ spectral & 76.25 & 63.33 & 45.00 & 6.67 & 2.50 & 0.83 \\
+Assignment, support only & 82.50 & 62.08 & 14.17 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 77.50 & 61.67 & 3.75 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 61.67 & 3.75 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 61.25 & 3.33 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 75.00 & 61.25 & 3.33 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 82.50 & 60.83 & 18.75 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 67.50 & 60.42 & 15.00 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 72.50 & 60.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral scores & 73.75 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 70.00 & 59.58 & 16.25 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.83 & 44.58 & \textbf{40.00} & \textbf{35.00} & \textbf{4.17} \\
+GRAMPA & 50.00 & 40.83 & 1.67 & 0.00 & 0.00 & 0.00 \\
+FAQ 10 starts & 45.00 & 40.00 & 27.08 & 12.50 & 5.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.17 & 15.42 & 2.92 & 0.42 & 0.00 \\
+Recovery network & 13.75 & 0.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 72.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral normalized & 73.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 87.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 80.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 88.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, validation, 256 vertices. Macro exact recovery (\%).}
+\label{tab:p1-9acf-validation-256}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% & 10\% & 20\% \\
+\midrule
+Proximal Coset & \textbf{100.00} & \textbf{87.92} & 30.00 & 1.67 & 0.00 & 0.00 \\
+FAQ spectral & 76.25 & 65.83 & 27.92 & 2.92 & 0.83 & 0.00 \\
+Spectral scores & 71.25 & 65.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral anchor search & \textbf{100.00} & 65.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment, support only & 81.25 & 63.75 & 2.50 & 0.00 & 0.00 & 0.00 \\
+Anchor network + search & \textbf{100.00} & 60.83 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Anchor network & 67.50 & 60.83 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Assignment Flow & 80.00 & 60.42 & 2.08 & 0.00 & 0.00 & 0.00 \\
+Spectral any spectra & 68.75 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network & 60.00 & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral network + search & \textbf{100.00} & 60.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Robust Cayley & 53.75 & 58.33 & 12.92 & 0.00 & 0.00 & 0.00 \\
+Quadratic control & 57.50 & 57.92 & 13.75 & 0.00 & 0.00 & 0.00 \\
+FAQ convex & 60.00 & 55.83 & \textbf{41.25} & \textbf{40.00} & \textbf{35.00} & \textbf{5.83} \\
+FAQ 10 starts & 45.00 & 41.67 & 15.00 & 5.00 & 1.67 & 0.00 \\
+GRAMPA & 41.25 & 40.42 & 0.00 & 0.00 & 0.00 & 0.00 \\
+FAQ uniform & 40.00 & 39.58 & 8.33 & 1.25 & 0.00 & 0.00 \\
+Spectral normalized & 71.25 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral & 68.75 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Learned flow + recovery & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+nauty & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 4096 & 95.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Klus--Sahai 32 & 85.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 72.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+bliss & \textbf{100.00} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 72.50 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families. Assignment ablation on validation draw zero at original sizes (\%).}
+\label{tab:p1-9acf-diagnostic}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & clean & 1 swap & 2\% & 5\% \\
+\midrule
+Assignment Flow & \textbf{66.11} & \textbf{46.39} & \textbf{32.69} & \textbf{7.21} \\
+Assignment, support only & 65.14 & 43.03 & 28.12 & 5.77 \\
+Assignment, one step & 64.90 & 41.35 & 25.48 & 5.53 \\
+Assignment, prior only & 60.10 & 34.62 & 14.66 & 1.44 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, clean. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-0}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Spectral two-start flow & \textbf{93.09} & \textbf{92.68} & \textbf{92.68} & \textbf{92.48} & \textbf{91.67} & \textbf{92.89} & \textbf{92.68} & \textbf{92.07} & \textbf{92.07} & \textbf{93.09} \\
+Double-bracket flow matching & 89.84 & 88.62 & 89.63 & 89.63 & 89.02 & 90.04 & 89.43 & 89.23 & 89.63 & 89.84 \\
+Anchor network & 89.43 & 89.02 & 89.02 & 89.43 & 88.82 & 89.23 & 89.02 & 89.63 & 89.63 & 89.43 \\
+Assignment Flow & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 & 88.41 \\
+Spectral network & 87.20 & 87.40 & 87.40 & 87.20 & 87.40 & 87.20 & 87.40 & 87.60 & 87.40 & 87.40 \\
+Quadratic control & 80.49 & 81.91 & 81.71 & 83.54 & 80.89 & 80.69 & 82.52 & 81.71 & 81.71 & 83.33 \\
+Robust Cayley & 78.66 & 81.91 & 80.69 & 80.28 & 80.49 & 80.69 & 82.11 & 81.71 & 80.69 & 80.89 \\
+Recovery network & 41.06 & 40.24 & 40.04 & 39.84 & 39.84 & 39.23 & 39.84 & 39.84 & 38.62 & 39.23 \\
+Learned flow + recovery & 14.63 & 13.01 & 9.35 & 13.01 & 13.82 & 11.99 & 11.18 & 11.59 & 12.60 & 13.21 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, 1 swap. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-1}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Anchor network & \textbf{66.40} & \textbf{66.67} & \textbf{66.46} & \textbf{66.46} & \textbf{66.53} & \textbf{66.53} & \textbf{66.46} & \textbf{66.33} & \textbf{66.40} & \textbf{66.53} \\
+Assignment Flow & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 & 65.92 \\
+Spectral network & 65.31 & 65.51 & 65.65 & 65.51 & 65.51 & 65.45 & 65.58 & 65.45 & 65.58 & 65.58 \\
+Robust Cayley & 64.02 & 64.50 & 64.57 & 64.23 & 64.16 & 64.63 & 64.36 & 64.09 & 64.02 & 64.97 \\
+Quadratic control & 63.75 & 64.84 & 64.57 & 64.63 & 64.50 & 65.18 & 64.23 & 64.09 & 63.82 & 64.36 \\
+Recovery network & 2.78 & 2.98 & 3.18 & 3.05 & 3.46 & 2.98 & 3.18 & 3.32 & 3.32 & 3.05 \\
+Learned flow + recovery & 2.03 & 2.17 & 2.51 & 2.10 & 2.30 & 1.76 & 1.90 & 1.96 & 1.83 & 2.17 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, 2\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-2}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} & \textbf{34.89} \\
+Quadratic control & 33.54 & 32.72 & 32.66 & 32.52 & 32.79 & 32.38 & 33.13 & 32.32 & 32.45 & 32.59 \\
+Robust Cayley & 32.52 & 32.45 & 32.72 & 32.11 & 32.11 & 32.18 & 31.84 & 31.84 & 32.18 & 31.71 \\
+Anchor network & 28.32 & 28.59 & 28.66 & 28.66 & 28.46 & 28.59 & 28.73 & 28.66 & 28.46 & 28.59 \\
+Spectral network & 24.86 & 24.80 & 24.86 & 24.80 & 24.80 & 25.00 & 24.73 & 24.73 & 25.00 & 24.80 \\
+Learned flow + recovery & 1.36 & 1.42 & 1.15 & 1.22 & 1.02 & 0.81 & 1.02 & 1.29 & 0.68 & 1.29 \\
+Recovery network & 0.20 & 0.14 & 0.20 & 0.14 & 0.20 & 0.20 & 0.27 & 0.20 & 0.07 & 0.20 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, 5\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-3}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Anchor network & \textbf{6.17} & 6.03 & 6.23 & 5.89 & 6.10 & 6.23 & 6.30 & 5.96 & 6.30 & 6.17 \\
+Quadratic control & \textbf{6.17} & \textbf{6.50} & \textbf{6.50} & \textbf{7.45} & \textbf{7.38} & \textbf{7.18} & \textbf{6.64} & \textbf{6.64} & 6.10 & \textbf{6.71} \\
+Robust Cayley & \textbf{6.17} & 5.96 & 6.30 & 6.91 & 6.44 & 6.50 & 5.89 & \textbf{6.64} & \textbf{6.50} & 6.10 \\
+Assignment Flow & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 & 5.96 \\
+Spectral network & 5.76 & 5.76 & 5.62 & 5.96 & 5.83 & 5.83 & 5.76 & 5.89 & 6.17 & 5.42 \\
+Learned flow + recovery & 0.34 & 0.20 & 0.41 & 0.27 & 0.20 & 0.41 & 0.27 & 0.20 & 0.27 & 0.47 \\
+Recovery network & 0.07 & 0.00 & 0.00 & 0.00 & 0.00 & 0.07 & 0.07 & 0.00 & 0.00 & 0.00 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, 10\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-4}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Assignment Flow & \textbf{0.54} & \textbf{0.54} & 0.54 & 0.54 & 0.54 & 0.54 & \textbf{0.54} & 0.54 & \textbf{0.54} & \textbf{0.54} \\
+Quadratic control & 0.47 & 0.47 & \textbf{0.68} & 0.34 & \textbf{0.88} & 0.47 & 0.41 & 0.54 & 0.34 & 0.41 \\
+Robust Cayley & 0.41 & 0.27 & \textbf{0.68} & \textbf{0.61} & 0.81 & \textbf{0.61} & 0.47 & \textbf{0.61} & 0.47 & 0.47 \\
+Spectral network & 0.34 & 0.41 & 0.41 & 0.47 & 0.27 & 0.34 & 0.41 & 0.47 & 0.34 & 0.41 \\
+Anchor network & 0.20 & 0.27 & 0.34 & 0.27 & 0.27 & 0.27 & 0.34 & 0.27 & 0.27 & 0.34 \\
+Learned flow + recovery & 0.07 & 0.00 & 0.00 & 0.00 & 0.07 & 0.00 & 0.20 & 0.00 & 0.00 & 0.07 \\
+Brockett fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Double-bracket flow matching & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Nonnegative fixed flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Recovery network & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+Spectral two-start flow & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Hard families, 20\%. Validation accuracy by start (\%), averaged over pairs. Column 0 uses the frozen start.}
+\label{tab:p1-9acf-start-5}
+\centering\small\setlength{\tabcolsep}{4pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Method & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 \\
+\midrule
+Quadratic control & \textbf{0.07} & \textbf{0.00} & \textbf{0.00} & \textbf{0.07} & 0.07 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Robust Cayley & \textbf{0.07} & \textbf{0.00} & \textbf{0.00} & 0.00 & \textbf{0.14} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Anchor network & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Assignment Flow & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Brockett fixed flow & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Double-bracket flow matching & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Learned flow + recovery & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Nonnegative fixed flow & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Recovery network & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Spectral network & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.07 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+Spectral two-start flow & 0.00 & \textbf{0.00} & \textbf{0.00} & 0.00 & 0.00 & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} & \textbf{0.00} \\
+\bottomrule
+\end{tabular}}
+\end{table*}

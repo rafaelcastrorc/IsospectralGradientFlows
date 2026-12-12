@@ -67,10 +67,22 @@ def show_table(table, title):
     """))
 
 
+# These trials use separately selected checkpoints, outside the reference registry.
+TRIAL_NAMES = {
+    "robust_cayley_flow": "Robust Cayley Flow",
+    "assignment_flow": "Assignment Flow",
+    "quadratic_cayley_flow": "Cayley Flow, quadratic control",
+    "proximal_coset_flow": "Proximal Coset Flow",
+    "coset_projected_flow": "Coset Projected, initial stage",
+    "individualizing_coset_flow": "Individualizing Coset, 256 states",
+    "individualization_only": "Search alone, 256 states",
+}
+
+
 def method_display_name(method):
     """Table label of a method: its `METHOD_NAMES` label, or the method key itself for a
     model not listed there, such as one trained in Section 11."""
-    return METHOD_NAMES.get(method, method)
+    return METHOD_NAMES.get(method, TRIAL_NAMES.get(method, method))
 
 
 def method_order(method):
@@ -304,10 +316,11 @@ METHOD_GROUPS = (
 
 def _grouped(table):
     """The rows of a summary table under each `METHOD_GROUPS` heading, in `method_order`."""
-    unknown = set(table["method"]) - set().union(*(members for _, members in METHOD_GROUPS))
+    groups = (*METHOD_GROUPS[:1], ("Flow trials and controls", set(TRIAL_NAMES)), *METHOD_GROUPS[1:])
+    unknown = set(table["method"]) - set().union(*(members for _, members in groups))
     if unknown:
         raise ValueError(f"Methods without a group: {sorted(unknown)}")
-    for heading, members in METHOD_GROUPS:
+    for heading, members in groups:
         part = sort_by_method(table[table["method"].isin(members)])
         if len(part):
             yield heading, part

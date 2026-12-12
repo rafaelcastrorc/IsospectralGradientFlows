@@ -1,0 +1,15 @@
+% Requires booktabs and graphicx. Include main_tables.tex alongside this text.
+\subsection{Graph matching under edge corruption}
+We evaluated exact recovery of the clean graph up to isomorphism. An edge swap removes one edge and inserts a non-edge. Each nonzero corruption level uses three draws per graph. We averaged exact recovery within each graph family and size, then weighted the resulting cells equally. The Reference test set contains 1,302 pairs across 25 cells. Hard families contains the same pairs and 16 additional pairs, giving 31 cells. Transfer pairs are shared across training settings. These comparisons therefore do not constitute independent replications.
+
+\paragraph{Recovery at the original sizes.}
+At 5\% corruption, Proximal Coset reached 65.86\% on Reference and 52.36\% on Hard families, compared with 47.48\% and 38.83\% for convex-initialized FAQ (Table~\ref{tab:p1-original}). At 10\%, the ordering reversed. Convex-initialized FAQ reached 30.40\% and 24.52\%, compared with 22.11\% and 17.76\% for Proximal Coset.
+
+\paragraph{Contribution of learning.}
+We froze the pretrained two-start flow and trained the proximal refinement stage for 2,000 updates. Validation selected updates 500 and 1,000 for Reference and Hard families, respectively. At 5\% corruption the initial refinement stage already reached 63.34\% and 49.93\%. Training improved recovery by 2.52 percentage points on Reference (approximate 95\% interval $[1.22,3.77]$) and 2.43 points on Hard families ($[0.67,4.21]$). We computed paired intervals with 2,000 Gaussian multiplier draws, clustering repeated observations by original graph. The intervals condition on a single training run per setting and are unadjusted for multiple comparisons.
+
+\paragraph{Generalization and search.}
+At 256 vertices and 5\% corruption, Proximal Coset fell to 2.88\% and 4.31\%, while convex-initialized FAQ reached 40.00\% in both settings. On clean Hard families, Individualizing Coset solved 1,317 of 1,318 pairs, while search alone solved all 1,318 at the same 256-state budget. We found no accuracy advantage from learned ordering on this split.
+
+\paragraph{Exploratory comparison.}
+Among 29 methods with complete coverage, including support-only and quadratic controls, Proximal Coset ranked first when each of 54 held-out conditions received equal weight (51.59\%), followed by convex-initialized FAQ (44.82\%) and spectral-initialized FAQ (36.95\%). For each training setting we counted seven clean conditions (original test, three transfers and three additional sizes) and 20 noisy conditions (four size groups by five corruption levels). On noisy conditions alone, convex-initialized FAQ averaged 35.88\% and Proximal Coset averaged 35.73\%. The aggregate ranking depends on the chosen weights and measures accuracy only.

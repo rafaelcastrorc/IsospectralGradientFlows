@@ -1,0 +1,41 @@
+{
+  "identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "coset_projected_flow",
+    "checkpoint": "f507ca9bdeec0ac58cf67da3695566b2b2c73f112d7dfcfe8a3310d6c293a0fd",
+    "step": 0,
+    "starts": 1,
+    "code": {
+      "cosets.py": "d7f4d7ec2e5b888c5b8f9faa7b191fcccbe130c36d2971900edd11870cecc4b4",
+      "coset_projected_flow.py": "1ca41c803e1903e51a3da67afd257cd47ea954055d61c8efe65b9bdab7f589a7"
+    },
+    "batch_size": 16,
+    "training_seed": 0
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "69a978a60c4ce4d9bb3cc85364077710a1536197c3f5985aa5eba050ce74c5eb",
+  "validation_score": 1.0
+}
