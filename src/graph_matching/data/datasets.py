@@ -33,21 +33,44 @@ class FrozenDataset(str, Enum):
     wherever a dataset identifier is expected, such as `load_latest_rounds`.
 
     Attributes:
-        archive: Name of the ZIP archive in the repository that ships the dataset.
+        archive: ZIP filename stem under datasets/.
+        legacy_archive: Former stem used for existing uploads and restore markers.
     """
 
-    REFERENCE = ("9624d142d7f6d6f3f1ba5aff", "gi_experiments")
-    HARD_FAMILIES = ("9acf8ebd677608dde3fd9517", "gi_experiments_hard_families")
+    REFERENCE = ("9624d142d7f6d6f3f1ba5aff", "reference", "gi_experiments")
+    HARD_FAMILIES = ("9acf8ebd677608dde3fd9517", "hard_families", "gi_experiments_hard_families")
 
-    def __new__(cls, dataset_id, archive):
+    def __new__(cls, dataset_id, archive, legacy_archive):
         member = str.__new__(cls, dataset_id)
         member._value_ = dataset_id
         member.archive = archive
+        member.legacy_archive = legacy_archive
         return member
 
     # The identifier, not "FrozenDataset.REFERENCE", in paths, messages and f-strings.
     __str__ = str.__str__
     __format__ = str.__format__
+
+
+def dataset_input(roots, stem, explicit=None):
+    """Resolve an uploaded or repository ZIP. None leaves extracted and legacy discovery to the runtime."""
+    if explicit is not None:
+        return explicit
+    filename = f"{stem}.zip"
+    roots = [Path(root) for root in roots]
+    nested = {root / "datasets" / filename for root in roots}
+    flat = {root / filename for root in roots}
+    kaggle = Path("/kaggle/input")
+    if kaggle.is_dir():
+        for path in kaggle.rglob(filename):
+            (nested if path.parent.name == "datasets" else flat).add(path)
+    for paths in (nested, flat):
+        found = {path.resolve() for path in paths if path.is_file()}
+        if len(found) > 1:
+            raise ValueError(f"Multiple copies of {filename}. Set its input path in Section 7.1.")
+        if found:
+            return found.pop()
+    return None
 
 
 @dataclass(frozen=True)

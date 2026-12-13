@@ -23,7 +23,7 @@ else:
     from graph_matching.training import weight_rounds
     from graph_matching.training.checkpoints import sha256_file
     from graph_matching.benchmarks.evaluation import result_row
-    from graph_matching.data.datasets import FrozenDataset
+    from graph_matching.data.datasets import FrozenDataset, dataset_input
     from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.benchmarks.methods import (
         NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, TRIAL_MODELS,
@@ -471,7 +471,7 @@ class RepositoryNoisePairs(unittest.TestCase):
     def test_the_folder_matches_the_stored_results(self):
         results = REPOSITORY / "benchmark_results"
         for dataset in FrozenDataset:
-            inputs = FrozenNoiseInputs(REPOSITORY / "noise_pairs", dataset)
+            inputs = FrozenNoiseInputs(REPOSITORY / "datasets" / "noise_pairs", dataset)
             for benchmark, split, starts in (("noise_validation", "validation", 1),
                                              ("noise_test", "test", 1),
                                              ("start_sensitivity", "validation", 10)):
@@ -545,12 +545,45 @@ class MethodLabels(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "PyTorch is required for the graph-matching package")
 class RepositoryRounds(unittest.TestCase):
+    def test_dataset_archive_discovery(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # No new ZIP leaves legacy names and extracted inputs to the workspace.
+            self.assertIsNone(dataset_input([root], "example"))
+            flat = root / "example.zip"
+            flat.touch()
+            self.assertEqual(dataset_input([root], "example"), flat.resolve())
+            nested = root / "datasets" / flat.name
+            nested.parent.mkdir()
+            nested.touch()
+            self.assertEqual(dataset_input([root], "example"), nested.resolve())
+            self.assertEqual(dataset_input([root], "example", flat), flat)
+            other = root / "other"
+            (other / "datasets").mkdir(parents=True)
+            (other / "datasets" / flat.name).touch()
+            with self.assertRaisesRegex(ValueError, "Multiple copies"):
+                dataset_input([root, other], "example")
+
+    def test_archives_contain_only_inputs_and_provenance(self):
+        root = REPOSITORY / "datasets"
+        for dataset in FrozenDataset:
+            folder = f"gi_experiments/datasets/{dataset}/"
+            files = (["data.pkl", "data_manifest.json", "environment.json"]
+                     if dataset == FrozenDataset.REFERENCE else ["data.pkl", "provenance.json"])
+            with zipfile.ZipFile(dataset_input([REPOSITORY], dataset.archive)) as archive:
+                self.assertCountEqual(archive.namelist(), [folder + name for name in files])
+        with zipfile.ZipFile(root / "transfer_pairs.zip") as archive:
+            self.assertCountEqual(archive.namelist(), [
+                f"gi_experiments/transfer_pairs/{name}/pairs.pkl"
+                for name in ("larger_hard_graphs_and_molecules", "nci_molecule_pairs", "polymer_chain_pairs")
+            ])
+
     def test_every_frozen_dataset_has_its_archive_and_weights(self):
         self.assertEqual({path.name for path in TRAINED_WEIGHTS.iterdir() if path.is_dir()},
                          set(FrozenDataset))
         for dataset in FrozenDataset:
             with self.subTest(dataset=dataset.name):
-                names = zipfile.ZipFile(REPOSITORY / f"{dataset.archive}.zip").namelist()
+                names = zipfile.ZipFile(REPOSITORY / "datasets" / f"{dataset.archive}.zip").namelist()
                 self.assertIn(f"gi_experiments/datasets/{dataset}/data.pkl", names)
 
     def test_every_round_matches_its_record_and_model(self):
