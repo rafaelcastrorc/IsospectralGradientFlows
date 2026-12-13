@@ -1,0 +1,36 @@
+{
+  "identity": {
+    "model": "a768f35832c63c5e6d8018c9ce112c78c24aa9f1efa9b1bf44835ab496e7d783",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "10cb37b9a460bf902b366e780a45abf349a291a922154d3443eeed641170921a",
+  "trained round": null
+}

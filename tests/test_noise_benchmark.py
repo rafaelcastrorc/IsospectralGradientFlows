@@ -26,7 +26,8 @@ else:
     from graph_matching.data.datasets import FrozenDataset
     from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.benchmarks.methods import (
-        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, baseline_evaluations,
+        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, TRIAL_MODELS,
+        baseline_evaluations,
         evaluate_baselines,
     )
     from graph_matching.models.spectral_scores import SpectralScoreNetwork
@@ -553,8 +554,9 @@ class RepositoryRounds(unittest.TestCase):
                 self.assertIn(f"gi_experiments/datasets/{dataset}/data.pkl", names)
 
     def test_every_round_matches_its_record_and_model(self):
+        models = {**REFERENCE_MODELS, **TRIAL_MODELS}
         for dataset in FrozenDataset:
-            for name in REFERENCE_MODELS:
+            for name in models:
                 self.assertTrue((TRAINED_WEIGHTS / dataset / name / "round_1" / "round.json").is_file())
         records = sorted(TRAINED_WEIGHTS.glob("*/*/round_*/round.json"))
         for path in records:
@@ -564,7 +566,7 @@ class RepositoryRounds(unittest.TestCase):
                 self.assertEqual((record["model"], f"round_{record['round']}"), (name, folder))
                 self.assertTrue(record["dataset_id"].startswith(dataset))
                 # A round records the complete settings it was trained with.
-                self.assertEqual(set(record["training"]), set(REFERENCE_MODELS[name].training))
+                self.assertEqual(set(record["training"]), set(models[name].training))
                 self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
 
     def test_every_reference_model_trains_for_40000_updates(self):

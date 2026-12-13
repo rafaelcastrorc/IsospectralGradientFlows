@@ -8,7 +8,7 @@ import pandas as pd
 from .benchmark_results import read_results, results_folder
 from .evaluation import result_tables
 from .methods import (
-    FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_VARIANTS,
+    FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_VARIANTS, TRIAL_NAMES,
 )
 from .noise_benchmark import noise_tables, start_sensitivity_tables
 
@@ -295,10 +295,11 @@ def _reference_model(name):
 
 METHOD_GROUPS = (
     ("Learned flows", {name for name in METHOD_NAMES if _reference_model(name) in LEARNED_FLOWS}),
+    ("Flow trials and controls", set(TRIAL_NAMES)),
     ("Fixed flows", set(FIXED_FLOWS)),
     ("Learned, no flow", {name for name in METHOD_NAMES if _reference_model(name) is not None
                           and _reference_model(name) not in LEARNED_FLOWS}),
-    ("Not learned, no flow", set(NONLEARNED_METHODS)),
+    ("Not learned, no flow", set(NONLEARNED_METHODS) - set(TRIAL_NAMES)),
 )
 
 
@@ -394,3 +395,31 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
     return {"validation": "\n\n".join(validation), "test": "\n\n".join(test),
             "transfer": "\n\n".join(transfer), "noise_validation": "\n\n".join(noise_validation),
             "noise_test": "\n\n".join(noise), "start_sensitivity": "\n\n".join(starts)}
+
+
+def recorded_ranking(root, datasets, transfer_pair_sets):
+    """Rank methods with complete coverage using the records on disk, including reruns.
+
+    Each family/size cell gets equal weight within a condition. The original clean test
+    also occurs in noise_test, so count it only once. Timings do not enter the ranking.
+    """
+    columns = {}
+    for dataset in datasets:
+        for split in ("test", *("transfer_" + key for key in transfer_pair_sets), "noise_test"):
+            rows, _, _ = read_results(results_folder(root, dataset, split))
+            if split != "noise_test":
+                rows = rows.assign(case_set=split, level="clean")
+            else:
+                rows = rows.loc[~((rows.case_set == "frozen pairs") & (rows.level == "clean"))]
+            keys = ["case_set", "level", "method"]
+            cells = rows.groupby(keys + ["family", "n"]).correct.mean()
+            means = cells.groupby(level=keys).mean().unstack("method")
+            for (group, level), scores in means.iterrows():
+                columns[dataset, group, level] = 100 * scores
+    scores = pd.DataFrame(columns).dropna()
+    clean = scores.columns.get_level_values(2) == "clean"
+    result = pd.DataFrame({"Clean": scores.loc[:, clean].mean(axis=1),
+                           "Noisy": scores.loc[:, ~clean].mean(axis=1),
+                           "Equal conditions": scores.mean(axis=1)})
+    result["Balanced"] = (result.Clean + result.Noisy) / 2
+    return result.sort_values("Equal conditions", ascending=False, kind="stable")

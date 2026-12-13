@@ -1,0 +1,53 @@
+{
+  "model": "proximal_coset_flow",
+  "mode": "second_stage",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "seed": 0,
+  "experiment_id": "f2aa99a2d2b5894a8027c387fd5ea8f1c32c9f0497880d0ea4e8ecdb81613402",
+  "step": 1000,
+  "validation_score": 0.6679392911010559,
+  "validation_pairs": 1156,
+  "clean_validation_pairs": 292,
+  "validation_noise_levels": [
+    "1 swap",
+    "2%",
+    "5%"
+  ],
+  "sha256": "ade523ea3a5e6380cdf904cd96195d253817351897de0bc4a630aed9aa0f3a30",
+  "training_seconds": 1798.3461462920034,
+  "device": "cuda",
+  "model_settings": {
+    "noise_probability": 0.5,
+    "bandwidth_start": 0.2,
+    "bandwidth_end": 0.02,
+    "deficit_weight": 1.0
+  },
+  "coset_weights": null,
+  "flow_round": {
+    "sha256": "2e0591ff10fbbccc87dc8936e0558965ef8d314aa29e07a605c0c7efdf45e0ea",
+    "experiment_id": "c22a2fa88611f1fa0414ea68051830354e72b23a6b255939485f12fd09ee6ea8",
+    "best_step": 2000,
+    "best_validation": 0.7538461538461539,
+    "round": 1
+  },
+  "training": {
+    "updates": 2000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 500,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "round": 1,
+  "source": "Validation-selected weights from CUDA training",
+  "final": {
+    "step": 2000,
+    "sha256": "3cc8ea865d8b2b16bd7bef8e6cf41c1b943c1961d3f8e36e96665356e9024e32"
+  }
+}
