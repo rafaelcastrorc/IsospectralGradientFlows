@@ -247,7 +247,8 @@ class PinnedPermutations(unittest.TestCase):
     floating-point summation order of its matrix products. `nauty` is pinned to its output
     when it was ported; `bliss`, `klus_sahai_32`, `klus_sahai_4096`, `grampa`, `faq_uniform`
     and `faq_convex` to the outputs of the implementations they were ported from.
-    `faq_10_starts` is pinned to this package's output. The methods built on
+    `faq_10_starts` and `pir` are pinned to this package's outputs; `pir` maps A exactly onto
+    B on every one of these pairs. The methods built on
     `spectral_alignment` (`spectral`, `spectral_any_spectra`, `spectral_normalized`,
     `spectral_scores`, `spectral_anchor_search`, `faq_spectral`) are pinned to this
     package's outputs with the float64 PyTorch eigensolver on the CPU: several of these pairs have repeated eigenvalues, so their

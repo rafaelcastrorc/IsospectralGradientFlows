@@ -40,6 +40,7 @@ from ..models.spectral_two_start_flow import SpectralTwoStartFlow
 from ..solvers.anchor_search import spectral_anchor_search_match
 from ..solvers.exact import bliss_match, nauty_match
 from ..solvers.klus_sahai import klus_sahai_match
+from ..solvers.proximal_ir import pir_match
 from ..solvers.quadratic_assignment import faq_match, grampa_match
 from ..solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
 
@@ -221,6 +222,7 @@ NONLEARNED_METHODS = {
     "faq_10_starts": Method(partial(faq_match, start="uniform", random_starts=9), "faq"),
     "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
     "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
+    "pir": Method(pir_match, "proximal_individualization_refinement"),
 }
 
 
@@ -265,6 +267,7 @@ _LABELS = {
     "faq_10_starts": "FAQ, uniform start and 9 random starts",
     "faq_convex": "FAQ, convex-relaxation start",
     "faq_spectral": "FAQ, spectral start",
+    "pir": "Proximal individualization-refinement (PIR)",
 }
 REFERENCE_VARIANTS = {f"{name}_{suffix}": name for name, model in REFERENCE_MODELS.items()
                       for suffix in model.variants}
