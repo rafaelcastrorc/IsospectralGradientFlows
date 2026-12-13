@@ -201,7 +201,7 @@ class BenchmarkIntegrationTests(unittest.TestCase):
 
         repo = Path(__file__).resolve().parents[1]
         dataset = FrozenDataset.REFERENCE
-        with zipfile.ZipFile(repo / f"{dataset.archive}.zip") as archive:
+        with zipfile.ZipFile(repo / "datasets" / f"{dataset.archive}.zip") as archive:
             data = pickle.loads(archive.read(f"gi_experiments/datasets/{dataset}/data.pkl"))
         pools = data["pools"]["train"]
         n = min(pools)
@@ -215,7 +215,7 @@ class BenchmarkIntegrationTests(unittest.TestCase):
                     folder = train_flow_round(
                         name, entry._replace(training=short), root, data["dataset_id"],
                         {n: pools[n][:6]}, data["validation_cases"][:4],
-                        noise_root=repo / "noise_pairs", device="cpu",
+                        noise_root=repo / "datasets" / "noise_pairs", device="cpu",
                         run_root=root / "runs" / name, runtime=SimpleNamespace(name="local"))
                     model, metadata = load_round(entry.build(seed=0), folder,
                                                  dataset_id=dataset, device="cpu")

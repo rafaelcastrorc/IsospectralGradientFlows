@@ -2,24 +2,34 @@
 
 ## Evaluate the baselines using saved weights
 
-The trained reference models keep their weights in the [`trained_weights`](trained_weights)
-folder, one round per training run. The archive contains the reference dataset
-and the reference run's files and recorded comparisons. The notebook loads the
-latest round of weights, reads validation scores, and shows the recorded test
-tables. [Download the experiment archive](gi_experiments.zip).
+Open the [research notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
+from the repository root and run the cells in order. Defaults load existing
+weights and saved validation results. The notebook extracts the data automatically and skips training.
 
-1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.8-py3-none-any.whl)
-   from the same branch. Section 1 installs the wheel directly from disk.
-2. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs`
-   folders, and the archive where the notebook can find them.
+| Location | Contents |
+| --- | --- |
+| [datasets/reference.zip](datasets/reference.zip) | Reference training, validation and test graphs with provenance |
+| [datasets/hard_families.zip](datasets/hard_families.zip) | Extended graph families and provenance |
+| [datasets/transfer_pairs.zip](datasets/transfer_pairs.zip) | Three transfer evaluation sets |
+| [datasets/noise_pairs/](datasets/noise_pairs/) | Frozen larger graphs, spectral radii and starting matrices |
+| [trained_weights/](trained_weights/) | Selected model checkpoints, training records and final weights for ablations |
+| [benchmark_results/](benchmark_results/) | Benchmark inputs, method records and scores |
+
+The dataset IDs and internal ZIP paths are unchanged. The notebook also accepts
+older ZIP names and a top-level `noise_pairs` folder. The [original experiment
+bundle](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/blob/caf79ae/gi_experiments.zip)
+remains in Git history for historical runs.
+
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.9-py3-none-any.whl) from the
+   same branch. Section 1 installs it directly from disk.
+2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
    | Runtime | Input setup | Saved experiments |
    | --- | --- | --- |
-   | Colab | Upload the wheel through the Files pane. Put the `trained_weights`, `benchmark_results` and `noise_pairs` folders in **My Drive** or the Files pane. Put the extracted `gi_experiments` folder or `gi_experiments.zip` in **My Drive**. You can also upload the ZIP through the Files pane. | `/content/drive/MyDrive/gi_experiments/research_template` |
-   | Kaggle | Attach the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs` folders, and the experiment ZIP as notebook inputs. An extracted reference folder also works. Enable Internet if scientific dependencies need installing. | `/kaggle/working/research_template` |
-   | Runpod | Use a CUDA-enabled PyTorch image with a network volume mounted at `/workspace`. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs` folders, and the ZIP on that volume. | `/workspace/gi_experiments/research_template` |
-   | Local Jupyter | Start the notebook from a checkout of this branch. Section 1 finds the wheel in `dist/`, Section 8 finds `trained_weights/`, Section 10 finds `benchmark_results/`, Section 12 finds `noise_pairs/`, and Section 7.1 finds the ZIP or extracted reference folder in the repository root. | `runs/research_template` |
+   | Local Jupyter | Open the notebook in a checkout. Leave the folders and wheel in place. | `runs/research_template` |
+   | Colab | Upload the wheel to `/content` through the Files pane before Section 1. Put the three folders in **My Drive** or `/content`. | `/content/drive/MyDrive/gi_experiments/research_template` |
+   | Kaggle | Attach the wheel and the three folders as inputs. Enable Internet if scientific packages need installing. | `/kaggle/working/research_template` |
+   | Runpod | Use a PyTorch image and place the wheel and three folders on the volume at `/workspace`. | `/workspace/gi_experiments/research_template` |
 
    Section 1 detects the provider. Use `PROVIDER` to choose it explicitly or
    `LIBRARY_WHEEL` to point to a wheel in a different location. Use
@@ -96,7 +106,7 @@ bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Run the complete notebook
 
-Open the notebook from a checkout with both dataset ZIPs and `gi_transfer_pairs.zip`.
+Open the notebook from a checkout with both dataset ZIPs and `datasets/transfer_pairs.zip`.
 Choose `DATA_SOURCE` in Section 7.1 and run all cells in order. Leave Section 11
 in skip mode unless you want an additional custom model.
 
@@ -208,17 +218,17 @@ reused.
 
 ## Evaluate on the hard-families dataset and the transfer pairs
 
-[`gi_experiments_hard_families.zip`](gi_experiments_hard_families.zip) holds a
+[`datasets/hard_families.zip`](datasets/hard_families.zip) holds a
 second frozen dataset: the reference generator families plus strongly regular,
 CFI and Latin square graphs (6,481 training structures, 292 validation pairs,
 1,318 test pairs). Its trained weights are in
 `trained_weights/9acf8ebd677608dde3fd9517/`.
 
-[`gi_transfer_pairs.zip`](gi_transfer_pairs.zip) holds three pair sets that no
+[`datasets/transfer_pairs.zip`](datasets/transfer_pairs.zip) holds three pair sets that no
 model trains on: larger hard graphs and molecules, NCI molecule pairs, and
 polymer chain pairs. The last two include non-isomorphic pairs.
 
-1. Put the ZIPs where the notebook finds `gi_experiments.zip` (see the table
+1. Put the ZIPs where the notebook finds `datasets/reference.zip` (see the table
    above), or set `REFERENCE_INPUT` and `TRANSFER_INPUT` in Section 7.1 to
    their paths.
 2. Set `DATA_SOURCE = FrozenDataset.HARD_FAMILIES` in Section 7.1 and run Sections 1–10.
@@ -234,7 +244,7 @@ polymer chain pairs. The last two include non-isomorphic pairs.
    10.3. Accuracy counts isomorphic pairs; a separate table reports which exact
    methods certify the non-isomorphic pairs.
 
-The baseline rows come from the stored results (see Stored baseline results).
+The baseline rows come from the stored results (see Stored baseline results). After extraction the workspace contains the following inputs.
 
 ```text
 gi_experiments/
@@ -271,14 +281,14 @@ generated graphs.
   families; its larger hard graphs are in the transfer pair sets.
 - Every model runs once per pair from its frozen `T0`.
 
-The repository's `noise_pairs` folder holds the larger pairs, the extra starting
+The repository's `datasets/noise_pairs` folder holds the larger pairs, the extra starting
 matrices of Section 12.5 and the spectral radius of every noisy copy of `B`, so the
 benchmarks of the two frozen datasets evaluate the same pairs on every computer.
 The random starting matrices come from a QR factorization and the spectral radii
 from an eigenvalue solver, whose last bits depend on the processor and the number of
 BLAS threads. The noisy copies themselves are drawn from seeds, which give the same
 edges everywhere. `graph_matching.benchmarks.noise_inputs.write_noise_inputs` wrote
-the folder, and `noise_pairs/noise_pairs.json` records the settings of Section 12.1 it
+the folder, and `datasets/noise_pairs/noise_pairs.json` records the settings of Section 12.1 it
 holds inputs for, which those settings must match. The folder keeps the inputs of each
 set of pairs in separate files, and each stored benchmark records the identity of the
 files it reads, so changing one file marks out of date only the results that read it.
@@ -315,7 +325,7 @@ every comparison saved with a selected model.
 Section 12.5 is a separate benchmark of how each model depends on its starting
 matrix. Set `SHOW_START_SENSITIVITY = True` in Section 12.1 to show it on the
 validation split. Each model runs from its frozen `T0` and from seeded Haar
-matrices, read from `noise_pairs`, up to the largest of `START_BUDGETS`. The report
+matrices, read from `datasets/noise_pairs`, up to the largest of `START_BUDGETS`. The report
 shows the accuracy from each start, and its mean, minimum, and maximum. On clean pairs
 it shows restarts that stop at the first start that maps `A` exactly onto `B`. At
 every noise level it keeps, for each pair, the start with the fewest mismatched vertex
@@ -422,7 +432,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.8-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.9-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
