@@ -160,3 +160,64 @@ class InterfaceTests(unittest.TestCase):
             RobustCayleyFlow(cutoff=0)
         with self.assertRaises(ValueError):
             AssignmentFlow(temperature=float("nan"))
+
+
+class BenchmarkIntegrationTests(unittest.TestCase):
+    def test_clean_noise_and_multistart_execute_registered_methods(self):
+        from graph_matching.benchmarks.methods import (
+            TRIAL_MODELS, TRIAL_NAMES, add_individualizing_decoder, baseline_evaluations,
+            evaluate_baselines,
+        )
+
+        models = {name: entry.build(seed=0).eval().requires_grad_(False)
+                  for name, entry in TRIAL_MODELS.items()}
+        add_individualizing_decoder(models, {"coset_projected_flow": {}})
+        models["assignment_support"] = AssignmentFlow(learned=False).eval().requires_grad_(False)
+        cases = [pair()]
+        cases[0]["starts"] = [cases[0]["T0"]]
+        starts = {"assignment_flow", "robust_cayley_flow", "quadratic_cayley_flow"}
+        noisy = starts | {"proximal_coset_flow", "assignment_support"}
+        for noise, count, expected in [(False, None, set(TRIAL_NAMES)), (True, None, noisy),
+                                       (True, 2, starts)]:
+            with self.subTest(noise=noise, starts=count):
+                evaluations = baseline_evaluations(
+                    models, ["individualization_only"], device="cpu", seed=0,
+                    anchor_states=32, settings={}, noise=noise, starts=count)
+                self.assertEqual({e.name for e in evaluations}, expected)
+                rows, _ = evaluate_baselines(evaluations, cases)
+                self.assertEqual(rows.groupby("method").size().to_dict(),
+                                 {name: count or 1 for name in expected})
+
+    def test_short_rounds_train_select_and_reload(self):
+        import pickle
+        import shutil
+        import tempfile
+        from types import SimpleNamespace
+        import zipfile
+
+        from graph_matching.benchmarks.methods import TRIAL_MODELS
+        from graph_matching.data.datasets import FrozenDataset
+        from graph_matching.training.weight_rounds import load_round, train_flow_round
+
+        repo = Path(__file__).resolve().parents[1]
+        dataset = FrozenDataset.REFERENCE
+        with zipfile.ZipFile(repo / f"{dataset.archive}.zip") as archive:
+            data = pickle.loads(archive.read(f"gi_experiments/datasets/{dataset}/data.pkl"))
+        pools = data["pools"]["train"]
+        n = min(pools)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = Path(dataset) / "spectral_two_start_learned_flow" / "round_1"
+            shutil.copytree(repo / "trained_weights" / base, root / base)
+            for name, entry in TRIAL_MODELS.items():
+                with self.subTest(name=name):
+                    short = dict(entry.training, updates=1, validate_every=1, batch_max=2)
+                    folder = train_flow_round(
+                        name, entry._replace(training=short), root, data["dataset_id"],
+                        {n: pools[n][:6]}, data["validation_cases"][:4],
+                        noise_root=repo / "noise_pairs", device="cpu",
+                        run_root=root / "runs" / name, runtime=SimpleNamespace(name="local"))
+                    model, metadata = load_round(entry.build(seed=0), folder,
+                                                 dataset_id=dataset, device="cpu")
+                    self.assertIn(metadata["best_step"], (0, 1))
+                    self.assertFalse(model.training)

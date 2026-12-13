@@ -9,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.6-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.7-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs`
    folders, and the archive where the notebook can find them.
@@ -51,9 +51,14 @@ trained_weights/
 │   ├── anchor_supervised_score_network/round_1/
 │   ├── spectral_two_start_learned_flow/round_1/
 │   ├── double_bracket_flow_matching/round_1/
-│   └── schrodinger_bridge/round_1/
+│   ├── schrodinger_bridge/round_1/
+│   ├── robust_cayley_flow/round_1/
+│   ├── quadratic_cayley_flow/round_1/
+│   ├── assignment_flow/round_1/
+│   ├── coset_projected_flow/round_1/
+│   └── proximal_coset_flow/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    └── the same seven models
+    └── the same twelve models
 ```
 
 A round is one complete training run of a model. Its `best.pt` holds the
@@ -66,13 +71,13 @@ dataset with `FrozenDataset` from `graph_matching.data.datasets`:
 ```python
 import torch
 
-from graph_matching.benchmarks.methods import REFERENCE_MODELS
+from graph_matching.benchmarks.methods import TRAINED_MODELS
 from graph_matching.data.datasets import FrozenDataset
 from graph_matching.training.weight_rounds import load_latest_rounds
 
 name = "spectral_two_start_learned_flow"
 models, checkpoints, missing = load_latest_rounds(
-    {name: REFERENCE_MODELS[name]}, "trained_weights", FrozenDataset.REFERENCE,
+    {name: TRAINED_MODELS[name]}, "trained_weights", FrozenDataset.REFERENCE,
     seed=0, device="cuda" if torch.cuda.is_available() else "cpu")
 ```
 
@@ -97,8 +102,14 @@ Retraining is off by default. To retrain, list the models in
 `FrozenDataset.HARD_FAMILIES`, keep `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and
 run Sections 1–8.
 
-Section 8 trains each listed model with `fit`, using its loss and the training
-settings in `REFERENCE_MODELS` (40,000 updates for every model). It saves the
+Section 8 uses the schedules in `TRAINED_MODELS`. The original seven reference models
+run for 40,000 updates. The two Cayley variants and Assignment Flow use 5,000
+noise-aware updates. Coset Projected and Proximal Coset train their refinement stages
+for 2,000 updates. The Cayley and coset variants start from spectral two-start round 1.
+Individualizing Coset shares the selected Coset Projected weights. Search alone and
+the support-only Assignment diagnostic require no training.
+
+Section 8 saves the
 validation-selected weights as the next round for the selected dataset. Earlier
 rounds stay unchanged, and every later section uses the new round. Each run of
 Section 8 trains a new round of every listed model: if training is interrupted,
@@ -141,6 +152,10 @@ names each such method and what changed. To evaluate and store them:
    validation and test, and the starting-matrix benchmark), they evaluate and store
    only the methods whose rows are missing or no longer match, and load the
    others. The `TEST` prompt is not shown.
+   For a full rerun even when the stored rows match, also set
+   `FORCE_REEVALUATION = True`. This replaces the selected results. Set
+   `BENCHMARK_RESULTS_INPUT` to a separate output directory to keep the originals.
+   Section 12.8 recomputes the ranking from the two stored datasets when both are available.
 3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
    into the recorded tables of Sections 10.1, 10.2, 10.3, 12.2, 12.3 and 12.5, below each
    heading and note.
@@ -368,7 +383,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.6-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.7-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

@@ -114,7 +114,7 @@ def check_retraining(names, reference_models, *, full_frozen_dataset):
 
 
 def train_round(folder, model, loss_fn, train_pools, validation_cases, *, training, dataset_id,
-                device, run_root, seed, runtime, source):
+                device, run_root, seed, runtime, source, fit_fn=None):
     """Train a model with `fit` and save its validation-selected weights as the next round.
 
     The round is written to a `.partial` folder and renamed when complete, so an
@@ -134,6 +134,7 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
         seed: Seed passed to `fit`; build `model` from the same seed.
         runtime: The notebook runtime, which names the provider and checks CUDA.
         source: Description of the run, recorded with the round.
+        fit_fn: Optional training protocol with the same checkpoint result as fit.
 
     Returns:
         The new round folder.
@@ -143,7 +144,8 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
     number = int(rounds[-1].name.removeprefix("round_")) + 1 if rounds else 1
     check_cuda_training(training, train_pools, device=device, runtime=runtime)
     with _overflow_safe_gradient_clipping():
-        trained = fit(model, loss_fn, train_pools, validation_cases, device=device,
+        train = fit if fit_fn is None else fit_fn
+        trained = train(model, loss_fn, train_pools, validation_cases, device=device,
                       output_dir=Path(run_root) / f"round_{number}", name=folder.name, seed=seed,
                       provider_name=runtime.name, **training)
     destination = folder / f"round_{number}"
@@ -160,3 +162,38 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
     (staging / "round.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     staging.rename(destination)
     return destination
+
+
+def train_flow_round(name, entry, root, dataset_id, train_pools, validation_cases, *,
+                     noise_root, device, run_root, runtime):
+    """Reproduce a shorter flow protocol and publish it through the usual round writer."""
+    from ..benchmarks.noise_benchmark import make_noisy_cases
+    from ..benchmarks.noise_inputs import FrozenNoiseInputs, spectral_radius
+    from ..models.spectral_two_start_flow import SpectralTwoStartFlow
+    from .trainer import fit_noisy_flow
+
+    model = entry.build(seed=0)
+    coset = name in ("coset_projected_flow", "proximal_coset_flow")
+    if name != "assignment_flow":
+        folder = model_folder(root, dataset_id, "spectral_two_start_learned_flow") / "round_1"
+        base, _ = load_round(SpectralTwoStartFlow(), folder, dataset_id=dataset_id, device="cpu")
+        if coset:
+            model.load_flow_weights(base.state_dict())
+        else:
+            model.load_state_dict(base.state_dict())
+    validation = list(validation_cases)
+    if name != "coset_projected_flow":
+        inputs = FrozenNoiseInputs(noise_root, dataset_id[:24])
+        if coset:
+            for level in ("1 swap", "2%", "5%"):
+                validation.extend(make_noisy_cases(validation_cases, level, 0,
+                                                   inputs.settings.seed, spectral_radius))
+        else:
+            radius = next(inputs.case_sets("validation", validation_cases, (), 1)).spectral_radius
+            validation = [make_noisy_cases(validation_cases, level, 0, inputs.settings.seed, radius)
+                          for level in ("clean", "1 swap", "2%", "5%")]
+    return train_round(
+        model_folder(root, dataset_id, name), model, entry.make_loss(model), train_pools,
+        validation, training=entry.training, dataset_id=dataset_id, device=device,
+        run_root=run_root, seed=0 if coset else 20261212, runtime=runtime,
+        source=f"Retrained {name} on {device}", fit_fn=fit if coset else fit_noisy_flow)

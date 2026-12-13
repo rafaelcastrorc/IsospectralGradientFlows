@@ -1,18 +1,11 @@
 {
   "identity": {
-    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
-    "method": "proximal_coset_flow",
-    "checkpoint": "5d07247232c2a1f1588454401963f7ab4584cb1e92eea457d3c96b174b76c776",
-    "step": 500,
-    "starts": 1,
-    "code": {
-      "cosets.py": "d7f4d7ec2e5b888c5b8f9faa7b191fcccbe130c36d2971900edd11870cecc4b4",
-      "coset_projected_flow.py": "1ca41c803e1903e51a3da67afd257cd47ea954055d61c8efe65b9bdab7f589a7",
-      "proximal_coset_flow.py": "1b0673b5064e567693b77beb04b190d962205b40068b9f2f5c0dd083c8390bcc",
-      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c"
+    "model": "18834da31fdbccfa6beb91a467d19515eea44ef4364e58dc7472b44fd9b92593",
+    "settings": {
+      "batch_size": 16
     },
-    "batch_size": 16,
-    "training_seed": 0
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
   },
   "columns": [
     "method",
@@ -39,5 +32,20 @@
     "torch": "2.7.0"
   },
   "source_sha256": "2a7b6601dca324be45bdd10c1553fa25c1ccf1f5b70c24b5fe6d2e28b592dedf",
-  "validation_score": 0.8641544117647058
+  "validation_score": 0.8641544117647058,
+  "archived identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "proximal_coset_flow",
+    "checkpoint": "5d07247232c2a1f1588454401963f7ab4584cb1e92eea457d3c96b174b76c776",
+    "step": 500,
+    "starts": 1,
+    "code": {
+      "cosets.py": "d7f4d7ec2e5b888c5b8f9faa7b191fcccbe130c36d2971900edd11870cecc4b4",
+      "coset_projected_flow.py": "1ca41c803e1903e51a3da67afd257cd47ea954055d61c8efe65b9bdab7f589a7",
+      "proximal_coset_flow.py": "1b0673b5064e567693b77beb04b190d962205b40068b9f2f5c0dd083c8390bcc",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c"
+    },
+    "batch_size": 16,
+    "training_seed": 0
+  }
 }

@@ -28,7 +28,7 @@ else:
     from graph_matching.identity import _fingerprint
     from graph_matching.training.losses import make_anchor_supervised_loss, two_start_loss
     from graph_matching.benchmarks.methods import (
-        FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, Method,
+        FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, TRIAL_MODELS, Method,
         baseline_evaluations, certify_method, evaluate_baselines, evaluate_network_anchor_search,
         evaluate_nonlearned_method,
     )
@@ -369,7 +369,8 @@ class ReferenceModels(unittest.TestCase):
                          ["nauty"])
 
     def test_every_method_has_one_table_label(self):
-        names = [*REFERENCE_MODELS, *FIXED_FLOWS, *NONLEARNED_METHODS,
+        names = [*REFERENCE_MODELS, *TRIAL_MODELS, "individualizing_coset_flow",
+                 "assignment_support", *FIXED_FLOWS, *NONLEARNED_METHODS,
                  *(f"{name}_anchor_search" for name, model in REFERENCE_MODELS.items()
                    if model.anchor_search),
                  *(f"{name}_{suffix}" for name, model in REFERENCE_MODELS.items()

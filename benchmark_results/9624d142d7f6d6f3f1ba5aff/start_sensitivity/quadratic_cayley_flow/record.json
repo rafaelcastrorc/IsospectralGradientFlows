@@ -1,18 +1,12 @@
 {
   "identity": {
-    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
-    "method": "quadratic_cayley_flow",
-    "checkpoint": "6c5d9a2a3daa9136dfba576d07ce5981bdd1ec6c2c9632e23c7c83e2e1f1550b",
-    "step": 0,
-    "starts": 10,
-    "code": {
-      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
-      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
-      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
-      "robust_cayley.py": "32e566b015b99663474339d3a2065e65f7ea4ca5feeec3ebd9e119d5d866b538"
+    "model": "63369adec0fbc5f65d86577c2272793f0ac1144a3598788986ff6e10a59e5e58",
+    "settings": {
+      "batch_size": 16
     },
-    "batch_size": 16,
-    "training_seed": 20261212
+    "seed": 0,
+    "code": "1bcdddd6164b235dd60741f04344b59be34a675a1684d70aed749bdfb7675eec",
+    "starts": 10
   },
   "columns": [
     "method",
@@ -46,5 +40,20 @@
     "torch": "2.7.0"
   },
   "source_sha256": "21f9d95c3f3c30fb444341ab67f8ffd9b26ec9f43eaee049dcf735ce95221254",
-  "validation_score": 0.4140625
+  "validation_score": 0.4140625,
+  "archived identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "quadratic_cayley_flow",
+    "checkpoint": "6c5d9a2a3daa9136dfba576d07ce5981bdd1ec6c2c9632e23c7c83e2e1f1550b",
+    "step": 0,
+    "starts": 10,
+    "code": {
+      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
+      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
+      "robust_cayley.py": "32e566b015b99663474339d3a2065e65f7ea4ca5feeec3ebd9e119d5d866b538"
+    },
+    "batch_size": 16,
+    "training_seed": 20261212
+  }
 }

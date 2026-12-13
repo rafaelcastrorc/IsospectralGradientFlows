@@ -19,6 +19,8 @@ from .evaluation import evaluate_model_with_recovery, evaluate_solver
 from .noise_benchmark import evaluate_model_starts
 from ..identity import _fingerprint
 from ..models.assignment_flow import AssignmentFlow
+from ..models.individualizing_coset_flow import IndividualizingCosetFlow, individualization_search
+from ..data.permutations import permutation_matrix
 from ..models.coset_projected_flow import CosetProjectedFlow, make_coset_flow_loss
 from ..models.proximal_coset_flow import ProximalCosetFlow, make_proximal_flow_loss
 from ..models.robust_cayley import RobustCayleyFlow
@@ -136,6 +138,26 @@ TRIAL_MODELS = {
 }
 
 
+TRAINED_MODELS = {**REFERENCE_MODELS, **TRIAL_MODELS}
+
+
+def add_individualizing_decoder(models, checkpoints):
+    """Reuse the selected coset round, including when a later round is loaded."""
+    parent = "coset_projected_flow"
+    if parent in models:
+        model = IndividualizingCosetFlow(train_flow=False)
+        model.load_state_dict(models[parent].state_dict())
+        device = next(models[parent].parameters()).device
+        models["individualizing_coset_flow"] = model.to(device).eval().requires_grad_(False)
+        checkpoints["individualizing_coset_flow"] = checkpoints[parent]
+
+
+def search_only(A, B):
+    """Return the first verified permutation within the same 256-state search budget."""
+    indices, _ = individualization_search(A, B, max_states=256)
+    return None if indices is None else permutation_matrix(indices)
+
+
 class FixedFlowMethod(NamedTuple):
     """A Cayley flow without trained parameters (`FixedFlow`).
 
@@ -179,6 +201,7 @@ class Method(NamedTuple):
 # so both searches can be compared at equal state counts, and 4,096, a resource bound;
 # the paper's algorithm has no budget.
 NONLEARNED_METHODS = {
+    "individualization_only": Method(search_only, "individualization_search"),
     "spectral": Method(spectral_match, "spectral_hungarian"),
     # `spectral` returns None when the spectra differ, as they do for almost every noisy
     # pair (Section 12); this variant returns a permutation for every pair.
@@ -203,7 +226,19 @@ NONLEARNED_METHODS = {
 
 # Table labels are kept apart from the definitions above: a saved comparison is named by
 # the fingerprint of the code that produced it, and renaming a label must not discard it.
+TRIAL_NAMES = {
+    "robust_cayley_flow": "Robust Cayley Flow",
+    "assignment_flow": "Assignment Flow",
+    "assignment_support": "Assignment Flow, support only",
+    "quadratic_cayley_flow": "Cayley Flow, quadratic control",
+    "proximal_coset_flow": "Proximal Coset Flow",
+    "coset_projected_flow": "Coset Projected",
+    "individualizing_coset_flow": "Individualizing Coset, 256 states",
+    "individualization_only": "Search alone, 256 states",
+}
+
 _LABELS = {
+    **TRIAL_NAMES,
     "learned_flow_with_recovery": "Learned flow + recovery network",
     "recovery_network": "Recovery network (no flow)",
     "spectral_score_network": "Spectral score network (no flow)",
@@ -233,7 +268,8 @@ _LABELS = {
 }
 REFERENCE_VARIANTS = {f"{name}_{suffix}": name for name, model in REFERENCE_MODELS.items()
                       for suffix in model.variants}
-_mismatched = {*REFERENCE_MODELS, *REFERENCE_VARIANTS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS)
+_mismatched = ({*TRAINED_MODELS, "individualizing_coset_flow", "assignment_support",
+                *REFERENCE_VARIANTS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS))
 if _mismatched:
     raise RuntimeError(f"Every method needs exactly one table label: {sorted(_mismatched)}")
 
@@ -242,7 +278,8 @@ METHOD_NAMES = {
     **{name: _LABELS[name] for name in REFERENCE_VARIANTS},
     **{f"{name}_anchor_search": f"{_LABELS[name]} + anchor search"
        for name, model in REFERENCE_MODELS.items() if model.anchor_search},
-    **{name: _LABELS[name] for name in (*FIXED_FLOWS, *NONLEARNED_METHODS)},
+    **{name: _LABELS[name] for name in (*FIXED_FLOWS, *NONLEARNED_METHODS) if name not in TRIAL_NAMES},
+    **dict(sorted(TRIAL_NAMES.items())),
 }
 
 
@@ -374,8 +411,13 @@ def baseline_evaluations(models, names, *, device, seed, anchor_states, settings
         raise ValueError(f"Unknown nonlearned methods: {unknown}")
     evaluations = []
     for name, model in models.items():
-        entry = REFERENCE_MODELS.get(REFERENCE_VARIANTS.get(name, name))
-        if noise and entry is not None and not entry.noise_benchmarks:
+        entry = TRAINED_MODELS.get(REFERENCE_VARIANTS.get(name, name))
+        # Only the three shorter flows have a ten-start benchmark.
+        if starts is not None and name in ("proximal_coset_flow", "assignment_support"):
+            continue
+        if (noise or starts is not None) and name == "individualizing_coset_flow":
+            continue
+        if (noise or starts is not None) and entry is not None and not entry.noise_benchmarks:
             continue
         identity = dict(model=_code(model), settings=_model_settings(model, settings), seed=seed)
         if starts is None:
@@ -390,6 +432,8 @@ def baseline_evaluations(models, names, *, device, seed, anchor_states, settings
     if starts is not None:
         return evaluations
     for name in names:
+        if noise and name == "individualization_only":
+            continue
         method = NONLEARNED_METHODS[name]
         method_settings = dict(anchor_states=anchor_states) if method.anchor_search else {}
         # An exact method's record also covers its certificates on non-isomorphic pairs.

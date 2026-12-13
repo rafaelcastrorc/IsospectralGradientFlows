@@ -607,3 +607,100 @@ def check_cuda_training(settings, train_pools, *, device, runtime):
     solve_shapes = [(max(1, min(settings["batch_max"], settings["batch_elements"] // n**2)), n)
                     for n in sorted(train_pools)]
     runtime.configure_torch(check_cuda=True, cuda_solve_shapes=solve_shapes)
+
+
+def _swap_training_edges(B, rng):
+    """Draw one of the four training levels without changing the clean loss target."""
+    from ..benchmarks.noise_benchmark import edge_swap_count
+    from ..data.graphs import normalize_adjacency
+
+    level = rng.choice(("clean", "1 swap", "2%", "5%"), p=(.4, .2, .2, .2))
+    if level == "clean":
+        return B
+    raw = (B != 0).astype(np.float32)
+    i, j = np.triu_indices(len(B), 1)
+    edges, absent = np.flatnonzero(raw[i, j]), np.flatnonzero(raw[i, j] == 0)
+    count = min(len(edges), len(absent), edge_swap_count(level, len(edges)))
+    if not count:
+        return B
+    for choices, value in ((edges, 0), (absent, 1)):
+        k = rng.choice(choices, count, replace=False)
+        raw[i[k], j[k]] = raw[j[k], i[k]] = value
+    return normalize_adjacency(raw)
+
+
+def fit_noisy_flow(model, loss_fn, train_pools, validation_groups, *, device, output_dir,
+                   name, seed, provider_name, **settings):
+    """Cayley and Assignment protocol. Each validation level gets equal weight.
+
+    The graph sampler and edge swaps share one stream. Save that stream with Adam so
+    a resumed run sees the same pairs. The ordinary fit protocol stays unchanged.
+    """
+    cases = [case for group in validation_groups for case in group]
+    identity = _fingerprint(model, loss_fn, fit_noisy_flow, _swap_training_edges,
+                            sample_training_batch, evaluate_model, validation_score,
+                            _data_fingerprint(train_pools, cases), name, settings, seed,
+                            portable=True)
+    folder = Path(output_dir) / identity[:24]
+    folder.mkdir(parents=True, exist_ok=True)
+    latest, best = folder / "latest.pt", folder / "best.pt"
+    model.to(device)
+    rng = np.random.default_rng(seed)
+    optimizer = torch.optim.Adam(model.parameters(), lr=settings["learning_rate"])
+    start, high, selected = 0, -1., 0
+    if latest.exists():
+        state = torch.load(latest, map_location="cpu", weights_only=True)
+        if state["experiment_id"] != identity or not best.exists():
+            raise ValueError(f"Incomplete or incompatible training run in {folder}")
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        rng.bit_generator.state = state["rng"]
+        start, high, selected = state["step"] + 1, state["high"], state["selected"]
+
+    sizes = sorted(train_pools)
+    updates = settings["updates"]
+    for step in range(start, updates + 1):
+        if step:
+            model.train()
+            n = int(rng.choice(sizes))
+            count = max(1, min(settings["batch_max"], settings["batch_elements"] // (n*n)))
+            arrays = sample_training_batch(train_pools[n], count, rng)
+            noisy = np.stack([_swap_training_edges(b, rng) for b in arrays["B"]])
+            clean = {k: torch.as_tensor(v, device=device) for k, v in arrays.items()}
+            progress = (step - 1) / max(1, updates - 1)
+            minimum = settings["lr_min_fraction"]
+            scale = minimum + (1 - minimum) * .5 * (1 + math.cos(math.pi * progress))
+            optimizer.param_groups[0]["lr"] = settings["learning_rate"] * scale
+            temperature = (settings["temperature_start"] * (1 - progress)
+                           + settings["temperature_end"] * progress)
+            optimizer.zero_grad(set_to_none=True)
+            output = model(clean["A"], torch.as_tensor(noisy, device=device), clean["T0"])
+            loss, _ = loss_fn(output, clean, temperature)
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"Nonfinite loss at update {step}")
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), settings["gradient_clip"],
+                                           error_if_nonfinite=True)
+            optimizer.step()
+            if step % settings["log_every"] == 0:
+                print(f"[{name}] update {step}: loss={loss.item():.5f}", flush=True)
+        if step % settings["validate_every"] == 0 or step == updates:
+            model.eval()
+            scores = []
+            for group in validation_groups:
+                rows = evaluate_model(model, group, device, name=name,
+                                      batch_size=settings["evaluation_batch_size"])
+                if not rows.finite_scores.all():
+                    raise FloatingPointError(f"Nonfinite validation scores at update {step}")
+                scores.append(validation_score(rows))
+            score = sum(scores) / len(scores)
+            if score > high:
+                high, selected = score, step
+                _save_checkpoint(best, dict(model=_cpu_state(model), experiment_id=identity,
+                                            step=step, score=score))
+            print(f"[{name}] validation {step}: {score:.5f}, selected {selected}", flush=True)
+        if step % settings["checkpoint_every"] == 0 or step == updates:
+            _save_checkpoint(latest, dict(model=_cpu_state(model), experiment_id=identity,
+                                          optimizer=optimizer.state_dict(), rng=rng.bit_generator.state,
+                                          step=step, high=high, selected=selected))
+    return dict(checkpoint=best, experiment_id=identity, best_step=selected, best_validation=high)
