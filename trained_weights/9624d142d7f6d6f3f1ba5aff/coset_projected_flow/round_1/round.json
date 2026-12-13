@@ -1,0 +1,42 @@
+{
+  "model": "coset_projected_flow",
+  "mode": "coset_stage",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "seed": 0,
+  "experiment_id": "03ce60c8e8144efe19aaa18710739d2e8f407404e9bfbe66e3c706a875f233d9",
+  "step": 0,
+  "validation_score": 1.0,
+  "validation_pairs": 276,
+  "sha256": "f507ca9bdeec0ac58cf67da3695566b2b2c73f112d7dfcfe8a3310d6c293a0fd",
+  "training_seconds": 985.087555619999,
+  "device": "cuda",
+  "model_settings": {
+    "coset_steps": 12,
+    "power": 3.0,
+    "use_color_mask": true,
+    "deficit_weight": 1.0
+  },
+  "flow_round": {
+    "sha256": "e642ba8a21bede50af6afca8a15bcedfc39a06ca08b60ae9ded630615b895398",
+    "experiment_id": "221b0c8bf58dffd375dbb8c142f683a8d3d88ace023eb7e85366a67e8ae21583",
+    "best_step": 30000,
+    "best_validation": 0.9800000000000001,
+    "round": 1
+  },
+  "training": {
+    "updates": 2000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 500,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "round": 1,
+  "source": "Validation-selected weights from CUDA training"
+}

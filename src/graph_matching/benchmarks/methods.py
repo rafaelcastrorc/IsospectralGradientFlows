@@ -18,6 +18,10 @@ import pandas as pd
 from .evaluation import evaluate_model_with_recovery, evaluate_solver
 from .noise_benchmark import evaluate_model_starts
 from ..identity import _fingerprint
+from ..models.assignment_flow import AssignmentFlow
+from ..models.coset_projected_flow import CosetProjectedFlow, make_coset_flow_loss
+from ..models.proximal_coset_flow import ProximalCosetFlow, make_proximal_flow_loss
+from ..models.robust_cayley import RobustCayleyFlow
 from ..models.decoding import DecodingModel
 from ..models.double_bracket_flow_matching import (
     DoubleBracketFlowMatching, make_flow_matching_loss,
@@ -106,6 +110,29 @@ REFERENCE_MODELS = {
         partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
         flow=True, noise_benchmarks=False, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
                   "1_step_faq": dict(steps=1, faq=True)}),
+}
+
+
+# These rounds use shorter training schedules and different validation criteria.
+# Load them separately so the original 40,000-update reference protocol stays fixed.
+_CAYLEY_SETTINGS = dict(REFERENCE_TRAINING_SETTINGS, updates=5000, learning_rate=1e-4,
+                        batch_max=16, batch_elements=16384, log_every=100)
+_COSET_SETTINGS = dict(REFERENCE_TRAINING_SETTINGS, updates=2000, validate_every=500)
+TRIAL_MODELS = {
+    "robust_cayley_flow": ReferenceModel(
+        RobustCayleyFlow, partial(_same_loss, two_start_loss), _CAYLEY_SETTINGS, flow=True),
+    "quadratic_cayley_flow": ReferenceModel(
+        partial(RobustCayleyFlow, cutoff=None), partial(_same_loss, two_start_loss),
+        _CAYLEY_SETTINGS, flow=True),
+    "assignment_flow": ReferenceModel(
+        AssignmentFlow, partial(_same_loss, reference_score_loss),
+        dict(_CAYLEY_SETTINGS, learning_rate=1e-3), flow=True),
+    "coset_projected_flow": ReferenceModel(
+        partial(CosetProjectedFlow, train_flow=False), make_coset_flow_loss,
+        _COSET_SETTINGS, flow=True, noise_benchmarks=False),
+    "proximal_coset_flow": ReferenceModel(
+        partial(ProximalCosetFlow, train_flow=False), make_proximal_flow_loss,
+        _COSET_SETTINGS, flow=True),
 }
 
 

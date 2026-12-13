@@ -2,7 +2,7 @@
   "identity": {
     "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
     "method": "quadratic_cayley_flow",
-    "checkpoint": "3da81a8d8b788f6b64e9e74898c575cc355d58ae55e8e6e635b46bb2c2befe61",
+    "checkpoint": "5552e452ee550bd79f9cf27af69c65fce214e68a31bce26f6c8e6a247354b335",
     "step": 5000,
     "starts": 1,
     "code": {

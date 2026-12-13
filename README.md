@@ -1,9 +1,5 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
-## Graph matching under corruption
-
-The [notebook](Learned_Isospectral_Flows_Research_Template.ipynb) compares the new flow trials in Sections 10 and 12. Sections 12.6–12.8 cover ablations, search and the overall ranking. See the [training and checkpoint guide](flow_trials/README.md) and [LaTeX tables](flow_trials/icml/README.md). No retraining is required to read the results.
-
 ## Evaluate the baselines using saved weights
 
 The trained reference models keep their weights in the [`trained_weights`](trained_weights)
@@ -13,7 +9,7 @@ latest round of weights, computes validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.5-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.6-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs`
    folders, and the archive where the notebook can find them.
@@ -372,7 +368,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.5-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.6-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

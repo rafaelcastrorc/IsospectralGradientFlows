@@ -2,7 +2,7 @@
   "identity": {
     "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
     "method": "assignment_flow",
-    "checkpoint": "35f954993646406aff5e11d4a0abdccae2d4f8fb4223fd94f709cde2624b4bbe",
+    "checkpoint": "badaf854b4b5c29416c39615782f7a9664435a580c2e7f3fe4fcbe1eea0964c0",
     "step": 1000,
     "starts": 10,
     "code": {

@@ -2,7 +2,7 @@
   "identity": {
     "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
     "method": "robust_cayley_flow",
-    "checkpoint": "cecdedcff5fbc24f30b35a8d831fdf49a1976765d80f0c21d075be067ca629c5",
+    "checkpoint": "88ce2167128939a9b00355d3f5e50c6d8024eba22ee6d17ed1e50362c98431e9",
     "step": 5000,
     "starts": 10,
     "code": {
