@@ -5,11 +5,11 @@
 The trained reference models keep their weights in the [`trained_weights`](trained_weights)
 folder, one round per training run. The archive contains the reference dataset
 and the reference run's files and recorded comparisons. The notebook loads the
-latest round of weights, computes validation scores, and shows the recorded test
+latest round of weights, reads validation scores, and shows the recorded test
 tables. [Download the experiment archive](gi_experiments.zip).
 
 1. Open the [research template notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
-   and get the [runtime library wheel](dist/notebook_runtime-0.4.7-py3-none-any.whl)
+   and get the [runtime library wheel](dist/notebook_runtime-0.4.8-py3-none-any.whl)
    from the same branch. Section 1 installs the wheel directly from disk.
 2. Put the wheel, the `trained_weights`, `benchmark_results` and `noise_pairs`
    folders, and the archive where the notebook can find them.
@@ -94,6 +94,42 @@ the Schrödinger bridge (Section 3.4) takes 50 steps, so their results can also 
 between devices on some pairs. The
 bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
+### Run the complete notebook
+
+Open the notebook from a checkout with both dataset ZIPs and `gi_transfer_pairs.zip`.
+Choose `DATA_SOURCE` in Section 7.1 and run all cells in order. Leave Section 11
+in skip mode unless you want an additional custom model.
+
+| Goal | Set in Section 7.1 |
+| --- | --- |
+| Run all comparisons on a small sample | `QUICK_CHECK = True` and `RUN_ALL = True` |
+| Load matching benchmarks and run extra ablations | `RUN_ALL = True` |
+| Recompute every benchmark including held-out data | `RUN_ALL = True` and `FORCE_REEVALUATION = True` |
+| Repeat only the supplemental comparisons alongside default validation | `RUN_ABLATIONS = True` |
+| Train every architecture and evaluate it | `TRAIN_ALL = True` |
+| Fine-tune selected weights | `CONTINUE_FROM = {"assignment_flow": 1, "proximal_coset_flow": "latest"}` |
+
+Full training and fresh evaluation can take substantial GPU time. Run once for
+each frozen dataset with the same `TRAINING_RUN` to populate the joint ranking.
+The notebook prints output paths under the workspace. Original Markdown tables
+preserve the reported results. Live tables show the current computation.
+
+`TRAIN_ALL` starts with empty weights and trains the seven original models first.
+Dependent models use the newly selected two-start checkpoint. Reusing the run
+name resumes interrupted training and skips completed models. Pick another run
+name for a new experiment. `CONTINUE_FROM` copies the weights into a new model,
+starts a new optimizer schedule, and records the parent checkpoint. For example,
+`ROUND_OVERRIDES = {"assignment_flow": {"updates": 500, "learning_rate": 0.0001}}`
+shortens a requested Assignment run. The training switches refresh affected
+benchmark rows, including held-out evaluations. Add `RUN_ALL = True` when
+fine-tuning to include the additional ablations.
+
+Sections 12.6–12.7 evaluate the additional checkpoint, prior, decoder and
+search variants directly. The cell saves pair rows, macro scores and the
+paired interval in a separate workspace folder for each invocation. For the
+Cayley and coset comparisons, a round retains `final.pt` and its hash if the
+last update differs from the selected update. Otherwise both use `best.pt`.
+
 ### Retrain the reference models
 
 Retraining is off by default. To retrain, list the models in
@@ -116,9 +152,12 @@ Section 8 trains a new round of every listed model: if training is interrupted,
 remove the models that finished from `RETRAIN_REFERENCE_MODELS` and run Section 8
 again, which resumes the interrupted one.
 
-The `trained_weights` folder must be writable. On Kaggle, copy it to
-`/kaggle/working` and set `TRAINED_WEIGHTS_INPUT`. On Colab, keep it in **My Drive**
-so new rounds outlast the session. Commit the new round folders to share them.
+Training writes to a workspace under `notebook_runs/<TRAINING_RUN>`.
+The input weights can be read-only. For the same dataset and run name,
+`CONTINUE_FROM`, `RUN_ALL` and `RUN_ABLATIONS` look for fine-tuned weights first,
+then rebuilt weights, then published weights. Explicit input folders take precedence.
+The default configuration uses published weights. If a multi-model fine-tune
+stops, remove the completed keys before resuming.
 
 ## Stored baseline results
 
@@ -162,7 +201,7 @@ names each such method and what changed. To evaluate and store them:
    `tests/test_benchmark_results.py` fails while they differ from the stored results.
 4. Commit the `benchmark_results` folder and the notebook.
 
-Loading only reads the folder; storing needs it writable, like `trained_weights`.
+Storing results requires a writable destination.
 `BENCHMARK_RESULTS_INPUT` points to a copy elsewhere. A quick check or a custom dataset has no stored results:
 its baselines are evaluated once in the workspace, and that saved comparison is
 reused.
@@ -383,7 +422,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.7-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.8-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

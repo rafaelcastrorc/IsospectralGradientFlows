@@ -221,3 +221,43 @@ class BenchmarkIntegrationTests(unittest.TestCase):
                                                  dataset_id=dataset, device="cpu")
                     self.assertIn(metadata["best_step"], (0, 1))
                     self.assertFalse(model.training)
+
+    def test_warm_start_preserves_parameters_and_freeze_mask(self):
+        from graph_matching.benchmarks.methods import TRAINED_MODELS
+        from graph_matching.data.datasets import FrozenDataset
+        from graph_matching.training.weight_rounds import warm_start, load_round
+
+        weights = Path(__file__).resolve().parents[1] / "trained_weights"
+        for dataset in FrozenDataset:
+            for name, entry in TRAINED_MODELS.items():
+                with self.subTest(dataset=dataset, name=name):
+                    folder = weights / dataset / name
+                    model = entry.build(seed=7)
+                    mask = [p.requires_grad for p in model.parameters()]
+                    parent = warm_start(model, folder, dataset)
+                    frozen, meta = load_round(entry.build(seed=0), folder / f"round_{parent['round']}",
+                                              dataset_id=dataset, device="cpu")
+                    self.assertTrue(model.training)
+                    self.assertTrue(any(mask))
+                    self.assertEqual(mask, [p.requires_grad for p in model.parameters()])
+                    self.assertEqual(parent["sha256"], meta["sha256"])
+                    for key, value in model.state_dict().items():
+                        self.assertTrue(torch.equal(value, frozen.state_dict()[key]))
+
+    def test_ablation_checkpoints_and_decoders(self):
+        from graph_matching.data.datasets import FrozenDataset
+        from graph_matching.training.weight_rounds import ablation_models
+
+        weights = Path(__file__).resolve().parents[1] / "trained_weights"
+        for dataset in FrozenDataset:
+            variants = ablation_models(weights, dataset, "cpu")
+            self.assertEqual(len(variants), 20)
+            self.assertEqual(variants["assignment_prior"].steps, 0)
+            self.assertEqual(variants["assignment_one"].steps, 1)
+            self.assertFalse(variants["assignment_support"].learned)
+            self.assertTrue(any(not torch.equal(value, variants["proximal_last"].state_dict()[key])
+                                for key, value in variants["proximal"].state_dict().items()))
+            for name, model in variants.items():
+                with self.subTest(dataset=dataset, name=name):
+                    self.assertFalse(any(p.requires_grad for p in model.parameters()))
+                    self.assertTrue(evaluate_model(model, [pair()], "cpu", name=name).finite_scores.all())

@@ -45,5 +45,9 @@
     "evaluation_batch_size": 16
   },
   "round": 1,
-  "source": "Validation-selected weights from CUDA training"
+  "source": "Validation-selected weights from CUDA training",
+  "final": {
+    "step": 2000,
+    "sha256": "3cc8ea865d8b2b16bd7bef8e6cf41c1b943c1961d3f8e36e96665356e9024e32"
+  }
 }

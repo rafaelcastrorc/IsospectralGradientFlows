@@ -35,5 +35,9 @@
   "validation_score": 0.4140625,
   "sha256": "6c5d9a2a3daa9136dfba576d07ce5981bdd1ec6c2c9632e23c7c83e2e1f1550b",
   "round": 1,
-  "source": "Validation-selected weights from CUDA training"
+  "source": "Validation-selected weights from CUDA training",
+  "final": {
+    "step": 5000,
+    "sha256": "008ee204e637639d59f0f66dec9be8e0cb9d644440b16b2b7f8778c61201bb9c"
+  }
 }
