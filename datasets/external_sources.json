@@ -1,0 +1,112 @@
+[
+  {
+    "path": "refs/Fugal/data/real/arenas/in-arenas.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real/arenas/in-arenas.txt",
+    "sha256": "cec1a687baba65eb73479e79f000d9c1e3f57366ee43baac06eeb027bc320ab2"
+  },
+  {
+    "path": "refs/Fugal/data/real/bio-celegans/bio-celegans.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real/bio-celegans/bio-celegans.txt",
+    "sha256": "acd24b175555cf0e83d572d360737069d422b1a5e11cde27760c6d111303aea9"
+  },
+  {
+    "path": "refs/Fugal/data/real/ca-netscience/ca-netscience.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real/ca-netscience/ca-netscience.txt",
+    "sha256": "f1e4f6a38e75f5cee4d2c330441a0a1254b2a6c8a2e613020a7ba257fd061d7d"
+  },
+  {
+    "path": "refs/Fugal/data/real/inf-euroroad/inf-euroroad.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real/inf-euroroad/inf-euroroad.txt",
+    "sha256": "2d790db744af3ea804c6fabe63572ea11a65965a79f3b97e80816e2a6c984b17"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast0_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast0_Y2H1.txt",
+    "sha256": "d3f54cde85a18b5e2bb17d9ef5b2100addb07ece9194f94523392a8b9525d2b0"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast10_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast10_Y2H1.txt",
+    "sha256": "90e89746e2df0225758ee538e3ccc5037e3f1168b6da4807a4a74d53eca164d7"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast15_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast15_Y2H1.txt",
+    "sha256": "f1a08c5f51b5e00308fc4f912218d1f20d9fffcbdb87b230a700305ffa5f64b6"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast20_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast20_Y2H1.txt",
+    "sha256": "8f44df050f8ee20b802dcb416155cb80956598e5f37c9e3801337d1702954652"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast25_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast25_Y2H1.txt",
+    "sha256": "19414d0520fba3ff2ecf3191398f149513909e7933e9ec34f0ee1a210b32639f"
+  },
+  {
+    "path": "refs/Fugal/data/real noise/MultiMagna/yeast5_Y2H1.txt",
+    "url": "https://raw.githubusercontent.com/idea-iitd/Fugal/14e614be2221dcdce3859c2157d47b22e7f9cac9/data/real%20noise/MultiMagna/yeast5_Y2H1.txt",
+    "sha256": "56abda2ed337f4145a9f02bed0bda9274b301aee54d257d3227baaabb4020032"
+  },
+  {
+    "path": "refs/aqsol/base-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/aqsol/val-base-graphs.safetensors",
+    "sha256": "6ca012860a8c32e9cd16a3c321d759587f9b4be2392ab52a4087f1ae5387f94c"
+  },
+  {
+    "path": "refs/aqsol/corrupted-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/aqsol/val-corrupted-graphs.safetensors",
+    "sha256": "462e54241df6f90fc13ec7579e3e793882a5ef54b3e0371ef7f3925046eeeefe"
+  },
+  {
+    "path": "refs/aqsol/orders.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/aqsol/val-orders.safetensors",
+    "sha256": "c4d7b2c7f13d72acb82d0847036ea6dfdbde8d7ada49878f1f969f7c43a7b0ed"
+  },
+  {
+    "path": "refs/corafull/base-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/corafull/val-base-graphs.safetensors",
+    "sha256": "15ec6545abad4631eece6197ae1a7088faf37319600e74b6ee8f8220f54e2b1b"
+  },
+  {
+    "path": "refs/corafull/corrupted-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/corafull/val-corrupted-graphs.safetensors",
+    "sha256": "3a9ce298bbdcbee58ba4178e3379fc7515245def322d1bde36d10a88cd2f546f"
+  },
+  {
+    "path": "refs/corafull/orders.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/corafull/val-orders.safetensors",
+    "sha256": "36ae76f7d320857a1babda6084145f105f7369a213e06089b1f97283b7811458"
+  },
+  {
+    "path": "refs/erdos-renyi/base-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/erdos-renyi/val-base-graphs.safetensors",
+    "sha256": "161800b81e29605f5236a2f142f2db0df817e7a7ebe4611168be3d083a4c7950"
+  },
+  {
+    "path": "refs/erdos-renyi/corrupted-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/erdos-renyi/val-corrupted-graphs.safetensors",
+    "sha256": "bb53c15522109acf4ee1e39356e52bdc9c40a31e5343763a4256e355c0eaf6d6"
+  },
+  {
+    "path": "refs/erdos-renyi/orders.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/erdos-renyi/val-orders.safetensors",
+    "sha256": "0ef25653da44e9efdf8ec118d6c1a440387dc4f1ffe1be486b97539f49d05f6b"
+  },
+  {
+    "path": "refs/zinc/base-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/zinc/val-base-graphs.safetensors",
+    "sha256": "bd1326b6737190e3eb043b701b794cc6cb39b6cc77e1187688e845e9b2396709"
+  },
+  {
+    "path": "refs/zinc/corrupted-graphs.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/zinc/val-corrupted-graphs.safetensors",
+    "sha256": "cbc3e5749b343f666056fc4302faf04dd58ef9d7669e6e4416ceba2941dadaaf"
+  },
+  {
+    "path": "refs/zinc/orders.safetensors",
+    "url": "https://huggingface.co/datasets/alagesse/graph-alignment-benchmark-data/resolve/3f0d664056e793df77acdf762ab8990343202804/zinc/val-orders.safetensors",
+    "sha256": "3ac513c01688592f2c2afe8e0e25eab41f0da5feddfc6d4000bcc99a8a714e02"
+  }
+]

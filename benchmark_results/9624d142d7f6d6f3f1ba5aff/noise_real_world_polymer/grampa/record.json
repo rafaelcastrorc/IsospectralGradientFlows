@@ -1,0 +1,49 @@
+{
+  "identity": {
+    "code": "025023de3770f7124ade12caa8a1e0707fc30ff6d789754eeb165888811ca217",
+    "settings": {},
+    "seed": 0
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "recovery",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cpu",
+    "torch": "2.7.0",
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "networkx": "3.4.2",
+    "pynauty": "2.8.8.1",
+    "python": "3.10.12",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 0,
+    "cuda_tf32": null,
+    "cudnn_tf32": null,
+    "cudnn_deterministic": null,
+    "cudnn_benchmark": null
+  },
+  "trained round": null
+}

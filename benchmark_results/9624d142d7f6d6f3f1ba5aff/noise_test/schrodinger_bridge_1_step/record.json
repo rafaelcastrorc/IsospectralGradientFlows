@@ -1,0 +1,60 @@
+{
+  "identity": {
+    "model": "f90a8fc3da17138cdef3f843f2f08ec9bc335bbefe6099906e90694c32047f96",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "torch": "2.7.0",
+    "numpy": "1.21.5",
+    "scipy": "1.8.0",
+    "networkx": "2.4",
+    "pynauty": "2.8.8.1",
+    "python": "3.10.12",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 8,
+    "cuda_tf32": false,
+    "cudnn_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false
+  },
+  "trained round": {
+    "sha256": "16ff8857f1eafbb0696a391730e39002b2afcca381fdb46bdcd290861794d8d6",
+    "experiment_id": "ece65550b90e11874ab86ef2aee3ba8b954f8797e0d52b43b2e04f2664efcfb4",
+    "best_step": 21000,
+    "best_validation": 0.93,
+    "round": 1
+  },
+  "execution": "Shared step 1 and step 50 outputs across decoders. Size-dependent microbatches of at most 16, with rotations on CPU or CUDA. Times exclude queuing and I/O. Parallel stage timings are approximate."
+}

@@ -1,0 +1,9 @@
+{
+  "model": "tgae",
+  "dataset": "9624d142d7f6d6f3f1ba5aff",
+  "round": 1,
+  "sha256": {
+    "best.pt": "f8615ecbaadca359dfd23ca96047e46218b8ae1ca72bfe56bc04fc1e412e132b"
+  },
+  "shared": false
+}

@@ -1,5 +1,62 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
+## Run a model or add a benchmark
+
+**Section 12.10 contains the combined results.** Its tables are part of the notebook
+and can be read without a kernel. They include all 120 configurations, with
+per-condition tables for both training settings, external networks and noisy
+molecules. Historical diagnostics and stages share a table with standalone
+methods. The live list is printed separately. A dash denotes missing coverage.
+
+To run **Adaptive Proximal Coset + Specialist with Structural Repair** on the
+published weights, run through Section 8.1 and call `load_flagship()(A, B)`.
+The result maps each source vertex to a target index. Each input must be a
+symmetric binary adjacency matrix with zero diagonal, equal size and at least
+one edge. Linux and macOS need a C++17 compiler for the first adaptive prediction.
+Set `CXX` to a compiler executable if necessary. Subsequent predictions reuse
+the compiled CPU kernels. The default tables require no compiler.
+
+To score models, change just these Section 7 settings and run the notebook.
+
+```python
+MATCH_METHODS = ("adaptive_proximal_coset", "proximal_coset_flow", "faq_convex", "dgmc")
+MATCH_PANELS = ("validation", "external")
+MATCH_CONDITIONS = ("NGAB zinc",)  # None evaluates all 18 external conditions
+```
+
+Use `MATCH_PANELS = "all"` for validation, test, transfer, noise validation,
+noise test, external and molecular data. Select `DATA_SOURCE` for the training
+setting. The original `RUN_ALL` path also reads the combined comparison.
+Use the panel selector for fresh runs of the selected methods.
+Set `MATCH_METHODS = "all"` to select every live method. New evaluations
+write scores, pair records and settings in separate notebook run folders.
+The external inputs in [datasets/external_pairs.npz](datasets/external_pairs.npz)
+include the observed graphs and mappings for 859 pairs. See
+[external_sources.json](datasets/external_sources.json) for their sources.
+
+For your own benchmark, run the default notebook once and use its functions.
+
+```python
+# order[i] is the true target index for source vertex i.
+train = [alignment_case(train_A, train_B, train_order)]
+held_out = [alignment_case(test_A, test_B, test_order)]
+folder = fit_matcher("adaptive_proximal_coset", train, steps=10)
+rows = benchmark_models(("adaptive_proximal_coset", "faq_convex"), "custom",
+                        pairs=held_out, weights={"adaptive_proximal_coset": folder})
+```
+
+Omit the weights argument for the released models with default settings.
+Set `MATCH_WEIGHTS` to a mapping of model IDs to saved folders to reopen a fit.
+The adaptive fit updates five specialists while keeping the parent trajectories
+and structural repair fixed. Its complete checkpoint is shared across settings.
+The additional encoders (`tgae`, `dgmc`, `pcagm`, `chfgnn`) support fresh training
+with `fresh=True` and continuation using the source graphs of the training split.
+`chfgnn_faq` reuses the chained encoder. SIGMA and GADL optimize on each pair.
+For the original architectures, use `CONTINUE_FROM` or Section 11 as before.
+The new alignment rounds use a checksum manifest in each round folder.
+The original training records and their round discovery are unchanged.
+
+
 ## Evaluate the baselines using saved weights
 
 Open the [research notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
@@ -11,6 +68,7 @@ weights and saved validation results. The notebook extracts the data automatical
 | [datasets/reference.zip](datasets/reference.zip) | Reference training, validation and test graphs with provenance |
 | [datasets/hard_families.zip](datasets/hard_families.zip) | Extended graph families and provenance |
 | [datasets/transfer_pairs.zip](datasets/transfer_pairs.zip) | Three transfer evaluation sets |
+| [datasets/real_world/](datasets/real_world/) | Verified polymer and NCI negative partners for Section 12.9 |
 | [datasets/noise_pairs/](datasets/noise_pairs/) | Frozen larger graphs, spectral radii and starting matrices |
 | [trained_weights/](trained_weights/) | Selected model checkpoints, training records and final weights for ablations |
 | [benchmark_results/](benchmark_results/) | Benchmark inputs, method records and scores |
@@ -20,7 +78,7 @@ older ZIP names and a top-level `noise_pairs` folder. The [original experiment
 bundle](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/blob/caf79ae/gi_experiments.zip)
 remains in Git history for historical runs.
 
-1. Use the [runtime wheel](dist/notebook_runtime-0.4.9-py3-none-any.whl) from the
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.12-py3-none-any.whl) from the
    same branch. Section 1 installs it directly from disk.
 2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
@@ -48,7 +106,7 @@ remains in Git history for historical runs.
    noise test (12.3), and the starting-matrix tables of the reference models and fixed
    flows (12.5).
 
-The weights of each model are stored by dataset, with one subfolder per round:
+The original twelve architectures are stored by dataset, with one subfolder per round:
 
 ```text
 trained_weights/
@@ -106,7 +164,7 @@ bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Run the complete notebook
 
-Open the notebook from a checkout with both dataset ZIPs and `datasets/transfer_pairs.zip`.
+Open the notebook from a checkout with the complete `datasets/` directory.
 Choose `DATA_SOURCE` in Section 7.1 and run all cells in order. Leave Section 11
 in skip mode unless you want an additional custom model.
 
@@ -293,22 +351,18 @@ holds inputs for, which those settings must match. The folder keeps the inputs o
 set of pairs in separate files, and each stored benchmark records the identity of the
 files it reads, so changing one file marks out of date only the results that read it.
 
-Section 12 leaves out the Schrödinger bridge and its three variants, because they
-would take about 60 hours, about $83 at the $1.39 an hour an RTX 5090 rented for.
-Sections 10.1–10.3 include them.
+Section 12 evaluates the Schrödinger bridge on noise, larger graphs and all ten
+starting matrices. The four rows share the same trained round for each dataset.
+They compare 1 and 50 sampling steps with Hungarian rounding or FAQ refinement.
+The sampler computes the rotation logarithm from a real symmetric eigendecomposition.
+Existing bridge checkpoints load without retraining.
 
-- Each bridge step but the last takes the logarithm of a rotation through a
-  nonsymmetric eigendecomposition (`torch.linalg.eig`), whose cost grows with the cube
-  of the number of vertices. On the RTX 5090 a 256-vertex pair takes about 2 seconds
-  with 50 steps.
-- Section 12 has many large pairs. On the reference dataset, the noise test has
-  33,344 pairs, 4,176 of them with 256 vertices. The starting-matrix benchmark runs
-  7,616 pairs from 10 starts each, 10,880 runs with 256 vertices.
-- The 50-step bridge runs twice per pair, once with Hungarian decoding and once with
-  FAQ, and the 1-step bridge twice as well.
-- Per dataset this comes to 19.8 hours for the starting matrices, 7.9 hours for the
-  noise test and 2.0 hours for noise validation, estimated from the bridge's measured
-  time per pair at each graph size.
+The stored bridge results reuse the first polar projection for the one-step variants
+and the final projection for the 50-step variants. Each decoder sees the same scores
+at a given step. The parallel run used CUDA for the network and CPU or CUDA for
+the rotations. The reported bridge times are approximate shared-run measurements.
+Use a fresh run on one device to compare latency. Regenerating the entire ten-start
+benchmark is compute-intensive. The notebook loads stored results by default.
 
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
@@ -336,6 +390,51 @@ diagnostic.
 To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies,
 larger pairs and extra starting matrices are then computed from its frozen pairs and
 generators on the computer that runs the notebook.
+
+## Polymer and NCI transfer diagnostics
+
+Section 12.9 integrates the real-world benchmark from [PR #8](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/pull/8)
+at `9d3212b`. The original 54-condition ranking and trained rounds stay separate.
+The clean tables reuse Section 10.3. For the selected frozen dataset, set
+`SHOW_REAL_WORLD = True` in Section 12.9 to load the tables or
+`PLOT_REAL_WORLD = True` to draw the curves. The plots require matplotlib.
+The full-dataset `RUN_ALL`, storage and forced evaluation settings apply here as well.
+The section skips custom and quick-check datasets. When uploading individual
+files, include `datasets/real_world/hard_negatives.json.gz` or provide its
+location with `HARD_NEGATIVES_INPUT`.
+
+The noise comparison covers 500 polymers and 500 NCI molecules at one swap,
+2%, 5%, 10% and 20%. Each level uses draw zero with seed 20261203.
+The same planted maps and starting matrices apply to all methods. The two
+training settings share test pairs. All percentages here weight pairs equally.
+The notebook shows three distinct metrics.
+
+- Exact recovery accepts any correspondence matching the original clean graphs.
+- As good as planted requires at least the planted edge agreement on the observed
+  graph. A different correspondence can meet this threshold without exact recovery.
+- Edge correctness measures the fraction of source edges preserved in the observation.
+
+The two new result folders per training dataset, `noise_real_world_polymer` and
+`noise_real_world_nci`, follow the existing per-method storage format. The
+[graph diagnostics](benchmark_results/real_world/) are shared by both training
+settings. They include symmetry measurements for 1,000 clean source graphs and
+invariant tests and certificate timings for 1,000 original and 1,118 additional
+negative pairs. Nauty and Bliss certify non-isomorphism independently. Neither
+is used to repair a learned prediction.
+
+The stored runs use the repository's batch size of 16 within chunks of 25
+pairs. On the x86 Lambda image with PyTorch 2.7, some singular value
+decompositions failed to converge. The affected chunks ran successfully with
+`OPENBLAS_CORETYPE=Sandybridge` set before starting Python. Their method records
+list the affected chunks. No solver or tolerance was changed. Other platforms
+can use the default BLAS settings.
+
+The frozen partner file contains edge lists and identifiers. The loader recomputes
+graph identities with the local canonicalizer. Of the new pairs, 990 match the degree
+sequence but differ under color refinement (1-WL), and 128 match both invariants.
+To regenerate candidates, pass the transfer positives in archive order to
+`graph_matching.data.real_world.generate_partners(key, positives)` with key
+`"polymer"` or `"nci"`. No hard negative is used in training or checkpoint selection.
 
 ## Tune a single-network learned flow
 
@@ -432,7 +531,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.9-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.12-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

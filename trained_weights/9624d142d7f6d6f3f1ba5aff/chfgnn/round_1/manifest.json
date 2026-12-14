@@ -1,0 +1,18 @@
+{
+  "model": "chfgnn",
+  "dataset": "9624d142d7f6d6f3f1ba5aff",
+  "round": 1,
+  "sha256": {
+    "link_1.pt": "b9fe9da78eea0f0ac12a6723b80d545f88e3d25e8cc86b019bebfc180a7e6a2c",
+    "link_5.pt": "3a9267c4c4ef0dcbc340d3d8552f20bb3849d7ff506b9854189323006536ffe3",
+    "link_4.pt": "6ede5f43634e3588ea8b1ae061f0beee7be1f17a22dd2e2838b277732d8c2871",
+    "link_9.pt": "34a8709fe20217c87e0a280249179eb2ace2f0d131f7be1291a092f8a43001b0",
+    "link_8.pt": "d6828631a55227ad1e5435a92aea61294aeea978d7c7e74175dfafa866f4ba17",
+    "link_7.pt": "150836ae6352cf61ed74883af0d1e8124ea1d65fcedc3f11d79a07dca12a5033",
+    "link_3.pt": "29e62fc8c8a6a37b439052e55482ca7edaa0d67a0fabd816ab67fefa8c263ae7",
+    "link_2.pt": "e25275cae6550501e82ed9eacbcd7a06d78f1b0246c974276ba9e45c1629d8dd",
+    "link_6.pt": "05e9366a85af414a8feeea8b6e266fb4e089e58edf960e826c47b5be43fc9113",
+    "link_10.pt": "8394b8dcc1f14eda0ee0d1513d5956eb1e1cfb2dc7d47652ccc5ecc4a974f94f"
+  },
+  "shared": false
+}

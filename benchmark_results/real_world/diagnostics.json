@@ -1,0 +1,14 @@
+{
+  "identity": {
+    "transfer": {
+      "polymer": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+      "nci": "c7ec8ef3502a35bb0be6c491d2d90624d3e3c185c535689612a97d0c6f5bfcff"
+    },
+    "partners": "da331fe3dc9e4b01d057257e80c6735d80797957d3bec900b584b8e0256b9906",
+    "code": "38931522d889f59f6099dbdd2da4515e98f6bb91b528f0393b5b506eb77b1f92"
+  },
+  "hashes": [
+    "334b339d8667ed7994bbbc9ee9da1c95ad78af370ee9d1cf75f76eac83a46045",
+    "0ea55c5bf081685c2eaee71c0591fb1f7bd41342e431c35554a3aaa8dd4849f2"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "model": "adaptive_proximal_coset",
+  "dataset": "9624d142d7f6d6f3f1ba5aff",
+  "round": 1,
+  "sha256": {
+    "best.pt": "da3a6a26ea726c79bda82f4bc57dc201d179c382202e7d2be9ae29cbc378dae8"
+  },
+  "shared": true
+}

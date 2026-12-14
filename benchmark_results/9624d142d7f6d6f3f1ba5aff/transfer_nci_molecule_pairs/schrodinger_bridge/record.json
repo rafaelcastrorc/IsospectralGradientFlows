@@ -1,6 +1,6 @@
 {
   "identity": {
-    "model": "6a855e88daaea86cb1f42f1c3382dc36f73f3a7b919e4912e21b6f2ba9450489",
+    "model": "d615046a5a4eaccaac62dd66d00f1fe80920fe1c0eaa994785449218b86f5b76",
     "settings": {
       "batch_size": 16
     },
@@ -29,17 +29,17 @@
   ],
   "backend": {
     "device": "cuda",
-    "torch": "2.8.0+cu128",
-    "numpy": "2.5.4",
-    "scipy": "1.18.1",
-    "networkx": "3.7",
+    "torch": "2.7.0",
+    "numpy": "1.21.5",
+    "scipy": "1.8.0",
+    "networkx": "2.4",
     "pynauty": "2.8.8.1",
-    "python": "3.12.3",
+    "python": "3.10.12",
     "deterministic": false,
     "matmul_precision": "highest",
-    "cuda_devices": 1,
+    "cuda_devices": 8,
     "cuda_tf32": false,
-    "cudnn_tf32": false,
+    "cudnn_tf32": true,
     "cudnn_deterministic": false,
     "cudnn_benchmark": false
   },
@@ -49,5 +49,6 @@
     "best_step": 21000,
     "best_validation": 0.93,
     "round": 1
-  }
+  },
+  "execution": "Shared step 1 and step 50 outputs across decoders. Size-dependent microbatches of at most 16, with rotations on CPU or CUDA. Times exclude queuing and I/O. Parallel stage timings are approximate."
 }

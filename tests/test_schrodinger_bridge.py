@@ -28,14 +28,14 @@ else:
     )
     from graph_matching.identity import _fingerprint
     from graph_matching.models.schrodinger_bridge import (
-        SchrodingerBridge, make_bridge_loss, pair_generator, run_bridge,
+        SchrodingerBridge, make_bridge_loss, pair_generator, run_bridge, so_log,
     )
     from graph_matching.solvers.quadratic_assignment import faq_refine, faq_start
 
 NOTEBOOK_CELLS = Path(__file__).resolve().parent / "data" / "schrodinger_bridge_notebook_cells.txt"
 # Portable fingerprint of the bridge and its objective. A training run resumes only while
 # its model and loss fingerprints are unchanged; a change means earlier runs start over.
-SCHRODINGER_BRIDGE_IDENTITY = "89eb834bb2e5b35691c46774fad1820b9eb3575a5f95e73b5c9d74d743655507"
+SCHRODINGER_BRIDGE_IDENTITY = "f47da54fa215a1c873cac78e68c78fc26ee9b8cb044d621ca8528f58fe96f04a"
 
 
 def graph(seed, n=10, p=0.4):
@@ -97,6 +97,44 @@ class Port(unittest.TestCase):
         loss, metrics = loss_fn(model(batch["A"], batch["B"], batch["T0"]), batch, 0.5)
         torch.testing.assert_close(loss, expected, atol=1e-5, rtol=1e-5)
         self.assertEqual(float(metrics["training_isomorphic_fraction"]), 1.0)
+
+
+def rotations(b, n, seed):
+    """Haar-random rotations (det +1) in float64."""
+    generator = torch.Generator().manual_seed(seed)
+    Q, R = torch.linalg.qr(torch.randn(b, n, n, generator=generator, dtype=torch.float64))
+    Q = Q * torch.sign(torch.diagonal(R, dim1=1, dim2=2))[:, None, :]
+    Q[torch.linalg.det(Q) < 0, :, 0] *= -1
+    return Q
+
+
+@unittest.skipIf(torch is None, "PyTorch is required for the Schrödinger bridge")
+class Logarithm(unittest.TestCase):
+    def test_it_matches_the_eigendecomposition_of_the_notebook(self):
+        notebook_log = notebook_namespace()["so_log"]
+        for n in (2, 3, 10, 33, 64):
+            with self.subTest(n=n):
+                R = rotations(4, n, seed=n)
+                torch.testing.assert_close(so_log(R), notebook_log(R), atol=1e-10, rtol=0)
+                R = R.float()
+                torch.testing.assert_close(so_log(R), notebook_log(R), atol=1e-5, rtol=0)
+
+    def test_it_inverts_the_exponential_near_zero_and_near_pi(self):
+        angles = [0.0, 1e-9, 1e-4, 0.5, 2.0, math.pi - 1e-6]
+        n = 2 * len(angles) + 1
+        K = torch.zeros(n, n, dtype=torch.float64)
+        for k, angle in enumerate(angles):
+            K[2 * k + 1, 2 * k], K[2 * k, 2 * k + 1] = angle, -angle
+        U = rotations(1, n, seed=0)[0]
+        K = U @ K @ U.T
+        log = so_log(torch.linalg.matrix_exp(K)[None])[0]
+        torch.testing.assert_close(log, K, atol=1e-8, rtol=0)
+        torch.testing.assert_close(log, -log.T)
+
+    def test_a_half_turn_gives_a_finite_logarithm(self):
+        # At an eigenvalue -1 the logarithm is not unique; the plane of the half turn is left out.
+        R = torch.diag(torch.tensor([-1.0, -1.0, 1.0], dtype=torch.float64))[None]
+        torch.testing.assert_close(so_log(R), torch.zeros_like(R))
 
 
 @unittest.skipIf(torch is None, "PyTorch is required for the Schrödinger bridge")
@@ -236,7 +274,7 @@ class Registration(unittest.TestCase):
                                            settings={})
         identities = [evaluation.identity["model"] for evaluation in evaluations]
         self.assertEqual(len(set(identities)), 4)
-        # The noise and starting-matrix benchmarks leave out the bridge and its variants.
+        # Each decoder runs on noise and every frozen starting matrix.
         flow = REFERENCE_MODELS["learned_flow_with_recovery"].build(seed=0).eval()
         for starts in (None, 3):
             with self.subTest(starts=starts):
@@ -244,7 +282,7 @@ class Registration(unittest.TestCase):
                                             device="cpu", seed=0, anchor_states=32, settings={},
                                             starts=starts, noise=True)
                 self.assertEqual([evaluation.name for evaluation in kept],
-                                 ["learned_flow_with_recovery"])
+                                 [*models, "learned_flow_with_recovery"])
 
     def test_training_identity_of_the_bridge_is_unchanged(self):
         model = SchrodingerBridge(seed=0)

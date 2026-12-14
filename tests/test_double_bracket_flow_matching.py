@@ -28,7 +28,7 @@ else:
 
 # Fingerprint of the model and its objective. A change starts unfinished training runs of
 # the model again and marks its stored results as out of date.
-DOUBLE_BRACKET_FLOW_MATCHING_IDENTITY = "bd46d45b96958e110eb320260b6fa6145709abb39e91ab99c9233c466d97582d"
+DOUBLE_BRACKET_FLOW_MATCHING_IDENTITY = "823c8eb33e4015bedb98fa12bc1cc6258bc59ba90d3cbd1a25813cd259c6f28a"
 
 
 def record(graph, name):
