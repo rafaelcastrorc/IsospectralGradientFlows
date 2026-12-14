@@ -1,0 +1,18 @@
+{
+  "model": "chfgnn",
+  "dataset": "9acf8ebd677608dde3fd9517",
+  "round": 1,
+  "sha256": {
+    "link_1.pt": "5bff666563d5ec3e68fa5c47bc5a8059b2fa7cf82ee951fffd9c4fc3ddea1d64",
+    "link_5.pt": "614cc22b0d632c3dd575d84f03e9935caf5711d9f6d93435c1b39bf1fe41f54b",
+    "link_4.pt": "cbcb64800126e6f73987e462846f255ec6479b894be0246ae77ddcbf699407f9",
+    "link_9.pt": "ff7b754a1bbdaabdbdc7fad5aaae922d2ba714ad973ff1fc411f6f4cee6db79e",
+    "link_8.pt": "4c482f7045979d338dbb6471ab38af50548ce60564521a3e26c7763f261a8e66",
+    "link_7.pt": "34736f15d8de61513c0c11e4283a119c57951d4053d0acebb6b9258968c80655",
+    "link_3.pt": "72866b29a386c15d8ed0c8c63ebc8b6796060cf93708979aeca14bb3280cf108",
+    "link_2.pt": "dd6c90a3ff7485cd53b83ff7b424166e35e78601f707f19160a7368d6af8b1a1",
+    "link_6.pt": "332e2cfaecff01083232604a9eef9e3ff38d647b3f7f5114bfaf7355c6e6789a",
+    "link_10.pt": "a7fc0a978d6160cf6107ed7fe314fe7b41f7cb78d48e7c312b587f353e7bc4ef"
+  },
+  "shared": false
+}

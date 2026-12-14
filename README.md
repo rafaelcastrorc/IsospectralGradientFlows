@@ -1,5 +1,62 @@
 # Shared codebase for Project 1 Isospectral Gradient Flows
 
+## Run a model or add a benchmark
+
+**Section 12.10 contains the combined results.** Its tables are part of the notebook
+and can be read without a kernel. They include all 120 configurations, with
+per-condition tables for both training settings, external networks and noisy
+molecules. Historical diagnostics and stages share a table with standalone
+methods. The live list is printed separately. A dash denotes missing coverage.
+
+To run **Adaptive Proximal Coset + Specialist with Structural Repair** on the
+published weights, run through Section 8.1 and call `load_flagship()(A, B)`.
+The result maps each source vertex to a target index. Each input must be a
+symmetric binary adjacency matrix with zero diagonal, equal size and at least
+one edge. Linux and macOS need a C++17 compiler for the first adaptive prediction.
+Set `CXX` to a compiler executable if necessary. Subsequent predictions reuse
+the compiled CPU kernels. The default tables require no compiler.
+
+To score models, change just these Section 7 settings and run the notebook.
+
+```python
+MATCH_METHODS = ("adaptive_proximal_coset", "proximal_coset_flow", "faq_convex", "dgmc")
+MATCH_PANELS = ("validation", "external")
+MATCH_CONDITIONS = ("NGAB zinc",)  # None evaluates all 18 external conditions
+```
+
+Use `MATCH_PANELS = "all"` for validation, test, transfer, noise validation,
+noise test, external and molecular data. Select `DATA_SOURCE` for the training
+setting. The original `RUN_ALL` path also reads the combined comparison.
+Use the panel selector for fresh runs of the selected methods.
+Set `MATCH_METHODS = "all"` to select every live method. New evaluations
+write scores, pair records and settings in separate notebook run folders.
+The external inputs in [datasets/external_pairs.npz](datasets/external_pairs.npz)
+include the observed graphs and mappings for 859 pairs. See
+[external_sources.json](datasets/external_sources.json) for their sources.
+
+For your own benchmark, run the default notebook once and use its functions.
+
+```python
+# order[i] is the true target index for source vertex i.
+train = [alignment_case(train_A, train_B, train_order)]
+held_out = [alignment_case(test_A, test_B, test_order)]
+folder = fit_matcher("adaptive_proximal_coset", train, steps=10)
+rows = benchmark_models(("adaptive_proximal_coset", "faq_convex"), "custom",
+                        pairs=held_out, weights={"adaptive_proximal_coset": folder})
+```
+
+Omit the weights argument for the released models with default settings.
+Set `MATCH_WEIGHTS` to a mapping of model IDs to saved folders to reopen a fit.
+The adaptive fit updates five specialists while keeping the parent trajectories
+and structural repair fixed. Its complete checkpoint is shared across settings.
+The additional encoders (`tgae`, `dgmc`, `pcagm`, `chfgnn`) support fresh training
+with `fresh=True` and continuation using the source graphs of the training split.
+`chfgnn_faq` reuses the chained encoder. SIGMA and GADL optimize on each pair.
+For the original architectures, use `CONTINUE_FROM` or Section 11 as before.
+The new alignment rounds use a checksum manifest in each round folder.
+The original training records and their round discovery are unchanged.
+
+
 ## Evaluate the baselines using saved weights
 
 Open the [research notebook](Learned_Isospectral_Flows_Research_Template.ipynb)
@@ -21,7 +78,7 @@ older ZIP names and a top-level `noise_pairs` folder. The [original experiment
 bundle](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/blob/caf79ae/gi_experiments.zip)
 remains in Git history for historical runs.
 
-1. Use the [runtime wheel](dist/notebook_runtime-0.4.11-py3-none-any.whl) from the
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.12-py3-none-any.whl) from the
    same branch. Section 1 installs it directly from disk.
 2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
@@ -49,7 +106,7 @@ remains in Git history for historical runs.
    noise test (12.3), and the starting-matrix tables of the reference models and fixed
    flows (12.5).
 
-The weights of each model are stored by dataset, with one subfolder per round:
+The original twelve architectures are stored by dataset, with one subfolder per round:
 
 ```text
 trained_weights/
@@ -474,7 +531,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.11-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.12-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

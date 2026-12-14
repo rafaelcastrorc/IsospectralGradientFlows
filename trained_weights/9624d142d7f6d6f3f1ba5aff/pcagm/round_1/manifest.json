@@ -1,0 +1,9 @@
+{
+  "model": "pcagm",
+  "dataset": "9624d142d7f6d6f3f1ba5aff",
+  "round": 1,
+  "sha256": {
+    "best.pt": "7f284192eea1248318a2680b8cb21a24d900a094441462d03044edbefba35f6a"
+  },
+  "shared": false
+}

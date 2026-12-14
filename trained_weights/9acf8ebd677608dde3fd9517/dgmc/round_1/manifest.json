@@ -1,0 +1,9 @@
+{
+  "model": "dgmc",
+  "dataset": "9acf8ebd677608dde3fd9517",
+  "round": 1,
+  "sha256": {
+    "best.pt": "8746417f03eb62387878c50f8098cc83792b5eef559c3a2c56e7fbe02d23ba2f"
+  },
+  "shared": false
+}
