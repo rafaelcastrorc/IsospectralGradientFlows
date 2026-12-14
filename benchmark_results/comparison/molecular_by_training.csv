@@ -1,0 +1,1021 @@
+case_set,method,level,correct,as_good_as_planted,edge_correctness,training,name,condition
+polymer,anchor_supervised_score_network,1 swap,3.5999999999999996,4.6,71.59450709842869,Reference,Anchor-supervised score network (no flow),polymer 1 swap
+polymer,anchor_supervised_score_network,10%,0.6,1.4000000000000001,46.85122737460182,Reference,Anchor-supervised score network (no flow),polymer 10%
+polymer,anchor_supervised_score_network,2%,2.0,3.0,59.87387544827877,Reference,Anchor-supervised score network (no flow),polymer 2%
+polymer,anchor_supervised_score_network,20%,0.0,1.2,43.58941407872175,Reference,Anchor-supervised score network (no flow),polymer 20%
+polymer,anchor_supervised_score_network,5%,0.8,2.0,51.61353195722598,Reference,Anchor-supervised score network (no flow),polymer 5%
+polymer,anchor_supervised_score_network_anchor_search,1 swap,3.5999999999999996,4.6,71.59450709842869,Reference,Anchor-supervised score network (no flow) + anchor search,polymer 1 swap
+polymer,anchor_supervised_score_network_anchor_search,10%,0.6,1.4000000000000001,46.85122737460182,Reference,Anchor-supervised score network (no flow) + anchor search,polymer 10%
+polymer,anchor_supervised_score_network_anchor_search,2%,2.0,3.0,59.87387544827877,Reference,Anchor-supervised score network (no flow) + anchor search,polymer 2%
+polymer,anchor_supervised_score_network_anchor_search,20%,0.0,1.2,43.58941407872175,Reference,Anchor-supervised score network (no flow) + anchor search,polymer 20%
+polymer,anchor_supervised_score_network_anchor_search,5%,0.8,2.0,51.61353195722598,Reference,Anchor-supervised score network (no flow) + anchor search,polymer 5%
+polymer,assignment_flow,1 swap,8.200000000000001,9.0,82.16099810146476,Reference,Assignment Flow,polymer 1 swap
+polymer,assignment_flow,10%,0.2,0.8,56.59553025871305,Reference,Assignment Flow,polymer 10%
+polymer,assignment_flow,2%,3.0,4.2,70.60279517863187,Reference,Assignment Flow,polymer 2%
+polymer,assignment_flow,20%,0.0,1.4000000000000001,53.78438906038012,Reference,Assignment Flow,polymer 20%
+polymer,assignment_flow,5%,0.8,1.7999999999999998,61.02503124647492,Reference,Assignment Flow,polymer 5%
+polymer,assignment_support,1 swap,7.3999999999999995,8.4,80.6835368978782,Reference,"Assignment Flow, support only",polymer 1 swap
+polymer,assignment_support,10%,0.0,0.6,53.85154286476873,Reference,"Assignment Flow, support only",polymer 10%
+polymer,assignment_support,2%,2.6,3.8,68.48986963254372,Reference,"Assignment Flow, support only",polymer 2%
+polymer,assignment_support,20%,0.0,0.6,50.86561281372563,Reference,"Assignment Flow, support only",polymer 20%
+polymer,assignment_support,5%,0.4,0.8,58.43988440170105,Reference,"Assignment Flow, support only",polymer 5%
+polymer,bliss,1 swap,0.0,0.2,0.2,Reference,Bliss,polymer 1 swap
+polymer,bliss,10%,0.0,0.0,0.0,Reference,Bliss,polymer 10%
+polymer,bliss,2%,0.0,0.0,0.0,Reference,Bliss,polymer 2%
+polymer,bliss,20%,0.0,0.0,0.0,Reference,Bliss,polymer 20%
+polymer,bliss,5%,0.0,0.2,0.2,Reference,Bliss,polymer 5%
+polymer,brockett_fixed_flow,1 swap,0.0,0.0,15.420850447921472,Reference,Brockett flow (fixed),polymer 1 swap
+polymer,brockett_fixed_flow,10%,0.0,0.0,15.263303992125335,Reference,Brockett flow (fixed),polymer 10%
+polymer,brockett_fixed_flow,2%,0.0,0.0,15.56636825903398,Reference,Brockett flow (fixed),polymer 2%
+polymer,brockett_fixed_flow,20%,0.0,0.0,14.974231961777287,Reference,Brockett flow (fixed),polymer 20%
+polymer,brockett_fixed_flow,5%,0.0,0.0,15.40439334771014,Reference,Brockett flow (fixed),polymer 5%
+polymer,double_bracket_flow_matching,1 swap,0.0,0.2,4.18956091229185,Reference,"Double-bracket flow matching, two starts",polymer 1 swap
+polymer,double_bracket_flow_matching,10%,0.0,0.0,4.143264427936421,Reference,"Double-bracket flow matching, two starts",polymer 10%
+polymer,double_bracket_flow_matching,2%,0.0,0.0,4.020195814978201,Reference,"Double-bracket flow matching, two starts",polymer 2%
+polymer,double_bracket_flow_matching,20%,0.0,0.0,4.035138593655141,Reference,"Double-bracket flow matching, two starts",polymer 20%
+polymer,double_bracket_flow_matching,5%,0.0,0.2,4.329623047837238,Reference,"Double-bracket flow matching, two starts",polymer 5%
+polymer,faq_10_starts,1 swap,1.2,2.4,77.70891709462111,Reference,"FAQ, uniform start and 9 random starts",polymer 1 swap
+polymer,faq_10_starts,10%,1.2,2.4,73.89962466688725,Reference,"FAQ, uniform start and 9 random starts",polymer 10%
+polymer,faq_10_starts,2%,1.4000000000000001,2.6,77.44264970501604,Reference,"FAQ, uniform start and 9 random starts",polymer 2%
+polymer,faq_10_starts,20%,0.0,6.0,71.47791146038125,Reference,"FAQ, uniform start and 9 random starts",polymer 20%
+polymer,faq_10_starts,5%,2.0,3.8,76.20698507916134,Reference,"FAQ, uniform start and 9 random starts",polymer 5%
+polymer,faq_convex,1 swap,64.60000000000001,74.6,97.3056201180535,Reference,"FAQ, convex-relaxation start",polymer 1 swap
+polymer,faq_convex,10%,3.0,6.800000000000001,78.2654866051559,Reference,"FAQ, convex-relaxation start",polymer 10%
+polymer,faq_convex,2%,41.4,52.0,94.64174836317451,Reference,"FAQ, convex-relaxation start",polymer 2%
+polymer,faq_convex,20%,0.4,8.4,72.0910679172163,Reference,"FAQ, convex-relaxation start",polymer 20%
+polymer,faq_convex,5%,10.4,23.200000000000003,87.73055366814148,Reference,"FAQ, convex-relaxation start",polymer 5%
+polymer,faq_spectral,1 swap,11.4,14.000000000000002,89.64217691169644,Reference,"FAQ, spectral start",polymer 1 swap
+polymer,faq_spectral,10%,0.0,1.0,70.85372418285452,Reference,"FAQ, spectral start",polymer 10%
+polymer,faq_spectral,2%,5.2,7.199999999999999,82.04108196261426,Reference,"FAQ, spectral start",polymer 2%
+polymer,faq_spectral,20%,0.0,3.2,68.1028904469634,Reference,"FAQ, spectral start",polymer 20%
+polymer,faq_spectral,5%,0.6,2.4,74.78370655858713,Reference,"FAQ, spectral start",polymer 5%
+polymer,faq_uniform,1 swap,0.4,0.6,72.68894924615651,Reference,"FAQ, uniform start",polymer 1 swap
+polymer,faq_uniform,10%,0.6,1.0,69.34672933364243,Reference,"FAQ, uniform start",polymer 10%
+polymer,faq_uniform,2%,0.2,0.6,72.2852513914801,Reference,"FAQ, uniform start",polymer 2%
+polymer,faq_uniform,20%,0.0,1.6,67.33975335675449,Reference,"FAQ, uniform start",polymer 20%
+polymer,faq_uniform,5%,0.4,0.8,71.23180335962047,Reference,"FAQ, uniform start",polymer 5%
+polymer,grampa,1 swap,0.0,0.0,31.10630877477834,Reference,GRAMPA,polymer 1 swap
+polymer,grampa,10%,0.0,0.0,19.90317339928497,Reference,GRAMPA,polymer 10%
+polymer,grampa,2%,0.2,0.2,25.037797073096215,Reference,GRAMPA,polymer 2%
+polymer,grampa,20%,0.0,0.0,18.146136520815553,Reference,GRAMPA,polymer 20%
+polymer,grampa,5%,0.0,0.2,21.748486051193414,Reference,GRAMPA,polymer 5%
+polymer,klus_sahai_32,1 swap,0.0,0.2,3.9596335812705004,Reference,Klus–Sahai (32 states),polymer 1 swap
+polymer,klus_sahai_32,10%,0.0,0.0,3.7127016495859597,Reference,Klus–Sahai (32 states),polymer 10%
+polymer,klus_sahai_32,2%,0.0,0.0,3.633347501251788,Reference,Klus–Sahai (32 states),polymer 2%
+polymer,klus_sahai_32,20%,0.0,0.0,3.7335339428853263,Reference,Klus–Sahai (32 states),polymer 20%
+polymer,klus_sahai_32,5%,0.0,0.2,3.780558583797924,Reference,Klus–Sahai (32 states),polymer 5%
+polymer,klus_sahai_4096,1 swap,0.0,0.2,3.9596335812705004,Reference,"Klus–Sahai (4,096 states)",polymer 1 swap
+polymer,klus_sahai_4096,10%,0.0,0.0,3.7127016495859597,Reference,"Klus–Sahai (4,096 states)",polymer 10%
+polymer,klus_sahai_4096,2%,0.0,0.0,3.633347501251788,Reference,"Klus–Sahai (4,096 states)",polymer 2%
+polymer,klus_sahai_4096,20%,0.0,0.0,3.7335339428853263,Reference,"Klus–Sahai (4,096 states)",polymer 20%
+polymer,klus_sahai_4096,5%,0.0,0.2,3.780558583797924,Reference,"Klus–Sahai (4,096 states)",polymer 5%
+polymer,learned_flow_with_recovery,1 swap,0.2,0.4,54.653747062826774,Reference,Learned flow + recovery network,polymer 1 swap
+polymer,learned_flow_with_recovery,10%,0.2,0.2,24.396118982578447,Reference,Learned flow + recovery network,polymer 10%
+polymer,learned_flow_with_recovery,2%,0.4,0.6,48.319262108673975,Reference,Learned flow + recovery network,polymer 2%
+polymer,learned_flow_with_recovery,20%,0.0,0.0,17.971003579048862,Reference,Learned flow + recovery network,polymer 20%
+polymer,learned_flow_with_recovery,5%,0.2,0.4,34.77744441863169,Reference,Learned flow + recovery network,polymer 5%
+polymer,nauty,1 swap,0.0,0.2,0.2,Reference,Nauty,polymer 1 swap
+polymer,nauty,10%,0.0,0.0,0.0,Reference,Nauty,polymer 10%
+polymer,nauty,2%,0.0,0.0,0.0,Reference,Nauty,polymer 2%
+polymer,nauty,20%,0.0,0.0,0.0,Reference,Nauty,polymer 20%
+polymer,nauty,5%,0.0,0.2,0.2,Reference,Nauty,polymer 5%
+polymer,nonnegative_fixed_flow,1 swap,0.0,0.0,16.252958797110324,Reference,Nonnegative flow (fixed),polymer 1 swap
+polymer,nonnegative_fixed_flow,10%,0.0,0.0,16.287037800747044,Reference,Nonnegative flow (fixed),polymer 10%
+polymer,nonnegative_fixed_flow,2%,0.0,0.0,16.53171022860659,Reference,Nonnegative flow (fixed),polymer 2%
+polymer,nonnegative_fixed_flow,20%,0.0,0.0,16.121718182753305,Reference,Nonnegative flow (fixed),polymer 20%
+polymer,nonnegative_fixed_flow,5%,0.0,0.0,16.149563337388855,Reference,Nonnegative flow (fixed),polymer 5%
+polymer,proximal_coset_flow,1 swap,55.400000000000006,63.800000000000004,95.47944560070049,Reference,Proximal Coset Flow,polymer 1 swap
+polymer,proximal_coset_flow,10%,1.0,3.2,59.0725031502907,Reference,Proximal Coset Flow,polymer 10%
+polymer,proximal_coset_flow,2%,22.0,30.4,82.55530770698938,Reference,Proximal Coset Flow,polymer 2%
+polymer,proximal_coset_flow,20%,0.0,3.2,54.37196848949933,Reference,Proximal Coset Flow,polymer 20%
+polymer,proximal_coset_flow,5%,4.8,9.0,67.3005353789074,Reference,Proximal Coset Flow,polymer 5%
+polymer,quadratic_cayley_flow,1 swap,4.0,5.0,73.84270087463324,Reference,"Cayley Flow, quadratic control",polymer 1 swap
+polymer,quadratic_cayley_flow,10%,0.4,0.8,56.864658699357825,Reference,"Cayley Flow, quadratic control",polymer 10%
+polymer,quadratic_cayley_flow,2%,1.2,2.0,67.81384765682115,Reference,"Cayley Flow, quadratic control",polymer 2%
+polymer,quadratic_cayley_flow,20%,0.0,2.4,53.57708533721992,Reference,"Cayley Flow, quadratic control",polymer 20%
+polymer,quadratic_cayley_flow,5%,1.2,2.4,61.64210613793993,Reference,"Cayley Flow, quadratic control",polymer 5%
+polymer,recovery_network,1 swap,0.0,0.0,41.50581279158023,Reference,Recovery network (no flow),polymer 1 swap
+polymer,recovery_network,10%,0.4,0.4,21.024826480961345,Reference,Recovery network (no flow),polymer 10%
+polymer,recovery_network,2%,0.0,0.2,37.26167713607854,Reference,Recovery network (no flow),polymer 2%
+polymer,recovery_network,20%,0.0,0.0,15.862284197342166,Reference,Recovery network (no flow),polymer 20%
+polymer,recovery_network,5%,0.2,0.6,27.322300023329483,Reference,Recovery network (no flow),polymer 5%
+polymer,robust_cayley_flow,1 swap,4.3999999999999995,5.4,71.71224606370893,Reference,Robust Cayley Flow,polymer 1 swap
+polymer,robust_cayley_flow,10%,0.6,1.2,55.416088712264354,Reference,Robust Cayley Flow,polymer 10%
+polymer,robust_cayley_flow,2%,3.4000000000000004,4.6,64.8867818533362,Reference,Robust Cayley Flow,polymer 2%
+polymer,robust_cayley_flow,20%,0.0,3.0,53.38234154141204,Reference,Robust Cayley Flow,polymer 20%
+polymer,robust_cayley_flow,5%,1.2,2.4,59.42001884913923,Reference,Robust Cayley Flow,polymer 5%
+polymer,schrodinger_bridge,1 swap,0.0,0.4,49.55357964214034,Reference,Schrödinger bridge (50 steps),polymer 1 swap
+polymer,schrodinger_bridge,10%,0.0,0.0,13.905544440541078,Reference,Schrödinger bridge (50 steps),polymer 10%
+polymer,schrodinger_bridge,2%,0.2,0.4,30.756984771764483,Reference,Schrödinger bridge (50 steps),polymer 2%
+polymer,schrodinger_bridge,20%,0.0,0.2,10.71242318162167,Reference,Schrödinger bridge (50 steps),polymer 20%
+polymer,schrodinger_bridge,5%,0.0,0.4,19.43257582237851,Reference,Schrödinger bridge (50 steps),polymer 5%
+polymer,schrodinger_bridge_1_step,1 swap,0.0,0.0,22.57158883772047,Reference,Schrödinger bridge (1 step),polymer 1 swap
+polymer,schrodinger_bridge_1_step,10%,0.0,0.0,7.480687703944509,Reference,Schrödinger bridge (1 step),polymer 10%
+polymer,schrodinger_bridge_1_step,2%,0.0,0.0,14.810580951905614,Reference,Schrödinger bridge (1 step),polymer 2%
+polymer,schrodinger_bridge_1_step,20%,0.0,0.0,6.200880998971675,Reference,Schrödinger bridge (1 step),polymer 20%
+polymer,schrodinger_bridge_1_step,5%,0.0,0.0,9.731856385959398,Reference,Schrödinger bridge (1 step),polymer 5%
+polymer,schrodinger_bridge_1_step_faq,1 swap,2.6,3.8,82.15862290192203,Reference,Schrödinger bridge (1 step) + FAQ,polymer 1 swap
+polymer,schrodinger_bridge_1_step_faq,10%,0.6,1.4000000000000001,71.4264734464993,Reference,Schrödinger bridge (1 step) + FAQ,polymer 10%
+polymer,schrodinger_bridge_1_step_faq,2%,1.4000000000000001,2.1999999999999997,78.96440691043833,Reference,Schrödinger bridge (1 step) + FAQ,polymer 2%
+polymer,schrodinger_bridge_1_step_faq,20%,0.0,3.2,68.7977176284843,Reference,Schrödinger bridge (1 step) + FAQ,polymer 20%
+polymer,schrodinger_bridge_1_step_faq,5%,0.2,1.2,74.53869946356954,Reference,Schrödinger bridge (1 step) + FAQ,polymer 5%
+polymer,schrodinger_bridge_faq,1 swap,2.0,3.8,84.91659925639298,Reference,Schrödinger bridge (50 steps) + FAQ,polymer 1 swap
+polymer,schrodinger_bridge_faq,10%,0.4,1.7999999999999998,72.3225390057366,Reference,Schrödinger bridge (50 steps) + FAQ,polymer 10%
+polymer,schrodinger_bridge_faq,2%,2.4,3.5999999999999996,80.83550069895179,Reference,Schrödinger bridge (50 steps) + FAQ,polymer 2%
+polymer,schrodinger_bridge_faq,20%,0.2,3.2,68.96666346503615,Reference,Schrödinger bridge (50 steps) + FAQ,polymer 20%
+polymer,schrodinger_bridge_faq,5%,0.8,2.6,75.74551429702315,Reference,Schrödinger bridge (50 steps) + FAQ,polymer 5%
+polymer,spectral,1 swap,0.0,0.2,0.2,Reference,Spectral,polymer 1 swap
+polymer,spectral,10%,0.0,0.0,0.0,Reference,Spectral,polymer 10%
+polymer,spectral,2%,0.0,0.0,0.0,Reference,Spectral,polymer 2%
+polymer,spectral,20%,0.0,0.0,0.0,Reference,Spectral,polymer 20%
+polymer,spectral,5%,0.0,0.0,0.16363636363636366,Reference,Spectral,polymer 5%
+polymer,spectral_anchor_search,1 swap,1.2,1.6,58.77089986382422,Reference,Spectral scores + anchor search,polymer 1 swap
+polymer,spectral_anchor_search,10%,0.0,0.0,23.683946770894913,Reference,Spectral scores + anchor search,polymer 10%
+polymer,spectral_anchor_search,2%,0.8,1.2,38.379534692731475,Reference,Spectral scores + anchor search,polymer 2%
+polymer,spectral_anchor_search,20%,0.0,0.2,22.360408422175027,Reference,Spectral scores + anchor search,polymer 20%
+polymer,spectral_anchor_search,5%,0.2,0.4,27.398292863426672,Reference,Spectral scores + anchor search,polymer 5%
+polymer,spectral_any_spectra,1 swap,1.0,1.2,58.28094546746184,Reference,"Spectral, spectra not compared",polymer 1 swap
+polymer,spectral_any_spectra,10%,0.0,0.0,24.100940437821176,Reference,"Spectral, spectra not compared",polymer 10%
+polymer,spectral_any_spectra,2%,0.6,0.8,38.2059512526951,Reference,"Spectral, spectra not compared",polymer 2%
+polymer,spectral_any_spectra,20%,0.0,0.6,22.3330293614488,Reference,"Spectral, spectra not compared",polymer 20%
+polymer,spectral_any_spectra,5%,0.6,1.0,26.762853134581576,Reference,"Spectral, spectra not compared",polymer 5%
+polymer,spectral_normalized,1 swap,0.0,0.2,0.2,Reference,"Spectral, normalized graphs",polymer 1 swap
+polymer,spectral_normalized,10%,0.0,0.0,0.0,Reference,"Spectral, normalized graphs",polymer 10%
+polymer,spectral_normalized,2%,0.0,0.0,0.0,Reference,"Spectral, normalized graphs",polymer 2%
+polymer,spectral_normalized,20%,0.0,0.0,0.0,Reference,"Spectral, normalized graphs",polymer 20%
+polymer,spectral_normalized,5%,0.0,0.2,0.18181818181818182,Reference,"Spectral, normalized graphs",polymer 5%
+polymer,spectral_score_network,1 swap,4.2,5.0,72.55835265767193,Reference,Spectral score network (no flow),polymer 1 swap
+polymer,spectral_score_network,10%,0.4,1.0,46.407777465095684,Reference,Spectral score network (no flow),polymer 10%
+polymer,spectral_score_network,2%,2.4,3.4000000000000004,60.25235758030644,Reference,Spectral score network (no flow),polymer 2%
+polymer,spectral_score_network,20%,0.2,0.6,42.75650666046996,Reference,Spectral score network (no flow),polymer 20%
+polymer,spectral_score_network,5%,0.8,2.0,51.38108204770088,Reference,Spectral score network (no flow),polymer 5%
+polymer,spectral_score_network_anchor_search,1 swap,4.2,5.0,72.55835265767193,Reference,Spectral score network (no flow) + anchor search,polymer 1 swap
+polymer,spectral_score_network_anchor_search,10%,0.4,1.0,46.407777465095684,Reference,Spectral score network (no flow) + anchor search,polymer 10%
+polymer,spectral_score_network_anchor_search,2%,2.4,3.4000000000000004,60.25235758030644,Reference,Spectral score network (no flow) + anchor search,polymer 2%
+polymer,spectral_score_network_anchor_search,20%,0.2,0.6,42.75650666046996,Reference,Spectral score network (no flow) + anchor search,polymer 20%
+polymer,spectral_score_network_anchor_search,5%,0.8,2.0,51.38108204770088,Reference,Spectral score network (no flow) + anchor search,polymer 5%
+polymer,spectral_scores,1 swap,1.2,1.6,58.77089986382422,Reference,Spectral scores,polymer 1 swap
+polymer,spectral_scores,10%,0.0,0.0,23.683946770894913,Reference,Spectral scores,polymer 10%
+polymer,spectral_scores,2%,0.8,1.2,38.379534692731475,Reference,Spectral scores,polymer 2%
+polymer,spectral_scores,20%,0.0,0.2,22.360408422175027,Reference,Spectral scores,polymer 20%
+polymer,spectral_scores,5%,0.2,0.4,27.380111045244853,Reference,Spectral scores,polymer 5%
+polymer,spectral_two_start_learned_flow,1 swap,0.0,0.4,56.30873186153336,Reference,"Spectral learned flow, two starts",polymer 1 swap
+polymer,spectral_two_start_learned_flow,10%,0.2,0.2,54.14466061041728,Reference,"Spectral learned flow, two starts",polymer 10%
+polymer,spectral_two_start_learned_flow,2%,0.2,0.4,56.372087160274745,Reference,"Spectral learned flow, two starts",polymer 2%
+polymer,spectral_two_start_learned_flow,20%,0.0,1.6,52.431323076955714,Reference,"Spectral learned flow, two starts",polymer 20%
+polymer,spectral_two_start_learned_flow,5%,0.0,0.2,55.368193165571036,Reference,"Spectral learned flow, two starts",polymer 5%
+nci,anchor_supervised_score_network,1 swap,12.6,19.0,74.61000601557637,Reference,Anchor-supervised score network (no flow),nci 1 swap
+nci,anchor_supervised_score_network,10%,5.0,8.200000000000001,62.827133526200086,Reference,Anchor-supervised score network (no flow),nci 10%
+nci,anchor_supervised_score_network,2%,11.4,16.400000000000002,74.1314366449425,Reference,Anchor-supervised score network (no flow),nci 2%
+nci,anchor_supervised_score_network,20%,0.2,9.6,57.127885318883564,Reference,Anchor-supervised score network (no flow),nci 20%
+nci,anchor_supervised_score_network,5%,10.0,17.4,70.51623196374574,Reference,Anchor-supervised score network (no flow),nci 5%
+nci,anchor_supervised_score_network_anchor_search,1 swap,12.6,19.0,74.61000601557637,Reference,Anchor-supervised score network (no flow) + anchor search,nci 1 swap
+nci,anchor_supervised_score_network_anchor_search,10%,5.0,8.4,62.9414192404858,Reference,Anchor-supervised score network (no flow) + anchor search,nci 10%
+nci,anchor_supervised_score_network_anchor_search,2%,11.4,16.400000000000002,74.1314366449425,Reference,Anchor-supervised score network (no flow) + anchor search,nci 2%
+nci,anchor_supervised_score_network_anchor_search,20%,0.2,9.6,57.127885318883564,Reference,Anchor-supervised score network (no flow) + anchor search,nci 20%
+nci,anchor_supervised_score_network_anchor_search,5%,10.0,17.599999999999998,70.54123196374572,Reference,Anchor-supervised score network (no flow) + anchor search,nci 5%
+nci,assignment_flow,1 swap,13.4,20.4,77.52507875276835,Reference,Assignment Flow,nci 1 swap
+nci,assignment_flow,10%,4.0,9.6,67.03833570700507,Reference,Assignment Flow,nci 10%
+nci,assignment_flow,2%,12.8,18.6,78.1116193131501,Reference,Assignment Flow,nci 2%
+nci,assignment_flow,20%,0.6,10.4,60.5340332150825,Reference,Assignment Flow,nci 20%
+nci,assignment_flow,5%,9.8,18.0,74.258860425372,Reference,Assignment Flow,nci 5%
+nci,assignment_support,1 swap,10.2,16.8,75.28751658467158,Reference,"Assignment Flow, support only",nci 1 swap
+nci,assignment_support,10%,3.4000000000000004,8.0,64.06646072418413,Reference,"Assignment Flow, support only",nci 10%
+nci,assignment_support,2%,10.4,13.4,76.04835129810253,Reference,"Assignment Flow, support only",nci 2%
+nci,assignment_support,20%,0.2,9.6,58.92212217403669,Reference,"Assignment Flow, support only",nci 20%
+nci,assignment_support,5%,7.3999999999999995,13.4,71.31731651803133,Reference,"Assignment Flow, support only",nci 5%
+nci,bliss,1 swap,0.0,0.8,0.8,Reference,Bliss,nci 1 swap
+nci,bliss,10%,0.0,0.8,0.8,Reference,Bliss,nci 10%
+nci,bliss,2%,0.0,0.2,0.2,Reference,Bliss,nci 2%
+nci,bliss,20%,0.0,0.4,0.4,Reference,Bliss,nci 20%
+nci,bliss,5%,0.0,0.6,0.6,Reference,Bliss,nci 5%
+nci,brockett_fixed_flow,1 swap,0.2,0.2,28.126094394236823,Reference,Brockett flow (fixed),nci 1 swap
+nci,brockett_fixed_flow,10%,0.0,0.0,28.098517956159824,Reference,Brockett flow (fixed),nci 10%
+nci,brockett_fixed_flow,2%,0.0,0.0,28.031135787039712,Reference,Brockett flow (fixed),nci 2%
+nci,brockett_fixed_flow,20%,0.0,0.2,27.939944787016653,Reference,Brockett flow (fixed),nci 20%
+nci,brockett_fixed_flow,5%,0.0,0.0,28.693231486745464,Reference,Brockett flow (fixed),nci 5%
+nci,double_bracket_flow_matching,1 swap,0.0,0.8,14.09422071959367,Reference,"Double-bracket flow matching, two starts",nci 1 swap
+nci,double_bracket_flow_matching,10%,0.0,0.8,14.275328099902683,Reference,"Double-bracket flow matching, two starts",nci 10%
+nci,double_bracket_flow_matching,2%,0.0,0.2,13.621603623612613,Reference,"Double-bracket flow matching, two starts",nci 2%
+nci,double_bracket_flow_matching,20%,0.0,0.4,14.013509065899632,Reference,"Double-bracket flow matching, two starts",nci 20%
+nci,double_bracket_flow_matching,5%,0.0,0.6,13.766720187424959,Reference,"Double-bracket flow matching, two starts",nci 5%
+nci,faq_10_starts,1 swap,14.2,25.6,84.78039686420169,Reference,"FAQ, uniform start and 9 random starts",nci 1 swap
+nci,faq_10_starts,10%,12.0,24.0,81.33297920164092,Reference,"FAQ, uniform start and 9 random starts",nci 10%
+nci,faq_10_starts,2%,14.6,23.0,84.65522247995783,Reference,"FAQ, uniform start and 9 random starts",nci 2%
+nci,faq_10_starts,20%,1.2,39.0,76.73868046101705,Reference,"FAQ, uniform start and 9 random starts",nci 20%
+nci,faq_10_starts,5%,14.399999999999999,24.4,83.87555210496525,Reference,"FAQ, uniform start and 9 random starts",nci 5%
+nci,faq_convex,1 swap,51.800000000000004,72.39999999999999,92.15424150762036,Reference,"FAQ, convex-relaxation start",nci 1 swap
+nci,faq_convex,10%,14.799999999999999,36.199999999999996,82.974446623954,Reference,"FAQ, convex-relaxation start",nci 10%
+nci,faq_convex,2%,54.400000000000006,69.6,91.90738257771883,Reference,"FAQ, convex-relaxation start",nci 2%
+nci,faq_convex,20%,1.0,33.6,74.9430563622303,Reference,"FAQ, convex-relaxation start",nci 20%
+nci,faq_convex,5%,42.0,62.0,90.22713937811419,Reference,"FAQ, convex-relaxation start",nci 5%
+nci,faq_spectral,1 swap,15.8,24.8,84.2886451527096,Reference,"FAQ, spectral start",nci 1 swap
+nci,faq_spectral,10%,4.6,11.0,75.51417691378843,Reference,"FAQ, spectral start",nci 10%
+nci,faq_spectral,2%,19.2,25.6,84.31153799279187,Reference,"FAQ, spectral start",nci 2%
+nci,faq_spectral,20%,1.0,18.6,71.19824872670152,Reference,"FAQ, spectral start",nci 20%
+nci,faq_spectral,5%,14.2,22.0,81.80131111775137,Reference,"FAQ, spectral start",nci 5%
+nci,faq_uniform,1 swap,4.3999999999999995,9.2,74.95014578852334,Reference,"FAQ, uniform start",nci 1 swap
+nci,faq_uniform,10%,2.6,6.800000000000001,71.79142501072862,Reference,"FAQ, uniform start",nci 10%
+nci,faq_uniform,2%,4.0,7.000000000000001,74.72376387409476,Reference,"FAQ, uniform start",nci 2%
+nci,faq_uniform,20%,0.8,16.2,70.03136686954593,Reference,"FAQ, uniform start",nci 20%
+nci,faq_uniform,5%,3.4000000000000004,7.000000000000001,73.74033323592637,Reference,"FAQ, uniform start",nci 5%
+nci,grampa,1 swap,0.2,0.8,38.09441561213007,Reference,GRAMPA,nci 1 swap
+nci,grampa,10%,0.6,1.0,30.715784767269362,Reference,GRAMPA,nci 10%
+nci,grampa,2%,0.2,0.8,38.08868324867772,Reference,GRAMPA,nci 2%
+nci,grampa,20%,0.2,1.2,29.135990954213987,Reference,GRAMPA,nci 20%
+nci,grampa,5%,0.8,1.7999999999999998,36.36586625294646,Reference,GRAMPA,nci 5%
+nci,klus_sahai_32,1 swap,0.0,0.8,12.682649405829045,Reference,Klus–Sahai (32 states),nci 1 swap
+nci,klus_sahai_32,10%,0.0,0.8,12.61241856031971,Reference,Klus–Sahai (32 states),nci 10%
+nci,klus_sahai_32,2%,0.0,0.2,12.35406982577244,Reference,Klus–Sahai (32 states),nci 2%
+nci,klus_sahai_32,20%,0.0,0.4,12.651967879881227,Reference,Klus–Sahai (32 states),nci 20%
+nci,klus_sahai_32,5%,0.0,0.6,12.412234576605732,Reference,Klus–Sahai (32 states),nci 5%
+nci,klus_sahai_4096,1 swap,0.0,0.8,12.682649405829045,Reference,"Klus–Sahai (4,096 states)",nci 1 swap
+nci,klus_sahai_4096,10%,0.0,0.8,12.61241856031971,Reference,"Klus–Sahai (4,096 states)",nci 10%
+nci,klus_sahai_4096,2%,0.0,0.2,12.35406982577244,Reference,"Klus–Sahai (4,096 states)",nci 2%
+nci,klus_sahai_4096,20%,0.0,0.4,12.651967879881227,Reference,"Klus–Sahai (4,096 states)",nci 20%
+nci,klus_sahai_4096,5%,0.0,0.6,12.412234576605732,Reference,"Klus–Sahai (4,096 states)",nci 5%
+nci,learned_flow_with_recovery,1 swap,2.0,3.4000000000000004,60.05130520362001,Reference,Learned flow + recovery network,nci 1 swap
+nci,learned_flow_with_recovery,10%,1.7999999999999998,4.2,41.978905120336094,Reference,Learned flow + recovery network,nci 10%
+nci,learned_flow_with_recovery,2%,3.4000000000000004,5.0,61.12647769223486,Reference,Learned flow + recovery network,nci 2%
+nci,learned_flow_with_recovery,20%,0.2,2.1999999999999997,32.5356175115573,Reference,Learned flow + recovery network,nci 20%
+nci,learned_flow_with_recovery,5%,2.1999999999999997,5.0,55.65298112862327,Reference,Learned flow + recovery network,nci 5%
+nci,nauty,1 swap,0.0,0.8,0.8,Reference,Nauty,nci 1 swap
+nci,nauty,10%,0.0,0.8,0.8,Reference,Nauty,nci 10%
+nci,nauty,2%,0.0,0.2,0.2,Reference,Nauty,nci 2%
+nci,nauty,20%,0.0,0.4,0.4,Reference,Nauty,nci 20%
+nci,nauty,5%,0.0,0.6,0.6,Reference,Nauty,nci 5%
+nci,nonnegative_fixed_flow,1 swap,0.0,0.0,29.828625663487152,Reference,Nonnegative flow (fixed),nci 1 swap
+nci,nonnegative_fixed_flow,10%,0.0,0.0,29.14570421136554,Reference,Nonnegative flow (fixed),nci 10%
+nci,nonnegative_fixed_flow,2%,0.0,0.0,28.712550418083193,Reference,Nonnegative flow (fixed),nci 2%
+nci,nonnegative_fixed_flow,20%,0.0,0.4,28.75553225871743,Reference,Nonnegative flow (fixed),nci 20%
+nci,nonnegative_fixed_flow,5%,0.0,0.0,29.89443671845179,Reference,Nonnegative flow (fixed),nci 5%
+nci,proximal_coset_flow,1 swap,52.0,71.0,92.1767522754238,Reference,Proximal Coset Flow,nci 1 swap
+nci,proximal_coset_flow,10%,9.0,23.400000000000002,78.91344387988049,Reference,Proximal Coset Flow,nci 10%
+nci,proximal_coset_flow,2%,51.800000000000004,66.8,91.3254186721417,Reference,Proximal Coset Flow,nci 2%
+nci,proximal_coset_flow,20%,0.2,21.6,71.62082662637529,Reference,Proximal Coset Flow,nci 20%
+nci,proximal_coset_flow,5%,39.4,57.99999999999999,88.87929299842199,Reference,Proximal Coset Flow,nci 5%
+nci,quadratic_cayley_flow,1 swap,10.2,15.0,82.16185980567934,Reference,"Cayley Flow, quadratic control",nci 1 swap
+nci,quadratic_cayley_flow,10%,3.4000000000000004,7.3999999999999995,74.32546771491506,Reference,"Cayley Flow, quadratic control",nci 10%
+nci,quadratic_cayley_flow,2%,10.2,16.0,82.05985837333746,Reference,"Cayley Flow, quadratic control",nci 2%
+nci,quadratic_cayley_flow,20%,0.2,14.6,70.06033049056688,Reference,"Cayley Flow, quadratic control",nci 20%
+nci,quadratic_cayley_flow,5%,9.2,14.399999999999999,79.93265261462606,Reference,"Cayley Flow, quadratic control",nci 5%
+nci,recovery_network,1 swap,0.8,2.4,54.2953501353753,Reference,Recovery network (no flow),nci 1 swap
+nci,recovery_network,10%,1.0,2.4,41.25578068106157,Reference,Recovery network (no flow),nci 10%
+nci,recovery_network,2%,0.6,2.0,53.409139628248006,Reference,Recovery network (no flow),nci 2%
+nci,recovery_network,20%,0.2,3.2,33.69163689091452,Reference,Recovery network (no flow),nci 20%
+nci,recovery_network,5%,0.4,2.6,50.72518392241558,Reference,Recovery network (no flow),nci 5%
+nci,robust_cayley_flow,1 swap,13.8,22.6,83.89296529333298,Reference,Robust Cayley Flow,nci 1 swap
+nci,robust_cayley_flow,10%,4.2,11.4,74.97607160958958,Reference,Robust Cayley Flow,nci 10%
+nci,robust_cayley_flow,2%,15.0,22.8,83.69142553276484,Reference,Robust Cayley Flow,nci 2%
+nci,robust_cayley_flow,20%,0.2,15.4,69.95230031343156,Reference,Robust Cayley Flow,nci 20%
+nci,robust_cayley_flow,5%,13.4,21.8,81.46919136373288,Reference,Robust Cayley Flow,nci 5%
+nci,schrodinger_bridge,1 swap,0.4,1.4000000000000001,43.390050582701825,Reference,Schrödinger bridge (50 steps),nci 1 swap
+nci,schrodinger_bridge,10%,0.6,1.7999999999999998,30.818662283030896,Reference,Schrödinger bridge (50 steps),nci 10%
+nci,schrodinger_bridge,2%,0.4,1.2,43.38518415668069,Reference,Schrödinger bridge (50 steps),nci 2%
+nci,schrodinger_bridge,20%,0.0,0.6,24.854690134799938,Reference,Schrödinger bridge (50 steps),nci 20%
+nci,schrodinger_bridge,5%,0.6,1.4000000000000001,38.9964377140155,Reference,Schrödinger bridge (50 steps),nci 5%
+nci,schrodinger_bridge_1_step,1 swap,0.0,0.4,23.785425900830052,Reference,Schrödinger bridge (1 step),nci 1 swap
+nci,schrodinger_bridge_1_step,10%,0.0,0.4,18.401215371857234,Reference,Schrödinger bridge (1 step),nci 10%
+nci,schrodinger_bridge_1_step,2%,0.0,0.2,23.88747400492305,Reference,Schrödinger bridge (1 step),nci 2%
+nci,schrodinger_bridge_1_step,20%,0.0,0.4,16.14172022870067,Reference,Schrödinger bridge (1 step),nci 20%
+nci,schrodinger_bridge_1_step,5%,0.0,0.6,22.333586351355923,Reference,Schrödinger bridge (1 step),nci 5%
+nci,schrodinger_bridge_1_step_faq,1 swap,10.4,17.0,80.5051426351995,Reference,Schrödinger bridge (1 step) + FAQ,nci 1 swap
+nci,schrodinger_bridge_1_step_faq,10%,4.6,11.600000000000001,74.87220200868053,Reference,Schrödinger bridge (1 step) + FAQ,nci 10%
+nci,schrodinger_bridge_1_step_faq,2%,11.600000000000001,17.2,81.04848371268729,Reference,Schrödinger bridge (1 step) + FAQ,nci 2%
+nci,schrodinger_bridge_1_step_faq,20%,0.6,16.2,70.78462895420226,Reference,Schrödinger bridge (1 step) + FAQ,nci 20%
+nci,schrodinger_bridge_1_step_faq,5%,9.2,16.400000000000002,79.71743899517669,Reference,Schrödinger bridge (1 step) + FAQ,nci 5%
+nci,schrodinger_bridge_faq,1 swap,16.400000000000002,24.8,84.23224763920143,Reference,Schrödinger bridge (50 steps) + FAQ,nci 1 swap
+nci,schrodinger_bridge_faq,10%,5.0,15.6,77.00105555508553,Reference,Schrödinger bridge (50 steps) + FAQ,nci 10%
+nci,schrodinger_bridge_faq,2%,14.799999999999999,23.400000000000002,83.92909166039895,Reference,Schrödinger bridge (50 steps) + FAQ,nci 2%
+nci,schrodinger_bridge_faq,20%,0.8,17.0,71.45819358461843,Reference,Schrödinger bridge (50 steps) + FAQ,nci 20%
+nci,schrodinger_bridge_faq,5%,14.000000000000002,22.6,82.4874101483488,Reference,Schrödinger bridge (50 steps) + FAQ,nci 5%
+nci,spectral,1 swap,0.0,0.4,0.6802139037433155,Reference,Spectral,nci 1 swap
+nci,spectral,10%,0.0,0.6,0.7555555555555555,Reference,Spectral,nci 10%
+nci,spectral,2%,0.0,0.0,0.028571428571428567,Reference,Spectral,nci 2%
+nci,spectral,20%,0.0,0.2,0.22857142857142854,Reference,Spectral,nci 20%
+nci,spectral,5%,0.0,0.2,0.44999999999999996,Reference,Spectral,nci 5%
+nci,spectral_anchor_search,1 swap,1.7999999999999998,4.6,54.50190678004733,Reference,Spectral scores + anchor search,nci 1 swap
+nci,spectral_anchor_search,10%,1.4000000000000001,3.8,43.13718961751951,Reference,Spectral scores + anchor search,nci 10%
+nci,spectral_anchor_search,2%,2.4,3.4000000000000004,56.12857884648872,Reference,Spectral scores + anchor search,nci 2%
+nci,spectral_anchor_search,20%,0.0,5.2,39.07301724581258,Reference,Spectral scores + anchor search,nci 20%
+nci,spectral_anchor_search,5%,2.1999999999999997,5.2,49.52747570108632,Reference,Spectral scores + anchor search,nci 5%
+nci,spectral_any_spectra,1 swap,2.6,4.3999999999999995,54.639736445990536,Reference,"Spectral, spectra not compared",nci 1 swap
+nci,spectral_any_spectra,10%,1.0,4.2,43.67058034360637,Reference,"Spectral, spectra not compared",nci 10%
+nci,spectral_any_spectra,2%,3.4000000000000004,5.0,55.63904574487159,Reference,"Spectral, spectra not compared",nci 2%
+nci,spectral_any_spectra,20%,0.0,3.2,39.627231085911376,Reference,"Spectral, spectra not compared",nci 20%
+nci,spectral_any_spectra,5%,2.6,4.3999999999999995,48.94306773873634,Reference,"Spectral, spectra not compared",nci 5%
+nci,spectral_normalized,1 swap,0.0,0.4,0.574331550802139,Reference,"Spectral, normalized graphs",nci 1 swap
+nci,spectral_normalized,10%,0.0,0.4,0.653968253968254,Reference,"Spectral, normalized graphs",nci 10%
+nci,spectral_normalized,2%,0.0,0.2,0.2,Reference,"Spectral, normalized graphs",nci 2%
+nci,spectral_normalized,20%,0.0,0.4,0.4,Reference,"Spectral, normalized graphs",nci 20%
+nci,spectral_normalized,5%,0.0,0.4,0.525,Reference,"Spectral, normalized graphs",nci 5%
+nci,spectral_score_network,1 swap,12.2,17.599999999999998,73.64291898631143,Reference,Spectral score network (no flow),nci 1 swap
+nci,spectral_score_network,10%,4.2,7.3999999999999995,61.29854627989276,Reference,Spectral score network (no flow),nci 10%
+nci,spectral_score_network,2%,13.200000000000001,17.0,73.49090080452689,Reference,Spectral score network (no flow),nci 2%
+nci,spectral_score_network,20%,0.2,7.3999999999999995,55.43357792565353,Reference,Spectral score network (no flow),nci 20%
+nci,spectral_score_network,5%,8.6,14.399999999999999,69.68128724896253,Reference,Spectral score network (no flow),nci 5%
+nci,spectral_score_network_anchor_search,1 swap,12.2,17.599999999999998,73.64291898631143,Reference,Spectral score network (no flow) + anchor search,nci 1 swap
+nci,spectral_score_network_anchor_search,10%,4.2,7.6,61.412831994178475,Reference,Spectral score network (no flow) + anchor search,nci 10%
+nci,spectral_score_network_anchor_search,2%,13.200000000000001,17.0,73.49090080452689,Reference,Spectral score network (no flow) + anchor search,nci 2%
+nci,spectral_score_network_anchor_search,20%,0.2,7.3999999999999995,55.43357792565353,Reference,Spectral score network (no flow) + anchor search,nci 20%
+nci,spectral_score_network_anchor_search,5%,8.6,14.6,69.73128724896253,Reference,Spectral score network (no flow) + anchor search,nci 5%
+nci,spectral_scores,1 swap,1.7999999999999998,4.2,54.276238330849466,Reference,Spectral scores,nci 1 swap
+nci,spectral_scores,10%,1.4000000000000001,3.4000000000000004,42.991157871487765,Reference,Spectral scores,nci 10%
+nci,spectral_scores,2%,2.4,3.4000000000000004,56.12857884648872,Reference,Spectral scores,nci 2%
+nci,spectral_scores,20%,0.0,5.2,39.07301724581258,Reference,Spectral scores,nci 20%
+nci,spectral_scores,5%,2.1999999999999997,5.0,49.452475701086314,Reference,Spectral scores,nci 5%
+nci,spectral_two_start_learned_flow,1 swap,2.0,5.4,70.47761557724156,Reference,"Spectral learned flow, two starts",nci 1 swap
+nci,spectral_two_start_learned_flow,10%,2.6,5.4,68.05978876239278,Reference,"Spectral learned flow, two starts",nci 10%
+nci,spectral_two_start_learned_flow,2%,1.6,3.2,69.75568576672127,Reference,"Spectral learned flow, two starts",nci 2%
+nci,spectral_two_start_learned_flow,20%,0.4,8.4,64.85076929468437,Reference,"Spectral learned flow, two starts",nci 20%
+nci,spectral_two_start_learned_flow,5%,1.4000000000000001,3.2,68.75806168570469,Reference,"Spectral learned flow, two starts",nci 5%
+polymer,anchor_supervised_score_network,1 swap,9.6,10.6,79.26047521730142,Hard families,Anchor-supervised score network (no flow),polymer 1 swap
+polymer,anchor_supervised_score_network,10%,0.2,1.0,44.92815568593921,Hard families,Anchor-supervised score network (no flow),polymer 10%
+polymer,anchor_supervised_score_network,2%,2.0,3.0,61.6119442962073,Hard families,Anchor-supervised score network (no flow),polymer 2%
+polymer,anchor_supervised_score_network,20%,0.0,1.2,41.00471964828324,Hard families,Anchor-supervised score network (no flow),polymer 20%
+polymer,anchor_supervised_score_network,5%,0.8,1.7999999999999998,50.388216242072524,Hard families,Anchor-supervised score network (no flow),polymer 5%
+polymer,anchor_supervised_score_network_anchor_search,1 swap,9.6,10.6,79.26047521730142,Hard families,Anchor-supervised score network (no flow) + anchor search,polymer 1 swap
+polymer,anchor_supervised_score_network_anchor_search,10%,0.2,1.0,44.92815568593921,Hard families,Anchor-supervised score network (no flow) + anchor search,polymer 10%
+polymer,anchor_supervised_score_network_anchor_search,2%,2.0,3.0,61.6119442962073,Hard families,Anchor-supervised score network (no flow) + anchor search,polymer 2%
+polymer,anchor_supervised_score_network_anchor_search,20%,0.0,1.2,41.00471964828324,Hard families,Anchor-supervised score network (no flow) + anchor search,polymer 20%
+polymer,anchor_supervised_score_network_anchor_search,5%,0.8,1.7999999999999998,50.388216242072524,Hard families,Anchor-supervised score network (no flow) + anchor search,polymer 5%
+polymer,assignment_flow,1 swap,7.199999999999999,8.200000000000001,81.39160790935205,Hard families,Assignment Flow,polymer 1 swap
+polymer,assignment_flow,10%,0.0,0.6,55.83543544671853,Hard families,Assignment Flow,polymer 10%
+polymer,assignment_flow,2%,2.4,3.5999999999999996,69.69066875053247,Hard families,Assignment Flow,polymer 2%
+polymer,assignment_flow,20%,0.0,1.4000000000000001,52.98510500507295,Hard families,Assignment Flow,polymer 20%
+polymer,assignment_flow,5%,0.8,1.6,60.11388823177634,Hard families,Assignment Flow,polymer 5%
+polymer,assignment_support,1 swap,7.3999999999999995,8.4,80.6835368978782,Hard families,"Assignment Flow, support only",polymer 1 swap
+polymer,assignment_support,10%,0.0,0.6,53.85154286476873,Hard families,"Assignment Flow, support only",polymer 10%
+polymer,assignment_support,2%,2.6,3.8,68.48986963254372,Hard families,"Assignment Flow, support only",polymer 2%
+polymer,assignment_support,20%,0.0,0.6,50.86561281372563,Hard families,"Assignment Flow, support only",polymer 20%
+polymer,assignment_support,5%,0.4,0.8,58.43988440170105,Hard families,"Assignment Flow, support only",polymer 5%
+polymer,bliss,1 swap,0.0,0.2,0.2,Hard families,Bliss,polymer 1 swap
+polymer,bliss,10%,0.0,0.0,0.0,Hard families,Bliss,polymer 10%
+polymer,bliss,2%,0.0,0.0,0.0,Hard families,Bliss,polymer 2%
+polymer,bliss,20%,0.0,0.0,0.0,Hard families,Bliss,polymer 20%
+polymer,bliss,5%,0.0,0.2,0.2,Hard families,Bliss,polymer 5%
+polymer,brockett_fixed_flow,1 swap,0.0,0.0,15.420850447921472,Hard families,Brockett flow (fixed),polymer 1 swap
+polymer,brockett_fixed_flow,10%,0.0,0.0,15.263303992125335,Hard families,Brockett flow (fixed),polymer 10%
+polymer,brockett_fixed_flow,2%,0.0,0.0,15.56636825903398,Hard families,Brockett flow (fixed),polymer 2%
+polymer,brockett_fixed_flow,20%,0.0,0.0,14.974231961777287,Hard families,Brockett flow (fixed),polymer 20%
+polymer,brockett_fixed_flow,5%,0.0,0.0,15.40439334771014,Hard families,Brockett flow (fixed),polymer 5%
+polymer,double_bracket_flow_matching,1 swap,0.0,0.2,4.113715746674728,Hard families,"Double-bracket flow matching, two starts",polymer 1 swap
+polymer,double_bracket_flow_matching,10%,0.0,0.0,3.753640756105718,Hard families,"Double-bracket flow matching, two starts",polymer 10%
+polymer,double_bracket_flow_matching,2%,0.0,0.0,3.807833610125358,Hard families,"Double-bracket flow matching, two starts",polymer 2%
+polymer,double_bracket_flow_matching,20%,0.0,0.0,3.7950717249590706,Hard families,"Double-bracket flow matching, two starts",polymer 20%
+polymer,double_bracket_flow_matching,5%,0.0,0.2,4.1603032751495395,Hard families,"Double-bracket flow matching, two starts",polymer 5%
+polymer,faq_10_starts,1 swap,1.2,2.4,77.70891709462111,Hard families,"FAQ, uniform start and 9 random starts",polymer 1 swap
+polymer,faq_10_starts,10%,1.2,2.4,73.89962466688725,Hard families,"FAQ, uniform start and 9 random starts",polymer 10%
+polymer,faq_10_starts,2%,1.4000000000000001,2.6,77.44264970501604,Hard families,"FAQ, uniform start and 9 random starts",polymer 2%
+polymer,faq_10_starts,20%,0.0,6.0,71.47791146038125,Hard families,"FAQ, uniform start and 9 random starts",polymer 20%
+polymer,faq_10_starts,5%,2.0,3.8,76.20698507916134,Hard families,"FAQ, uniform start and 9 random starts",polymer 5%
+polymer,faq_convex,1 swap,64.60000000000001,74.6,97.3056201180535,Hard families,"FAQ, convex-relaxation start",polymer 1 swap
+polymer,faq_convex,10%,3.0,6.800000000000001,78.2654866051559,Hard families,"FAQ, convex-relaxation start",polymer 10%
+polymer,faq_convex,2%,41.4,52.0,94.64174836317451,Hard families,"FAQ, convex-relaxation start",polymer 2%
+polymer,faq_convex,20%,0.4,8.4,72.0910679172163,Hard families,"FAQ, convex-relaxation start",polymer 20%
+polymer,faq_convex,5%,10.4,23.200000000000003,87.73055366814148,Hard families,"FAQ, convex-relaxation start",polymer 5%
+polymer,faq_spectral,1 swap,11.4,14.000000000000002,89.64217691169644,Hard families,"FAQ, spectral start",polymer 1 swap
+polymer,faq_spectral,10%,0.0,1.0,70.85372418285452,Hard families,"FAQ, spectral start",polymer 10%
+polymer,faq_spectral,2%,5.2,7.199999999999999,82.04108196261426,Hard families,"FAQ, spectral start",polymer 2%
+polymer,faq_spectral,20%,0.0,3.2,68.1028904469634,Hard families,"FAQ, spectral start",polymer 20%
+polymer,faq_spectral,5%,0.6,2.4,74.78370655858713,Hard families,"FAQ, spectral start",polymer 5%
+polymer,faq_uniform,1 swap,0.4,0.6,72.68894924615651,Hard families,"FAQ, uniform start",polymer 1 swap
+polymer,faq_uniform,10%,0.6,1.0,69.34672933364243,Hard families,"FAQ, uniform start",polymer 10%
+polymer,faq_uniform,2%,0.2,0.6,72.2852513914801,Hard families,"FAQ, uniform start",polymer 2%
+polymer,faq_uniform,20%,0.0,1.6,67.33975335675449,Hard families,"FAQ, uniform start",polymer 20%
+polymer,faq_uniform,5%,0.4,0.8,71.23180335962047,Hard families,"FAQ, uniform start",polymer 5%
+polymer,grampa,1 swap,0.0,0.0,31.10630877477834,Hard families,GRAMPA,polymer 1 swap
+polymer,grampa,10%,0.0,0.0,19.90317339928497,Hard families,GRAMPA,polymer 10%
+polymer,grampa,2%,0.2,0.2,25.037797073096215,Hard families,GRAMPA,polymer 2%
+polymer,grampa,20%,0.0,0.0,18.146136520815553,Hard families,GRAMPA,polymer 20%
+polymer,grampa,5%,0.0,0.2,21.748486051193414,Hard families,GRAMPA,polymer 5%
+polymer,klus_sahai_32,1 swap,0.0,0.2,3.9596335812705004,Hard families,Klus–Sahai (32 states),polymer 1 swap
+polymer,klus_sahai_32,10%,0.0,0.0,3.7127016495859597,Hard families,Klus–Sahai (32 states),polymer 10%
+polymer,klus_sahai_32,2%,0.0,0.0,3.633347501251788,Hard families,Klus–Sahai (32 states),polymer 2%
+polymer,klus_sahai_32,20%,0.0,0.0,3.7335339428853263,Hard families,Klus–Sahai (32 states),polymer 20%
+polymer,klus_sahai_32,5%,0.0,0.2,3.780558583797924,Hard families,Klus–Sahai (32 states),polymer 5%
+polymer,klus_sahai_4096,1 swap,0.0,0.2,3.9596335812705004,Hard families,"Klus–Sahai (4,096 states)",polymer 1 swap
+polymer,klus_sahai_4096,10%,0.0,0.0,3.7127016495859597,Hard families,"Klus–Sahai (4,096 states)",polymer 10%
+polymer,klus_sahai_4096,2%,0.0,0.0,3.633347501251788,Hard families,"Klus–Sahai (4,096 states)",polymer 2%
+polymer,klus_sahai_4096,20%,0.0,0.0,3.7335339428853263,Hard families,"Klus–Sahai (4,096 states)",polymer 20%
+polymer,klus_sahai_4096,5%,0.0,0.2,3.780558583797924,Hard families,"Klus–Sahai (4,096 states)",polymer 5%
+polymer,learned_flow_with_recovery,1 swap,0.2,0.4,37.95488952718258,Hard families,Learned flow + recovery network,polymer 1 swap
+polymer,learned_flow_with_recovery,10%,0.0,0.0,23.743232578562356,Hard families,Learned flow + recovery network,polymer 10%
+polymer,learned_flow_with_recovery,2%,0.4,0.4,35.38594684187004,Hard families,Learned flow + recovery network,polymer 2%
+polymer,learned_flow_with_recovery,20%,0.0,0.0,19.64315203990314,Hard families,Learned flow + recovery network,polymer 20%
+polymer,learned_flow_with_recovery,5%,0.2,0.6,29.55169440441964,Hard families,Learned flow + recovery network,polymer 5%
+polymer,nauty,1 swap,0.0,0.2,0.2,Hard families,Nauty,polymer 1 swap
+polymer,nauty,10%,0.0,0.0,0.0,Hard families,Nauty,polymer 10%
+polymer,nauty,2%,0.0,0.0,0.0,Hard families,Nauty,polymer 2%
+polymer,nauty,20%,0.0,0.0,0.0,Hard families,Nauty,polymer 20%
+polymer,nauty,5%,0.0,0.2,0.2,Hard families,Nauty,polymer 5%
+polymer,nonnegative_fixed_flow,1 swap,0.0,0.0,16.252958797110324,Hard families,Nonnegative flow (fixed),polymer 1 swap
+polymer,nonnegative_fixed_flow,10%,0.0,0.0,16.287037800747044,Hard families,Nonnegative flow (fixed),polymer 10%
+polymer,nonnegative_fixed_flow,2%,0.0,0.0,16.53171022860659,Hard families,Nonnegative flow (fixed),polymer 2%
+polymer,nonnegative_fixed_flow,20%,0.0,0.0,16.121718182753305,Hard families,Nonnegative flow (fixed),polymer 20%
+polymer,nonnegative_fixed_flow,5%,0.0,0.0,16.149563337388855,Hard families,Nonnegative flow (fixed),polymer 5%
+polymer,proximal_coset_flow,1 swap,54.2,62.6,95.67143112367395,Hard families,Proximal Coset Flow,polymer 1 swap
+polymer,proximal_coset_flow,10%,0.8,3.8,58.185070031581034,Hard families,Proximal Coset Flow,polymer 10%
+polymer,proximal_coset_flow,2%,23.599999999999998,31.4,84.9795671229754,Hard families,Proximal Coset Flow,polymer 2%
+polymer,proximal_coset_flow,20%,0.0,2.8000000000000003,51.457451288433234,Hard families,Proximal Coset Flow,polymer 20%
+polymer,proximal_coset_flow,5%,4.2,7.8,68.40497306580777,Hard families,Proximal Coset Flow,polymer 5%
+polymer,quadratic_cayley_flow,1 swap,8.0,9.0,87.83023959918711,Hard families,"Cayley Flow, quadratic control",polymer 1 swap
+polymer,quadratic_cayley_flow,10%,0.4,1.2,67.22526521318511,Hard families,"Cayley Flow, quadratic control",polymer 10%
+polymer,quadratic_cayley_flow,2%,3.4000000000000004,5.0,80.53453278293627,Hard families,"Cayley Flow, quadratic control",polymer 2%
+polymer,quadratic_cayley_flow,20%,0.2,2.4,63.605651953638684,Hard families,"Cayley Flow, quadratic control",polymer 20%
+polymer,quadratic_cayley_flow,5%,0.8,1.7999999999999998,72.25369595274921,Hard families,"Cayley Flow, quadratic control",polymer 5%
+polymer,recovery_network,1 swap,0.2,0.2,39.33943664963874,Hard families,Recovery network (no flow),polymer 1 swap
+polymer,recovery_network,10%,0.0,0.0,20.152353904460607,Hard families,Recovery network (no flow),polymer 10%
+polymer,recovery_network,2%,0.0,0.2,34.96652914510763,Hard families,Recovery network (no flow),polymer 2%
+polymer,recovery_network,20%,0.0,0.0,16.0078456242599,Hard families,Recovery network (no flow),polymer 20%
+polymer,recovery_network,5%,0.0,0.4,26.52352874226968,Hard families,Recovery network (no flow),polymer 5%
+polymer,robust_cayley_flow,1 swap,7.6,9.0,88.57718625917795,Hard families,Robust Cayley Flow,polymer 1 swap
+polymer,robust_cayley_flow,10%,0.4,1.2,67.82031849458755,Hard families,Robust Cayley Flow,polymer 10%
+polymer,robust_cayley_flow,2%,3.8,4.8,81.72300047580634,Hard families,Robust Cayley Flow,polymer 2%
+polymer,robust_cayley_flow,20%,0.2,2.4,64.22904516294,Hard families,Robust Cayley Flow,polymer 20%
+polymer,robust_cayley_flow,5%,1.4000000000000001,2.1999999999999997,73.3580854798098,Hard families,Robust Cayley Flow,polymer 5%
+polymer,schrodinger_bridge,1 swap,0.2,0.4,66.68551114115252,Hard families,Schrödinger bridge (50 steps),polymer 1 swap
+polymer,schrodinger_bridge,10%,0.0,0.2,17.301150325565317,Hard families,Schrödinger bridge (50 steps),polymer 10%
+polymer,schrodinger_bridge,2%,0.0,0.6,47.071070264552084,Hard families,Schrödinger bridge (50 steps),polymer 2%
+polymer,schrodinger_bridge,20%,0.0,0.2,11.76687990404889,Hard families,Schrödinger bridge (50 steps),polymer 20%
+polymer,schrodinger_bridge,5%,0.2,0.6,28.02495195986704,Hard families,Schrödinger bridge (50 steps),polymer 5%
+polymer,schrodinger_bridge_1_step,1 swap,0.0,0.2,38.657865102827635,Hard families,Schrödinger bridge (1 step),polymer 1 swap
+polymer,schrodinger_bridge_1_step,10%,0.0,0.0,9.626706395836703,Hard families,Schrödinger bridge (1 step),polymer 10%
+polymer,schrodinger_bridge_1_step,2%,0.0,0.0,25.431685023773703,Hard families,Schrödinger bridge (1 step),polymer 2%
+polymer,schrodinger_bridge_1_step,20%,0.0,0.2,7.23197149625584,Hard families,Schrödinger bridge (1 step),polymer 20%
+polymer,schrodinger_bridge_1_step,5%,0.0,0.2,15.097884148299828,Hard families,Schrödinger bridge (1 step),polymer 5%
+polymer,schrodinger_bridge_1_step_faq,1 swap,2.0,3.0,83.66384346538437,Hard families,Schrödinger bridge (1 step) + FAQ,polymer 1 swap
+polymer,schrodinger_bridge_1_step_faq,10%,0.6,1.7999999999999998,72.0021068015678,Hard families,Schrödinger bridge (1 step) + FAQ,polymer 10%
+polymer,schrodinger_bridge_1_step_faq,2%,1.4000000000000001,2.8000000000000003,80.41443807674848,Hard families,Schrödinger bridge (1 step) + FAQ,polymer 2%
+polymer,schrodinger_bridge_1_step_faq,20%,0.0,3.0,68.79074360032094,Hard families,Schrödinger bridge (1 step) + FAQ,polymer 20%
+polymer,schrodinger_bridge_1_step_faq,5%,0.6,2.1999999999999997,76.00828117986947,Hard families,Schrödinger bridge (1 step) + FAQ,polymer 5%
+polymer,schrodinger_bridge_faq,1 swap,2.0,3.2,86.6591655036682,Hard families,Schrödinger bridge (50 steps) + FAQ,polymer 1 swap
+polymer,schrodinger_bridge_faq,10%,0.6,1.4000000000000001,72.652321267711,Hard families,Schrödinger bridge (50 steps) + FAQ,polymer 10%
+polymer,schrodinger_bridge_faq,2%,1.6,3.5999999999999996,82.43059520942974,Hard families,Schrödinger bridge (50 steps) + FAQ,polymer 2%
+polymer,schrodinger_bridge_faq,20%,0.0,3.8,69.07879761823264,Hard families,Schrödinger bridge (50 steps) + FAQ,polymer 20%
+polymer,schrodinger_bridge_faq,5%,1.2,3.0,77.06468276206522,Hard families,Schrödinger bridge (50 steps) + FAQ,polymer 5%
+polymer,spectral,1 swap,0.0,0.2,0.2,Hard families,Spectral,polymer 1 swap
+polymer,spectral,10%,0.0,0.0,0.0,Hard families,Spectral,polymer 10%
+polymer,spectral,2%,0.0,0.0,0.0,Hard families,Spectral,polymer 2%
+polymer,spectral,20%,0.0,0.0,0.0,Hard families,Spectral,polymer 20%
+polymer,spectral,5%,0.0,0.0,0.16363636363636366,Hard families,Spectral,polymer 5%
+polymer,spectral_anchor_search,1 swap,1.2,1.6,58.77089986382422,Hard families,Spectral scores + anchor search,polymer 1 swap
+polymer,spectral_anchor_search,10%,0.0,0.0,23.683946770894913,Hard families,Spectral scores + anchor search,polymer 10%
+polymer,spectral_anchor_search,2%,0.8,1.2,38.379534692731475,Hard families,Spectral scores + anchor search,polymer 2%
+polymer,spectral_anchor_search,20%,0.0,0.2,22.360408422175027,Hard families,Spectral scores + anchor search,polymer 20%
+polymer,spectral_anchor_search,5%,0.2,0.4,27.398292863426672,Hard families,Spectral scores + anchor search,polymer 5%
+polymer,spectral_any_spectra,1 swap,1.0,1.2,58.28094546746184,Hard families,"Spectral, spectra not compared",polymer 1 swap
+polymer,spectral_any_spectra,10%,0.0,0.0,24.100940437821176,Hard families,"Spectral, spectra not compared",polymer 10%
+polymer,spectral_any_spectra,2%,0.6,0.8,38.2059512526951,Hard families,"Spectral, spectra not compared",polymer 2%
+polymer,spectral_any_spectra,20%,0.0,0.6,22.3330293614488,Hard families,"Spectral, spectra not compared",polymer 20%
+polymer,spectral_any_spectra,5%,0.6,1.0,26.762853134581576,Hard families,"Spectral, spectra not compared",polymer 5%
+polymer,spectral_normalized,1 swap,0.0,0.2,0.2,Hard families,"Spectral, normalized graphs",polymer 1 swap
+polymer,spectral_normalized,10%,0.0,0.0,0.0,Hard families,"Spectral, normalized graphs",polymer 10%
+polymer,spectral_normalized,2%,0.0,0.0,0.0,Hard families,"Spectral, normalized graphs",polymer 2%
+polymer,spectral_normalized,20%,0.0,0.0,0.0,Hard families,"Spectral, normalized graphs",polymer 20%
+polymer,spectral_normalized,5%,0.0,0.2,0.18181818181818182,Hard families,"Spectral, normalized graphs",polymer 5%
+polymer,spectral_score_network,1 swap,4.6,6.0,76.55215912691264,Hard families,Spectral score network (no flow),polymer 1 swap
+polymer,spectral_score_network,10%,0.2,1.2,44.13645298024899,Hard families,Spectral score network (no flow),polymer 10%
+polymer,spectral_score_network,2%,3.8,5.0,60.429154929976605,Hard families,Spectral score network (no flow),polymer 2%
+polymer,spectral_score_network,20%,0.0,1.2,38.99388220699432,Hard families,Spectral score network (no flow),polymer 20%
+polymer,spectral_score_network,5%,0.8,2.0,49.57284379933945,Hard families,Spectral score network (no flow),polymer 5%
+polymer,spectral_score_network_anchor_search,1 swap,4.6,6.0,76.55215912691264,Hard families,Spectral score network (no flow) + anchor search,polymer 1 swap
+polymer,spectral_score_network_anchor_search,10%,0.2,1.2,44.13645298024899,Hard families,Spectral score network (no flow) + anchor search,polymer 10%
+polymer,spectral_score_network_anchor_search,2%,3.8,5.0,60.429154929976605,Hard families,Spectral score network (no flow) + anchor search,polymer 2%
+polymer,spectral_score_network_anchor_search,20%,0.0,1.2,38.99388220699432,Hard families,Spectral score network (no flow) + anchor search,polymer 20%
+polymer,spectral_score_network_anchor_search,5%,0.8,2.0,49.57284379933945,Hard families,Spectral score network (no flow) + anchor search,polymer 5%
+polymer,spectral_scores,1 swap,1.2,1.6,58.77089986382422,Hard families,Spectral scores,polymer 1 swap
+polymer,spectral_scores,10%,0.0,0.0,23.683946770894913,Hard families,Spectral scores,polymer 10%
+polymer,spectral_scores,2%,0.8,1.2,38.379534692731475,Hard families,Spectral scores,polymer 2%
+polymer,spectral_scores,20%,0.0,0.2,22.360408422175027,Hard families,Spectral scores,polymer 20%
+polymer,spectral_scores,5%,0.2,0.4,27.380111045244853,Hard families,Spectral scores,polymer 5%
+polymer,spectral_two_start_learned_flow,1 swap,0.0,0.2,46.05133829166601,Hard families,"Spectral learned flow, two starts",polymer 1 swap
+polymer,spectral_two_start_learned_flow,10%,0.0,0.0,43.82917617729522,Hard families,"Spectral learned flow, two starts",polymer 10%
+polymer,spectral_two_start_learned_flow,2%,0.0,0.0,45.70577565620097,Hard families,"Spectral learned flow, two starts",polymer 2%
+polymer,spectral_two_start_learned_flow,20%,0.0,0.2,42.10100082665858,Hard families,"Spectral learned flow, two starts",polymer 20%
+polymer,spectral_two_start_learned_flow,5%,0.0,0.2,45.01656232392252,Hard families,"Spectral learned flow, two starts",polymer 5%
+nci,anchor_supervised_score_network,1 swap,15.2,22.8,75.43016261412563,Hard families,Anchor-supervised score network (no flow),nci 1 swap
+nci,anchor_supervised_score_network,10%,5.0,9.2,62.34407143412148,Hard families,Anchor-supervised score network (no flow),nci 10%
+nci,anchor_supervised_score_network,2%,12.8,17.599999999999998,76.22322884765114,Hard families,Anchor-supervised score network (no flow),nci 2%
+nci,anchor_supervised_score_network,20%,0.4,10.0,56.698907189374204,Hard families,Anchor-supervised score network (no flow),nci 20%
+nci,anchor_supervised_score_network,5%,11.0,17.599999999999998,71.5210890213934,Hard families,Anchor-supervised score network (no flow),nci 5%
+nci,anchor_supervised_score_network_anchor_search,1 swap,15.2,23.0,75.45369202589035,Hard families,Anchor-supervised score network (no flow) + anchor search,nci 1 swap
+nci,anchor_supervised_score_network_anchor_search,10%,5.0,9.4,62.42978571983577,Hard families,Anchor-supervised score network (no flow) + anchor search,nci 10%
+nci,anchor_supervised_score_network_anchor_search,2%,12.8,17.599999999999998,76.22322884765114,Hard families,Anchor-supervised score network (no flow) + anchor search,nci 2%
+nci,anchor_supervised_score_network_anchor_search,20%,0.4,10.0,56.698907189374204,Hard families,Anchor-supervised score network (no flow) + anchor search,nci 20%
+nci,anchor_supervised_score_network_anchor_search,5%,11.0,17.8,71.57108902139339,Hard families,Anchor-supervised score network (no flow) + anchor search,nci 5%
+nci,assignment_flow,1 swap,12.2,19.8,77.3217232573742,Hard families,Assignment Flow,nci 1 swap
+nci,assignment_flow,10%,3.5999999999999996,8.6,66.69592731016154,Hard families,Assignment Flow,nci 10%
+nci,assignment_flow,2%,13.0,18.6,77.88113586584514,Hard families,Assignment Flow,nci 2%
+nci,assignment_flow,20%,0.8,11.4,60.62030337278711,Hard families,Assignment Flow,nci 20%
+nci,assignment_flow,5%,9.0,16.0,73.9342377599172,Hard families,Assignment Flow,nci 5%
+nci,assignment_support,1 swap,10.2,16.8,75.28751658467158,Hard families,"Assignment Flow, support only",nci 1 swap
+nci,assignment_support,10%,3.4000000000000004,8.0,64.06646072418413,Hard families,"Assignment Flow, support only",nci 10%
+nci,assignment_support,2%,10.4,13.4,76.04835129810253,Hard families,"Assignment Flow, support only",nci 2%
+nci,assignment_support,20%,0.2,9.6,58.92212217403669,Hard families,"Assignment Flow, support only",nci 20%
+nci,assignment_support,5%,7.3999999999999995,13.4,71.31731651803133,Hard families,"Assignment Flow, support only",nci 5%
+nci,bliss,1 swap,0.0,0.8,0.8,Hard families,Bliss,nci 1 swap
+nci,bliss,10%,0.0,0.8,0.8,Hard families,Bliss,nci 10%
+nci,bliss,2%,0.0,0.2,0.2,Hard families,Bliss,nci 2%
+nci,bliss,20%,0.0,0.4,0.4,Hard families,Bliss,nci 20%
+nci,bliss,5%,0.0,0.6,0.6,Hard families,Bliss,nci 5%
+nci,brockett_fixed_flow,1 swap,0.2,0.2,28.126094394236823,Hard families,Brockett flow (fixed),nci 1 swap
+nci,brockett_fixed_flow,10%,0.0,0.0,28.098517956159824,Hard families,Brockett flow (fixed),nci 10%
+nci,brockett_fixed_flow,2%,0.0,0.0,28.031135787039712,Hard families,Brockett flow (fixed),nci 2%
+nci,brockett_fixed_flow,20%,0.0,0.2,27.939944787016653,Hard families,Brockett flow (fixed),nci 20%
+nci,brockett_fixed_flow,5%,0.0,0.0,28.693231486745464,Hard families,Brockett flow (fixed),nci 5%
+nci,double_bracket_flow_matching,1 swap,0.0,0.8,14.005711355464198,Hard families,"Double-bracket flow matching, two starts",nci 1 swap
+nci,double_bracket_flow_matching,10%,0.0,0.8,14.254179211983848,Hard families,"Double-bracket flow matching, two starts",nci 10%
+nci,double_bracket_flow_matching,2%,0.0,0.2,13.430117924149352,Hard families,"Double-bracket flow matching, two starts",nci 2%
+nci,double_bracket_flow_matching,20%,0.0,0.6,14.099582894085454,Hard families,"Double-bracket flow matching, two starts",nci 20%
+nci,double_bracket_flow_matching,5%,0.0,0.6,13.801599835291183,Hard families,"Double-bracket flow matching, two starts",nci 5%
+nci,faq_10_starts,1 swap,14.2,25.6,84.78039686420169,Hard families,"FAQ, uniform start and 9 random starts",nci 1 swap
+nci,faq_10_starts,10%,12.0,24.0,81.33297920164092,Hard families,"FAQ, uniform start and 9 random starts",nci 10%
+nci,faq_10_starts,2%,14.6,23.0,84.65522247995783,Hard families,"FAQ, uniform start and 9 random starts",nci 2%
+nci,faq_10_starts,20%,1.2,39.0,76.73868046101705,Hard families,"FAQ, uniform start and 9 random starts",nci 20%
+nci,faq_10_starts,5%,14.399999999999999,24.4,83.87555210496525,Hard families,"FAQ, uniform start and 9 random starts",nci 5%
+nci,faq_convex,1 swap,51.800000000000004,72.39999999999999,92.15424150762036,Hard families,"FAQ, convex-relaxation start",nci 1 swap
+nci,faq_convex,10%,14.799999999999999,36.199999999999996,82.974446623954,Hard families,"FAQ, convex-relaxation start",nci 10%
+nci,faq_convex,2%,54.400000000000006,69.6,91.90738257771883,Hard families,"FAQ, convex-relaxation start",nci 2%
+nci,faq_convex,20%,1.0,33.6,74.9430563622303,Hard families,"FAQ, convex-relaxation start",nci 20%
+nci,faq_convex,5%,42.0,62.0,90.22713937811419,Hard families,"FAQ, convex-relaxation start",nci 5%
+nci,faq_spectral,1 swap,15.8,24.8,84.2886451527096,Hard families,"FAQ, spectral start",nci 1 swap
+nci,faq_spectral,10%,4.6,11.0,75.51417691378843,Hard families,"FAQ, spectral start",nci 10%
+nci,faq_spectral,2%,19.2,25.6,84.31153799279187,Hard families,"FAQ, spectral start",nci 2%
+nci,faq_spectral,20%,1.0,18.6,71.19824872670152,Hard families,"FAQ, spectral start",nci 20%
+nci,faq_spectral,5%,14.2,22.0,81.80131111775137,Hard families,"FAQ, spectral start",nci 5%
+nci,faq_uniform,1 swap,4.3999999999999995,9.2,74.95014578852334,Hard families,"FAQ, uniform start",nci 1 swap
+nci,faq_uniform,10%,2.6,6.800000000000001,71.79142501072862,Hard families,"FAQ, uniform start",nci 10%
+nci,faq_uniform,2%,4.0,7.000000000000001,74.72376387409476,Hard families,"FAQ, uniform start",nci 2%
+nci,faq_uniform,20%,0.8,16.2,70.03136686954593,Hard families,"FAQ, uniform start",nci 20%
+nci,faq_uniform,5%,3.4000000000000004,7.000000000000001,73.74033323592637,Hard families,"FAQ, uniform start",nci 5%
+nci,grampa,1 swap,0.2,0.8,38.09441561213007,Hard families,GRAMPA,nci 1 swap
+nci,grampa,10%,0.6,1.0,30.715784767269362,Hard families,GRAMPA,nci 10%
+nci,grampa,2%,0.2,0.8,38.08868324867772,Hard families,GRAMPA,nci 2%
+nci,grampa,20%,0.2,1.2,29.135990954213987,Hard families,GRAMPA,nci 20%
+nci,grampa,5%,0.8,1.7999999999999998,36.36586625294646,Hard families,GRAMPA,nci 5%
+nci,klus_sahai_32,1 swap,0.0,0.8,12.682649405829045,Hard families,Klus–Sahai (32 states),nci 1 swap
+nci,klus_sahai_32,10%,0.0,0.8,12.61241856031971,Hard families,Klus–Sahai (32 states),nci 10%
+nci,klus_sahai_32,2%,0.0,0.2,12.35406982577244,Hard families,Klus–Sahai (32 states),nci 2%
+nci,klus_sahai_32,20%,0.0,0.4,12.651967879881227,Hard families,Klus–Sahai (32 states),nci 20%
+nci,klus_sahai_32,5%,0.0,0.6,12.412234576605732,Hard families,Klus–Sahai (32 states),nci 5%
+nci,klus_sahai_4096,1 swap,0.0,0.8,12.682649405829045,Hard families,"Klus–Sahai (4,096 states)",nci 1 swap
+nci,klus_sahai_4096,10%,0.0,0.8,12.61241856031971,Hard families,"Klus–Sahai (4,096 states)",nci 10%
+nci,klus_sahai_4096,2%,0.0,0.2,12.35406982577244,Hard families,"Klus–Sahai (4,096 states)",nci 2%
+nci,klus_sahai_4096,20%,0.0,0.4,12.651967879881227,Hard families,"Klus–Sahai (4,096 states)",nci 20%
+nci,klus_sahai_4096,5%,0.0,0.6,12.412234576605732,Hard families,"Klus–Sahai (4,096 states)",nci 5%
+nci,learned_flow_with_recovery,1 swap,0.8,1.6,52.1313915712762,Hard families,Learned flow + recovery network,nci 1 swap
+nci,learned_flow_with_recovery,10%,1.2,3.2,42.698857179369334,Hard families,Learned flow + recovery network,nci 10%
+nci,learned_flow_with_recovery,2%,2.4,3.2,54.31944689100373,Hard families,Learned flow + recovery network,nci 2%
+nci,learned_flow_with_recovery,20%,0.4,3.5999999999999996,37.01684969400279,Hard families,Learned flow + recovery network,nci 20%
+nci,learned_flow_with_recovery,5%,2.6,4.6,51.407725776089144,Hard families,Learned flow + recovery network,nci 5%
+nci,nauty,1 swap,0.0,0.8,0.8,Hard families,Nauty,nci 1 swap
+nci,nauty,10%,0.0,0.8,0.8,Hard families,Nauty,nci 10%
+nci,nauty,2%,0.0,0.2,0.2,Hard families,Nauty,nci 2%
+nci,nauty,20%,0.0,0.4,0.4,Hard families,Nauty,nci 20%
+nci,nauty,5%,0.0,0.6,0.6,Hard families,Nauty,nci 5%
+nci,nonnegative_fixed_flow,1 swap,0.0,0.0,29.828625663487152,Hard families,Nonnegative flow (fixed),nci 1 swap
+nci,nonnegative_fixed_flow,10%,0.0,0.0,29.14570421136554,Hard families,Nonnegative flow (fixed),nci 10%
+nci,nonnegative_fixed_flow,2%,0.0,0.0,28.712550418083193,Hard families,Nonnegative flow (fixed),nci 2%
+nci,nonnegative_fixed_flow,20%,0.0,0.4,28.75553225871743,Hard families,Nonnegative flow (fixed),nci 20%
+nci,nonnegative_fixed_flow,5%,0.0,0.0,29.89443671845179,Hard families,Nonnegative flow (fixed),nci 5%
+nci,proximal_coset_flow,1 swap,49.8,70.8,91.68595326454417,Hard families,Proximal Coset Flow,nci 1 swap
+nci,proximal_coset_flow,10%,10.4,25.6,76.28189366443577,Hard families,Proximal Coset Flow,nci 10%
+nci,proximal_coset_flow,2%,53.2,69.0,91.28299576193069,Hard families,Proximal Coset Flow,nci 2%
+nci,proximal_coset_flow,20%,0.2,17.0,66.78596062555093,Hard families,Proximal Coset Flow,nci 20%
+nci,proximal_coset_flow,5%,40.6,59.8,88.59487803221408,Hard families,Proximal Coset Flow,nci 5%
+nci,quadratic_cayley_flow,1 swap,14.799999999999999,22.8,84.74034335388161,Hard families,"Cayley Flow, quadratic control",nci 1 swap
+nci,quadratic_cayley_flow,10%,4.6,12.8,75.15413631350584,Hard families,"Cayley Flow, quadratic control",nci 10%
+nci,quadratic_cayley_flow,2%,14.000000000000002,20.4,84.2021723915802,Hard families,"Cayley Flow, quadratic control",nci 2%
+nci,quadratic_cayley_flow,20%,1.2,18.6,69.91951450178665,Hard families,"Cayley Flow, quadratic control",nci 20%
+nci,quadratic_cayley_flow,5%,10.4,18.0,81.33480043198034,Hard families,"Cayley Flow, quadratic control",nci 5%
+nci,recovery_network,1 swap,1.0,1.7999999999999998,50.838986165530365,Hard families,Recovery network (no flow),nci 1 swap
+nci,recovery_network,10%,1.0,2.0,39.671929412123305,Hard families,Recovery network (no flow),nci 10%
+nci,recovery_network,2%,0.8,1.2,50.43388270115098,Hard families,Recovery network (no flow),nci 2%
+nci,recovery_network,20%,0.0,2.0,33.033043889665905,Hard families,Recovery network (no flow),nci 20%
+nci,recovery_network,5%,1.0,2.1999999999999997,48.17711578633541,Hard families,Recovery network (no flow),nci 5%
+nci,robust_cayley_flow,1 swap,11.799999999999999,20.4,84.1505825603595,Hard families,Robust Cayley Flow,nci 1 swap
+nci,robust_cayley_flow,10%,5.2,12.0,74.70833094644858,Hard families,Robust Cayley Flow,nci 10%
+nci,robust_cayley_flow,2%,13.200000000000001,19.8,84.21094424891464,Hard families,Robust Cayley Flow,nci 2%
+nci,robust_cayley_flow,20%,1.4000000000000001,14.799999999999999,69.33107472691368,Hard families,Robust Cayley Flow,nci 20%
+nci,robust_cayley_flow,5%,10.4,17.8,80.87493567742864,Hard families,Robust Cayley Flow,nci 5%
+nci,schrodinger_bridge,1 swap,1.6,3.2,50.560872459262676,Hard families,Schrödinger bridge (50 steps),nci 1 swap
+nci,schrodinger_bridge,10%,0.8,2.6,35.927070563558495,Hard families,Schrödinger bridge (50 steps),nci 10%
+nci,schrodinger_bridge,2%,1.0,2.4,49.91338946311938,Hard families,Schrödinger bridge (50 steps),nci 2%
+nci,schrodinger_bridge,20%,0.0,1.6,26.64784022729856,Hard families,Schrödinger bridge (50 steps),nci 20%
+nci,schrodinger_bridge,5%,1.6,3.0,45.13383432265543,Hard families,Schrödinger bridge (50 steps),nci 5%
+nci,schrodinger_bridge_1_step,1 swap,0.0,1.0,30.38999651429206,Hard families,Schrödinger bridge (1 step),nci 1 swap
+nci,schrodinger_bridge_1_step,10%,0.0,0.6,22.967652594728715,Hard families,Schrödinger bridge (1 step),nci 10%
+nci,schrodinger_bridge_1_step,2%,0.0,0.8,30.45607781137504,Hard families,Schrödinger bridge (1 step),nci 2%
+nci,schrodinger_bridge_1_step,20%,0.0,0.4,18.49026573127903,Hard families,Schrödinger bridge (1 step),nci 20%
+nci,schrodinger_bridge_1_step,5%,0.0,0.4,27.232436786234445,Hard families,Schrödinger bridge (1 step),nci 5%
+nci,schrodinger_bridge_1_step_faq,1 swap,8.6,15.2,81.18799807291404,Hard families,Schrödinger bridge (1 step) + FAQ,nci 1 swap
+nci,schrodinger_bridge_1_step_faq,10%,5.2,11.799999999999999,75.95065767167736,Hard families,Schrödinger bridge (1 step) + FAQ,nci 10%
+nci,schrodinger_bridge_1_step_faq,2%,10.0,15.0,81.27293871455372,Hard families,Schrödinger bridge (1 step) + FAQ,nci 2%
+nci,schrodinger_bridge_1_step_faq,20%,0.6,14.399999999999999,70.69026527246042,Hard families,Schrödinger bridge (1 step) + FAQ,nci 20%
+nci,schrodinger_bridge_1_step_faq,5%,13.0,18.8,79.6670113919907,Hard families,Schrödinger bridge (1 step) + FAQ,nci 5%
+nci,schrodinger_bridge_faq,1 swap,13.8,22.6,83.8930851618694,Hard families,Schrödinger bridge (50 steps) + FAQ,nci 1 swap
+nci,schrodinger_bridge_faq,10%,5.6000000000000005,13.8,76.7086378841184,Hard families,Schrödinger bridge (50 steps) + FAQ,nci 10%
+nci,schrodinger_bridge_faq,2%,15.0,20.599999999999998,83.56853806917415,Hard families,Schrödinger bridge (50 steps) + FAQ,nci 2%
+nci,schrodinger_bridge_faq,20%,0.6,19.0,71.61741528413226,Hard families,Schrödinger bridge (50 steps) + FAQ,nci 20%
+nci,schrodinger_bridge_faq,5%,11.200000000000001,17.8,81.06925906273763,Hard families,Schrödinger bridge (50 steps) + FAQ,nci 5%
+nci,spectral,1 swap,0.0,0.4,0.6802139037433155,Hard families,Spectral,nci 1 swap
+nci,spectral,10%,0.0,0.6,0.7555555555555555,Hard families,Spectral,nci 10%
+nci,spectral,2%,0.0,0.0,0.028571428571428567,Hard families,Spectral,nci 2%
+nci,spectral,20%,0.0,0.2,0.22857142857142854,Hard families,Spectral,nci 20%
+nci,spectral,5%,0.0,0.2,0.44999999999999996,Hard families,Spectral,nci 5%
+nci,spectral_anchor_search,1 swap,1.7999999999999998,4.6,54.50190678004733,Hard families,Spectral scores + anchor search,nci 1 swap
+nci,spectral_anchor_search,10%,1.4000000000000001,3.8,43.13718961751951,Hard families,Spectral scores + anchor search,nci 10%
+nci,spectral_anchor_search,2%,2.4,3.4000000000000004,56.12857884648872,Hard families,Spectral scores + anchor search,nci 2%
+nci,spectral_anchor_search,20%,0.0,5.2,39.07301724581258,Hard families,Spectral scores + anchor search,nci 20%
+nci,spectral_anchor_search,5%,2.1999999999999997,5.2,49.52747570108632,Hard families,Spectral scores + anchor search,nci 5%
+nci,spectral_any_spectra,1 swap,2.6,4.3999999999999995,54.639736445990536,Hard families,"Spectral, spectra not compared",nci 1 swap
+nci,spectral_any_spectra,10%,1.0,4.2,43.67058034360637,Hard families,"Spectral, spectra not compared",nci 10%
+nci,spectral_any_spectra,2%,3.4000000000000004,5.0,55.63904574487159,Hard families,"Spectral, spectra not compared",nci 2%
+nci,spectral_any_spectra,20%,0.0,3.2,39.627231085911376,Hard families,"Spectral, spectra not compared",nci 20%
+nci,spectral_any_spectra,5%,2.6,4.3999999999999995,48.94306773873634,Hard families,"Spectral, spectra not compared",nci 5%
+nci,spectral_normalized,1 swap,0.0,0.4,0.574331550802139,Hard families,"Spectral, normalized graphs",nci 1 swap
+nci,spectral_normalized,10%,0.0,0.4,0.653968253968254,Hard families,"Spectral, normalized graphs",nci 10%
+nci,spectral_normalized,2%,0.0,0.2,0.2,Hard families,"Spectral, normalized graphs",nci 2%
+nci,spectral_normalized,20%,0.0,0.4,0.4,Hard families,"Spectral, normalized graphs",nci 20%
+nci,spectral_normalized,5%,0.0,0.4,0.525,Hard families,"Spectral, normalized graphs",nci 5%
+nci,spectral_score_network,1 swap,14.799999999999999,22.6,76.86626703961731,Hard families,Spectral score network (no flow),nci 1 swap
+nci,spectral_score_network,10%,5.0,8.799999999999999,62.88217206786262,Hard families,Spectral score network (no flow),nci 10%
+nci,spectral_score_network,2%,15.2,20.0,77.4097813220082,Hard families,Spectral score network (no flow),nci 2%
+nci,spectral_score_network,20%,0.0,9.6,56.555832098121826,Hard families,Spectral score network (no flow),nci 20%
+nci,spectral_score_network,5%,11.4,19.6,72.7702379322271,Hard families,Spectral score network (no flow),nci 5%
+nci,spectral_score_network_anchor_search,1 swap,14.799999999999999,22.8,76.88979645138203,Hard families,Spectral score network (no flow) + anchor search,nci 1 swap
+nci,spectral_score_network_anchor_search,10%,5.0,9.0,62.96788635357691,Hard families,Spectral score network (no flow) + anchor search,nci 10%
+nci,spectral_score_network_anchor_search,2%,15.2,20.0,77.4097813220082,Hard families,Spectral score network (no flow) + anchor search,nci 2%
+nci,spectral_score_network_anchor_search,20%,0.0,9.6,56.555832098121826,Hard families,Spectral score network (no flow) + anchor search,nci 20%
+nci,spectral_score_network_anchor_search,5%,11.4,19.8,72.8202379322271,Hard families,Spectral score network (no flow) + anchor search,nci 5%
+nci,spectral_scores,1 swap,1.7999999999999998,4.2,54.276238330849466,Hard families,Spectral scores,nci 1 swap
+nci,spectral_scores,10%,1.4000000000000001,3.4000000000000004,42.991157871487765,Hard families,Spectral scores,nci 10%
+nci,spectral_scores,2%,2.4,3.4000000000000004,56.12857884648872,Hard families,Spectral scores,nci 2%
+nci,spectral_scores,20%,0.0,5.2,39.07301724581258,Hard families,Spectral scores,nci 20%
+nci,spectral_scores,5%,2.1999999999999997,5.0,49.452475701086314,Hard families,Spectral scores,nci 5%
+nci,spectral_two_start_learned_flow,1 swap,0.0,1.0,54.18499842118636,Hard families,"Spectral learned flow, two starts",nci 1 swap
+nci,spectral_two_start_learned_flow,10%,0.0,1.4000000000000001,53.00931668107535,Hard families,"Spectral learned flow, two starts",nci 10%
+nci,spectral_two_start_learned_flow,2%,0.2,1.0,54.07120940028975,Hard families,"Spectral learned flow, two starts",nci 2%
+nci,spectral_two_start_learned_flow,20%,0.0,2.1999999999999997,51.542655655705694,Hard families,"Spectral learned flow, two starts",nci 20%
+nci,spectral_two_start_learned_flow,5%,0.0,0.8,53.80550847560804,Hard families,"Spectral learned flow, two starts",nci 5%
+nci,anchor4,1 swap,2.0,6.2,55.9591969961588,Shared,Spectral + four anchor guesses,nci 1 swap
+nci,anchor4,10%,0.8,3.2,42.29160605245814,Shared,Spectral + four anchor guesses,nci 10%
+nci,anchor4,2%,2.8,4.2,54.24717543796397,Shared,Spectral + four anchor guesses,nci 2%
+nci,anchor4,20%,0.0,3.8,39.12541478769876,Shared,Spectral + four anchor guesses,nci 20%
+nci,anchor4,5%,1.6,5.0,50.60726196829675,Shared,Spectral + four anchor guesses,nci 5%
+polymer,anchor4,1 swap,1.0,1.4,58.17270970424871,Shared,Spectral + four anchor guesses,polymer 1 swap
+polymer,anchor4,10%,0.4,0.4,23.601657278268682,Shared,Spectral + four anchor guesses,polymer 10%
+polymer,anchor4,2%,0.4,0.4,37.287109898485035,Shared,Spectral + four anchor guesses,polymer 2%
+polymer,anchor4,20%,0.0,0.4,22.730205020029736,Shared,Spectral + four anchor guesses,polymer 20%
+polymer,anchor4,5%,0.4,0.8,27.797327583127835,Shared,Spectral + four anchor guesses,polymer 5%
+nci,bapg,1 swap,17.2,24.8,80.22152150539436,Shared,BAPG,nci 1 swap
+nci,bapg,10%,5.8,12.0,73.0348179722164,Shared,BAPG,nci 10%
+nci,bapg,2%,18.6,26.2,80.25048985367951,Shared,BAPG,nci 2%
+nci,bapg,20%,1.0,18.0,68.93900104283294,Shared,BAPG,nci 20%
+nci,bapg,5%,13.4,21.4,77.82565284518647,Shared,BAPG,nci 5%
+polymer,bapg,1 swap,5.6,7.0,81.16638917238726,Shared,BAPG,polymer 1 swap
+polymer,bapg,10%,0.6,2.0,65.9797759665663,Shared,BAPG,polymer 10%
+polymer,bapg,2%,4.4,5.8,75.53953022410755,Shared,BAPG,polymer 2%
+polymer,bapg,20%,0.0,4.4,63.38355638069885,Shared,BAPG,polymer 20%
+polymer,bapg,5%,1.6,3.6,69.49353242415532,Shared,BAPG,polymer 5%
+nci,chfgnn,1 swap,0.0,0.4,35.643255730332754,Hard families,Chained FGNN,nci 1 swap
+nci,chfgnn,10%,0.2,1.0,28.01796168221249,Hard families,Chained FGNN,nci 10%
+nci,chfgnn,2%,0.2,0.2,35.26701889599923,Hard families,Chained FGNN,nci 2%
+nci,chfgnn,20%,0.2,0.8,22.223103529984634,Hard families,Chained FGNN,nci 20%
+nci,chfgnn,5%,0.6,1.4,33.26590955802611,Hard families,Chained FGNN,nci 5%
+polymer,chfgnn,1 swap,0.0,0.0,14.455714074322032,Hard families,Chained FGNN,polymer 1 swap
+polymer,chfgnn,10%,0.0,0.0,7.7760911769,Hard families,Chained FGNN,polymer 10%
+polymer,chfgnn,2%,0.0,0.0,13.184325765507234,Hard families,Chained FGNN,polymer 2%
+polymer,chfgnn,20%,0.0,0.0,6.836620709051882,Hard families,Chained FGNN,polymer 20%
+polymer,chfgnn,5%,0.2,0.2,10.238184032440191,Hard families,Chained FGNN,polymer 5%
+nci,chfgnn,1 swap,0.4,1.0,37.95216988661554,Reference,Chained FGNN,nci 1 swap
+nci,chfgnn,10%,0.2,1.4,30.514739285189414,Reference,Chained FGNN,nci 10%
+nci,chfgnn,2%,0.4,0.6,37.02803402798335,Reference,Chained FGNN,nci 2%
+nci,chfgnn,20%,0.0,0.8,24.391553181060086,Reference,Chained FGNN,nci 20%
+nci,chfgnn,5%,1.4,1.8,36.95215320496859,Reference,Chained FGNN,nci 5%
+polymer,chfgnn,1 swap,0.0,0.2,16.487299934916365,Reference,Chained FGNN,polymer 1 swap
+polymer,chfgnn,10%,0.0,0.0,10.056405754540886,Reference,Chained FGNN,polymer 10%
+polymer,chfgnn,2%,0.0,0.0,15.029779458031465,Reference,Chained FGNN,polymer 2%
+polymer,chfgnn,20%,0.0,0.2,8.339270169767502,Reference,Chained FGNN,polymer 20%
+polymer,chfgnn,5%,0.0,0.4,12.24801230159869,Reference,Chained FGNN,polymer 5%
+nci,chfgnn_faq,1 swap,14.4,23.8,83.05389931565232,Hard families,Chained FGNN + FAQ,nci 1 swap
+nci,chfgnn_faq,10%,6.6,14.6,77.09933782031077,Hard families,Chained FGNN + FAQ,nci 10%
+nci,chfgnn_faq,2%,11.2,18.8,82.96172013700613,Hard families,Chained FGNN + FAQ,nci 2%
+nci,chfgnn_faq,20%,1.0,20.4,72.33624244706073,Hard families,Chained FGNN + FAQ,nci 20%
+nci,chfgnn_faq,5%,11.8,17.6,80.68073764948181,Hard families,Chained FGNN + FAQ,nci 5%
+polymer,chfgnn_faq,1 swap,1.8,3.2,79.61108941893418,Hard families,Chained FGNN + FAQ,polymer 1 swap
+polymer,chfgnn_faq,10%,0.4,1.6,72.52428888941121,Hard families,Chained FGNN + FAQ,polymer 10%
+polymer,chfgnn_faq,2%,1.6,3.0,78.26834809878972,Hard families,Chained FGNN + FAQ,polymer 2%
+polymer,chfgnn_faq,20%,0.0,3.6,69.47103583923834,Hard families,Chained FGNN + FAQ,polymer 20%
+polymer,chfgnn_faq,5%,1.6,2.6,75.11834084919526,Hard families,Chained FGNN + FAQ,polymer 5%
+nci,chfgnn_faq,1 swap,11.6,18.6,82.4336779884571,Reference,Chained FGNN + FAQ,nci 1 swap
+nci,chfgnn_faq,10%,5.6,13.8,77.03373754889446,Reference,Chained FGNN + FAQ,nci 10%
+nci,chfgnn_faq,2%,14.0,21.4,82.59779402485039,Reference,Chained FGNN + FAQ,nci 2%
+nci,chfgnn_faq,20%,0.8,22.0,72.49290735825622,Reference,Chained FGNN + FAQ,nci 20%
+nci,chfgnn_faq,5%,14.0,22.0,81.7665198622164,Reference,Chained FGNN + FAQ,nci 5%
+polymer,chfgnn_faq,1 swap,2.2,3.4,79.9843244598386,Reference,Chained FGNN + FAQ,polymer 1 swap
+polymer,chfgnn_faq,10%,1.0,2.0,72.7131376757874,Reference,Chained FGNN + FAQ,polymer 10%
+polymer,chfgnn_faq,2%,1.8,3.6,78.61365620370935,Reference,Chained FGNN + FAQ,polymer 2%
+polymer,chfgnn_faq,20%,0.0,3.6,69.55533673120777,Reference,Chained FGNN + FAQ,polymer 20%
+polymer,chfgnn_faq,5%,0.2,2.0,75.49270478563858,Reference,Chained FGNN + FAQ,polymer 5%
+nci,cone_align,1 swap,3.4,5.8,61.33794276618071,Shared,CONE-Align,nci 1 swap
+nci,cone_align,10%,1.8,3.2,51.41063418950237,Shared,CONE-Align,nci 10%
+nci,cone_align,2%,2.4,4.4,61.3522341568898,Shared,CONE-Align,nci 2%
+nci,cone_align,20%,0.2,3.4,46.2060385261599,Shared,CONE-Align,nci 20%
+nci,cone_align,5%,3.6,5.2,57.390038178095956,Shared,CONE-Align,nci 5%
+polymer,cone_align,1 swap,0.2,0.6,50.35944767413615,Shared,CONE-Align,polymer 1 swap
+polymer,cone_align,10%,0.0,0.2,33.170760572876254,Shared,CONE-Align,polymer 10%
+polymer,cone_align,2%,0.4,0.6,43.80639362362534,Shared,CONE-Align,polymer 2%
+polymer,cone_align,20%,0.0,0.6,30.591840612252888,Shared,CONE-Align,polymer 20%
+polymer,cone_align,5%,0.0,0.6,36.54526907584683,Shared,CONE-Align,polymer 5%
+nci,degreeprofile,1 swap,0.0,0.4,21.145068969375505,Shared,DegreeProfile,nci 1 swap
+nci,degreeprofile,10%,0.0,0.2,18.092998380468998,Shared,DegreeProfile,nci 10%
+nci,degreeprofile,2%,0.0,0.0,21.434671547806218,Shared,DegreeProfile,nci 2%
+nci,degreeprofile,20%,0.0,1.0,16.258804164731586,Shared,DegreeProfile,nci 20%
+nci,degreeprofile,5%,0.4,0.8,21.805928124917198,Shared,DegreeProfile,nci 5%
+polymer,degreeprofile,1 swap,0.2,0.2,9.452736751986256,Shared,DegreeProfile,polymer 1 swap
+polymer,degreeprofile,10%,0.0,0.0,6.041063357847774,Shared,DegreeProfile,polymer 10%
+polymer,degreeprofile,2%,0.0,0.0,8.990796891569952,Shared,DegreeProfile,polymer 2%
+polymer,degreeprofile,20%,0.0,0.0,5.421050780532206,Shared,DegreeProfile,polymer 20%
+polymer,degreeprofile,5%,0.0,0.0,7.738767193463026,Shared,DegreeProfile,polymer 5%
+nci,dgmc,1 swap,1.2,3.8,58.05917889664711,Hard families,DGMC,nci 1 swap
+nci,dgmc,10%,1.2,3.8,44.01128844346616,Hard families,DGMC,nci 10%
+nci,dgmc,2%,1.0,2.8,57.83905068545818,Hard families,DGMC,nci 2%
+nci,dgmc,20%,0.0,2.6,37.28811959648688,Hard families,DGMC,nci 20%
+nci,dgmc,5%,1.4,3.4,52.52631697539464,Hard families,DGMC,nci 5%
+polymer,dgmc,1 swap,0.0,0.6,46.78479191421611,Hard families,DGMC,polymer 1 swap
+polymer,dgmc,10%,0.2,0.2,24.839607330163453,Hard families,DGMC,polymer 10%
+polymer,dgmc,2%,0.6,1.0,42.823055106675255,Hard families,DGMC,polymer 2%
+polymer,dgmc,20%,0.0,0.4,20.423681032400065,Hard families,DGMC,polymer 20%
+polymer,dgmc,5%,0.0,0.4,33.091651627842374,Hard families,DGMC,polymer 5%
+nci,dgmc,1 swap,1.4,3.2,52.652218986645956,Reference,DGMC,nci 1 swap
+nci,dgmc,10%,1.0,2.8,41.19092629633377,Reference,DGMC,nci 10%
+nci,dgmc,2%,1.4,2.8,52.1941143172149,Reference,DGMC,nci 2%
+nci,dgmc,20%,0.0,2.2,36.412574621668476,Reference,DGMC,nci 20%
+nci,dgmc,5%,1.4,2.4,48.94161002275567,Reference,DGMC,nci 5%
+polymer,dgmc,1 swap,0.2,0.2,46.48613995520635,Reference,DGMC,polymer 1 swap
+polymer,dgmc,10%,0.0,0.0,23.962409755941138,Reference,DGMC,polymer 10%
+polymer,dgmc,2%,0.0,0.0,42.08067913664877,Reference,DGMC,polymer 2%
+polymer,dgmc,20%,0.0,0.2,20.030389707876978,Reference,DGMC,polymer 20%
+polymer,dgmc,5%,0.0,0.2,31.368548120457664,Reference,DGMC,polymer 5%
+nci,dual_decoder,1 swap,63.6,88.8,94.16756289072421,Shared,"Adaptive Proximal Coset, original decoder",nci 1 swap
+nci,dual_decoder,10%,15.4,41.2,83.1588699109344,Shared,"Adaptive Proximal Coset, original decoder",nci 10%
+nci,dual_decoder,2%,65.4,88.0,93.98616775781825,Shared,"Adaptive Proximal Coset, original decoder",nci 2%
+nci,dual_decoder,20%,1.2,34.4,73.91827356435026,Shared,"Adaptive Proximal Coset, original decoder",nci 20%
+nci,dual_decoder,5%,49.8,76.0,91.73574662663648,Shared,"Adaptive Proximal Coset, original decoder",nci 5%
+polymer,dual_decoder,1 swap,71.4,84.2,97.68156519082446,Shared,"Adaptive Proximal Coset, original decoder",polymer 1 swap
+polymer,dual_decoder,10%,2.4,6.6,65.27166063563702,Shared,"Adaptive Proximal Coset, original decoder",polymer 10%
+polymer,dual_decoder,2%,34.2,47.2,90.53824028884154,Shared,"Adaptive Proximal Coset, original decoder",polymer 2%
+polymer,dual_decoder,20%,0.0,6.0,59.289979110178386,Shared,"Adaptive Proximal Coset, original decoder",polymer 20%
+polymer,dual_decoder,5%,9.2,15.8,76.05367068950315,Shared,"Adaptive Proximal Coset, original decoder",polymer 5%
+nci,extended,1 swap,63.7,85.7,93.88484309246044,Shared,Continued fast two-start,nci 1 swap
+nci,extended,10%,18.3,46.2,84.578205111914,Shared,Continued fast two-start,nci 10%
+nci,extended,2%,64.3,85.8,93.88414107869251,Shared,Continued fast two-start,nci 2%
+nci,extended,20%,1.2999999999999998,40.6,74.30898603593577,Shared,Continued fast two-start,nci 20%
+nci,extended,5%,48.8,76.3,92.18271447589078,Shared,Continued fast two-start,nci 5%
+polymer,extended,1 swap,50.2,61.0,96.8914427266347,Shared,Continued fast two-start,polymer 1 swap
+polymer,extended,10%,2.0,6.6,68.98892883246997,Shared,Continued fast two-start,polymer 10%
+polymer,extended,2%,31.1,41.2,92.69966972917395,Shared,Continued fast two-start,polymer 2%
+polymer,extended,20%,0.0,8.2,58.47373198514346,Shared,Continued fast two-start,polymer 20%
+polymer,extended,5%,9.100000000000001,17.0,81.48561360546991,Shared,Continued fast two-start,polymer 5%
+nci,extended_swaps,1 swap,66.4,90.19999999999999,94.3182935416797,Shared,Continued fast two-start with swaps,nci 1 swap
+nci,extended_swaps,10%,19.6,51.599999999999994,85.93836674766565,Shared,Continued fast two-start with swaps,nci 10%
+nci,extended_swaps,2%,68.0,90.6,94.28399086457605,Shared,Continued fast two-start with swaps,nci 2%
+nci,extended_swaps,20%,1.2999999999999998,46.5,76.87595210230913,Shared,Continued fast two-start with swaps,nci 20%
+nci,extended_swaps,5%,52.2,82.0,92.86587589135726,Shared,Continued fast two-start with swaps,nci 5%
+polymer,extended_swaps,1 swap,64.5,76.7,97.5720245780254,Shared,Continued fast two-start with swaps,polymer 1 swap
+polymer,extended_swaps,10%,2.3,7.2,76.3540757685768,Shared,Continued fast two-start with swaps,polymer 10%
+polymer,extended_swaps,2%,37.9,49.2,94.11369057335742,Shared,Continued fast two-start with swaps,polymer 2%
+polymer,extended_swaps,20%,0.0,10.399999999999999,68.78736059239995,Shared,Continued fast two-start with swaps,polymer 20%
+polymer,extended_swaps,5%,10.399999999999999,18.8,85.721936974941,Shared,Continued fast two-start with swaps,polymer 5%
+nci,extra,1 swap,69.30000000000001,94.0,94.56692209333775,Shared,Continued three-start,nci 1 swap
+nci,extra,10%,22.799999999999997,59.099999999999994,87.1354749099983,Shared,Continued three-start,nci 10%
+nci,extra,2%,70.6,93.7,94.56154259976347,Shared,Continued three-start,nci 2%
+nci,extra,20%,1.4,52.2,77.87092827605768,Shared,Continued three-start,nci 20%
+nci,extra,5%,56.7,88.80000000000001,93.34562769194679,Shared,Continued three-start,nci 5%
+polymer,extra,1 swap,71.2,83.9,97.85250839732527,Shared,Continued three-start,polymer 1 swap
+polymer,extra,10%,2.8,9.6,76.93401852766523,Shared,Continued three-start,polymer 10%
+polymer,extra,2%,42.599999999999994,56.9,94.7487479782346,Shared,Continued three-start,polymer 2%
+polymer,extra,20%,0.0,11.7,68.12447887276804,Shared,Continued three-start,polymer 20%
+polymer,extra,5%,12.7,25.6,86.8114757535896,Shared,Continued three-start,polymer 5%
+nci,faq_convex_replay,1 swap,51.4,73.0,91.83788257918044,Shared,FAQ · convex replay,nci 1 swap
+nci,faq_convex_replay,10%,15.4,35.2,82.98780246299773,Shared,FAQ · convex replay,nci 10%
+nci,faq_convex_replay,2%,56.8,72.2,91.91120195999484,Shared,FAQ · convex replay,nci 2%
+nci,faq_convex_replay,20%,1.0,34.8,74.95472677964149,Shared,FAQ · convex replay,nci 20%
+nci,faq_convex_replay,5%,43.2,62.8,90.41028220397746,Shared,FAQ · convex replay,nci 5%
+polymer,faq_convex_replay,1 swap,65.4,75.6,97.2977534871142,Shared,FAQ · convex replay,polymer 1 swap
+polymer,faq_convex_replay,10%,2.4,6.2,78.5218452174229,Shared,FAQ · convex replay,polymer 10%
+polymer,faq_convex_replay,2%,39.4,50.2,94.58438178705389,Shared,FAQ · convex replay,polymer 2%
+polymer,faq_convex_replay,20%,0.2,6.8,71.7504388773828,Shared,FAQ · convex replay,polymer 20%
+polymer,faq_convex_replay,5%,9.4,21.4,87.69630026790423,Shared,FAQ · convex replay,polymer 5%
+nci,faq_convex_reversed,1 swap,53.6,72.8,91.8744008279247,Shared,FAQ · reversed convex convention,nci 1 swap
+nci,faq_convex_reversed,10%,13.4,35.4,83.62470325874015,Shared,FAQ · reversed convex convention,nci 10%
+nci,faq_convex_reversed,2%,54.8,70.8,91.92138082116784,Shared,FAQ · reversed convex convention,nci 2%
+nci,faq_convex_reversed,20%,0.8,33.4,75.011736552524,Shared,FAQ · reversed convex convention,nci 20%
+nci,faq_convex_reversed,5%,42.6,63.0,90.70745578010735,Shared,FAQ · reversed convex convention,nci 5%
+polymer,faq_convex_reversed,1 swap,64.0,75.0,97.28271616589964,Shared,FAQ · reversed convex convention,polymer 1 swap
+polymer,faq_convex_reversed,10%,2.4,6.2,78.28621289504063,Shared,FAQ · reversed convex convention,polymer 10%
+polymer,faq_convex_reversed,2%,39.4,50.0,94.66496660652328,Shared,FAQ · reversed convex convention,polymer 2%
+polymer,faq_convex_reversed,20%,0.2,7.2,71.68950540094214,Shared,FAQ · reversed convex convention,polymer 20%
+polymer,faq_convex_reversed,5%,11.8,21.0,87.53936165769464,Shared,FAQ · reversed convex convention,polymer 5%
+nci,fast,1 swap,64.9,85.19999999999999,93.81363928280217,Shared,Fast two-start,nci 1 swap
+nci,fast,10%,19.2,46.8,84.95643735002511,Shared,Fast two-start,nci 10%
+nci,fast,2%,64.1,84.5,93.81872575876044,Shared,Fast two-start,nci 2%
+nci,fast,20%,1.8,41.9,75.15814784509666,Shared,Fast two-start,nci 20%
+nci,fast,5%,49.4,75.9,92.20414199471392,Shared,Fast two-start,nci 5%
+polymer,fast,1 swap,47.400000000000006,58.4,96.80106704036206,Shared,Fast two-start,polymer 1 swap
+polymer,fast,10%,2.2,6.4,69.62622154339236,Shared,Fast two-start,polymer 10%
+polymer,fast,2%,31.1,40.8,92.598435846505,Shared,Fast two-start,polymer 2%
+polymer,fast,20%,0.0,8.6,59.5768228224668,Shared,Fast two-start,polymer 20%
+polymer,fast,5%,9.5,17.1,81.85909576406283,Shared,Fast two-start,polymer 5%
+nci,fast_swaps,1 swap,67.3,89.1,94.21353740735992,Shared,Fast two-start with swaps,nci 1 swap
+nci,fast_swaps,10%,20.0,51.4,86.08033456968346,Shared,Fast two-start with swaps,nci 10%
+nci,fast_swaps,2%,68.5,89.7,94.23936916953373,Shared,Fast two-start with swaps,nci 2%
+nci,fast_swaps,20%,1.8,48.2,77.26314913699548,Shared,Fast two-start with swaps,nci 20%
+nci,fast_swaps,5%,53.3,81.6,92.84451994841527,Shared,Fast two-start with swaps,nci 5%
+polymer,fast_swaps,1 swap,62.8,75.6,97.54151900711389,Shared,Fast two-start with swaps,polymer 1 swap
+polymer,fast_swaps,10%,2.4000000000000004,6.8,76.65911788631011,Shared,Fast two-start with swaps,polymer 10%
+polymer,fast_swaps,2%,37.0,47.9,94.00054102966143,Shared,Fast two-start with swaps,polymer 2%
+polymer,fast_swaps,20%,0.0,10.7,69.22547373222798,Shared,Fast two-start with swaps,polymer 20%
+polymer,fast_swaps,5%,10.3,18.9,85.78400566491445,Shared,Fast two-start with swaps,polymer 5%
+nci,final,1 swap,2.8,5.0,56.48617936435095,Shared,FINAL,nci 1 swap
+nci,final,10%,1.8,4.0,44.11477722096029,Shared,FINAL,nci 10%
+nci,final,2%,1.4,3.0,56.103535879416995,Shared,FINAL,nci 2%
+nci,final,20%,0.0,2.6,38.67763970004664,Shared,FINAL,nci 20%
+nci,final,5%,3.2,5.0,52.84845303863292,Shared,FINAL,nci 5%
+polymer,final,1 swap,0.0,0.2,59.26847840999385,Shared,FINAL,polymer 1 swap
+polymer,final,10%,0.0,0.2,28.681134811391825,Shared,FINAL,polymer 10%
+polymer,final,2%,0.0,0.4,48.905671672988746,Shared,FINAL,polymer 2%
+polymer,final,20%,0.0,0.2,23.66514722893377,Shared,FINAL,polymer 20%
+polymer,final,5%,0.4,0.8,37.033579581591304,Shared,FINAL,polymer 5%
+nci,fixed,1 swap,64.4,87.0,93.95154531855853,Shared,Fixed three-start control,nci 1 swap
+nci,fixed,10%,19.0,48.6,85.77270749647096,Shared,Fixed three-start control,nci 10%
+nci,fixed,2%,67.2,87.2,93.96342765640578,Shared,Fixed three-start control,nci 2%
+nci,fixed,20%,1.4,48.0,77.69776029480026,Shared,Fixed three-start control,nci 20%
+nci,fixed,5%,51.0,78.0,92.35886747835451,Shared,Fixed three-start control,nci 5%
+polymer,fixed,1 swap,53.0,61.8,96.04592967263864,Shared,Fixed three-start control,polymer 1 swap
+polymer,fixed,10%,2.6,8.2,72.2680990787579,Shared,Fixed three-start control,polymer 10%
+polymer,fixed,2%,27.6,37.0,90.28279441987696,Shared,Fixed three-start control,polymer 2%
+polymer,fixed,20%,0.2,10.4,66.37363760771328,Shared,Fixed three-start control,polymer 20%
+polymer,fixed,5%,9.0,17.2,80.88942465357671,Shared,Fixed three-start control,polymer 5%
+nci,fugal,1 swap,12.2,19.8,76.71381600523856,Shared,FUGAL,nci 1 swap
+nci,fugal,10%,6.4,11.2,64.5268407795178,Shared,FUGAL,nci 10%
+nci,fugal,2%,14.4,19.6,77.07254888820368,Shared,FUGAL,nci 2%
+nci,fugal,20%,0.6,11.0,57.751019347432546,Shared,FUGAL,nci 20%
+nci,fugal,5%,10.2,17.6,72.86155451550509,Shared,FUGAL,nci 5%
+polymer,fugal,1 swap,4.0,4.8,60.113414406743004,Shared,FUGAL,polymer 1 swap
+polymer,fugal,10%,1.0,2.2,33.31400103146882,Shared,FUGAL,polymer 10%
+polymer,fugal,2%,2.6,4.0,53.867048360486926,Shared,FUGAL,polymer 2%
+polymer,fugal,20%,0.0,1.4,27.32069683064402,Shared,FUGAL,polymer 20%
+polymer,fugal,5%,2.4,4.2,41.6698460057787,Shared,FUGAL,polymer 5%
+nci,isorank,1 swap,1.4,2.4,52.08011099775236,Shared,IsoRank,nci 1 swap
+nci,isorank,10%,0.8,2.6,39.538541373220305,Shared,IsoRank,nci 10%
+nci,isorank,2%,1.0,2.2,51.47904284467295,Shared,IsoRank,nci 2%
+nci,isorank,20%,0.0,3.0,33.58750676060801,Shared,IsoRank,nci 20%
+nci,isorank,5%,1.6,3.0,47.56100153967343,Shared,IsoRank,nci 5%
+polymer,isorank,1 swap,0.0,0.2,55.41317776303762,Shared,IsoRank,polymer 1 swap
+polymer,isorank,10%,0.0,0.2,23.20620118970137,Shared,IsoRank,polymer 10%
+polymer,isorank,2%,0.0,0.2,45.185622217764475,Shared,IsoRank,polymer 2%
+polymer,isorank,20%,0.0,0.2,18.212469815381375,Shared,IsoRank,polymer 20%
+polymer,isorank,5%,0.0,0.2,32.0403725978502,Shared,IsoRank,polymer 5%
+nci,parent,1 swap,62.67999999999999,83.84,93.71385463422624,Shared,Previous adaptive flow,nci 1 swap
+nci,parent,10%,18.240000000000002,44.72,84.7103596787497,Shared,Previous adaptive flow,nci 10%
+nci,parent,2%,62.879999999999995,83.08,93.70769478293288,Shared,Previous adaptive flow,nci 2%
+nci,parent,20%,1.6800000000000002,41.92,75.36947519355957,Shared,Previous adaptive flow,nci 20%
+nci,parent,5%,48.4,74.16,92.03973308144911,Shared,Previous adaptive flow,nci 5%
+polymer,parent,1 swap,44.96,54.52,96.59345865931873,Shared,Previous adaptive flow,polymer 1 swap
+polymer,parent,10%,1.6,6.2,70.07620990123868,Shared,Previous adaptive flow,polymer 10%
+polymer,parent,2%,29.6,39.160000000000004,92.55945737408834,Shared,Previous adaptive flow,polymer 2%
+polymer,parent,20%,0.04,8.040000000000001,61.409255325775476,Shared,Previous adaptive flow,polymer 20%
+polymer,parent,5%,8.8,16.119999999999997,81.48688159170148,Shared,Previous adaptive flow,polymer 5%
+nci,parent_swaps,1 swap,66.12,89.0,94.19910184421218,Shared,Previous adaptive flow with swaps,nci 1 swap
+nci,parent_swaps,10%,19.8,49.92,85.92298639253947,Shared,Previous adaptive flow with swaps,nci 10%
+nci,parent_swaps,2%,67.76,88.72,94.16846198289244,Shared,Previous adaptive flow with swaps,nci 2%
+nci,parent_swaps,20%,1.6800000000000002,47.480000000000004,77.295264053631,Shared,Previous adaptive flow with swaps,nci 20%
+nci,parent_swaps,5%,52.36,80.32000000000001,92.73486974009921,Shared,Previous adaptive flow with swaps,nci 5%
+polymer,parent_swaps,1 swap,63.239999999999995,74.4,97.49250952681209,Shared,Previous adaptive flow with swaps,polymer 1 swap
+polymer,parent_swaps,10%,1.64,6.6,76.69778060020539,Shared,Previous adaptive flow with swaps,polymer 10%
+polymer,parent_swaps,2%,36.480000000000004,47.44,94.04424716789504,Shared,Previous adaptive flow with swaps,polymer 2%
+polymer,parent_swaps,20%,0.04,9.879999999999999,69.81297489513535,Shared,Previous adaptive flow with swaps,polymer 20%
+polymer,parent_swaps,5%,9.959999999999999,18.16,85.62977947379886,Shared,Previous adaptive flow with swaps,polymer 5%
+nci,pcagm,1 swap,0.0,0.2,16.261668388554693,Hard families,PCA-GM,nci 1 swap
+nci,pcagm,10%,0.0,0.4,15.193081611670136,Hard families,PCA-GM,nci 10%
+nci,pcagm,2%,0.0,0.0,15.60664892439135,Hard families,PCA-GM,nci 2%
+nci,pcagm,20%,0.0,0.2,14.86963958563303,Hard families,PCA-GM,nci 20%
+nci,pcagm,5%,0.0,0.4,15.852262767937498,Hard families,PCA-GM,nci 5%
+polymer,pcagm,1 swap,0.0,0.0,11.232887356922845,Hard families,PCA-GM,polymer 1 swap
+polymer,pcagm,10%,0.0,0.0,5.5489533735291925,Hard families,PCA-GM,polymer 10%
+polymer,pcagm,2%,0.0,0.0,6.967049263140857,Hard families,PCA-GM,polymer 2%
+polymer,pcagm,20%,0.0,0.0,5.106881370203147,Hard families,PCA-GM,polymer 20%
+polymer,pcagm,5%,0.0,0.2,5.907865999734874,Hard families,PCA-GM,polymer 5%
+nci,pcagm,1 swap,0.0,0.4,14.217281973188943,Reference,PCA-GM,nci 1 swap
+nci,pcagm,10%,0.0,0.0,14.562092261268258,Reference,PCA-GM,nci 10%
+nci,pcagm,2%,0.0,0.0,14.570424685754633,Reference,PCA-GM,nci 2%
+nci,pcagm,20%,0.0,0.4,13.412828695443688,Reference,PCA-GM,nci 20%
+nci,pcagm,5%,0.0,0.4,14.629987464056741,Reference,PCA-GM,nci 5%
+polymer,pcagm,1 swap,0.0,0.0,10.178660080833323,Reference,PCA-GM,polymer 1 swap
+polymer,pcagm,10%,0.0,0.0,4.4957640934398775,Reference,PCA-GM,polymer 10%
+polymer,pcagm,2%,0.0,0.0,6.210631214374677,Reference,PCA-GM,polymer 2%
+polymer,pcagm,20%,0.0,0.0,4.722005229611577,Reference,PCA-GM,polymer 20%
+polymer,pcagm,5%,0.0,0.2,4.9187954536853065,Reference,PCA-GM,polymer 5%
+nci,qp_ds,1 swap,30.8,42.6,80.61428502475087,Shared,QP-DS,nci 1 swap
+nci,qp_ds,10%,7.2,14.8,63.41724438340192,Shared,QP-DS,nci 10%
+nci,qp_ds,2%,35.4,46.4,82.275671944365,Shared,QP-DS,nci 2%
+nci,qp_ds,20%,0.6,9.0,49.04774438695923,Shared,QP-DS,nci 20%
+nci,qp_ds,5%,26.6,37.6,79.45357660475534,Shared,QP-DS,nci 5%
+polymer,qp_ds,1 swap,49.0,59.2,94.04382272604495,Shared,QP-DS,polymer 1 swap
+polymer,qp_ds,10%,1.2,2.2,46.926164613296905,Shared,QP-DS,polymer 10%
+polymer,qp_ds,2%,27.4,34.0,86.63262360575229,Shared,QP-DS,polymer 2%
+polymer,qp_ds,20%,0.0,1.0,33.40724963693845,Shared,QP-DS,polymer 20%
+polymer,qp_ds,5%,7.6,12.0,68.97564649189836,Shared,QP-DS,polymer 5%
+nci,sgwl,1 swap,7.8,11.6,72.98428222978728,Shared,S-GWL · direct,nci 1 swap
+nci,sgwl,10%,2.8,6.2,66.66075364608308,Shared,S-GWL · direct,nci 10%
+nci,sgwl,2%,8.0,12.4,72.93106294303296,Shared,S-GWL · direct,nci 2%
+nci,sgwl,20%,0.4,9.2,62.65086723122576,Shared,S-GWL · direct,nci 20%
+nci,sgwl,5%,6.8,11.8,71.614825998138,Shared,S-GWL · direct,nci 5%
+polymer,sgwl,1 swap,1.8,2.6,55.067543733613135,Shared,S-GWL · direct,polymer 1 swap
+polymer,sgwl,10%,0.4,0.8,45.861621870002715,Shared,S-GWL · direct,polymer 10%
+polymer,sgwl,2%,1.8,2.6,49.50543847043422,Shared,S-GWL · direct,polymer 2%
+polymer,sgwl,20%,0.0,1.4,45.612354522771234,Shared,S-GWL · direct,polymer 20%
+polymer,sgwl,5%,1.0,2.0,46.875881669290415,Shared,S-GWL · direct,polymer 5%
+nci,signature_only,1 swap,62.48,83.67999999999999,93.63614887875775,Shared,Local spectral start alone with swaps,nci 1 swap
+nci,signature_only,10%,16.68,43.160000000000004,84.8125259618228,Shared,Local spectral start alone with swaps,nci 10%
+nci,signature_only,2%,66.0,83.24,93.60741409742734,Shared,Local spectral start alone with swaps,nci 2%
+nci,signature_only,20%,1.08,37.64,75.68978398150425,Shared,Local spectral start alone with swaps,nci 20%
+nci,signature_only,5%,51.239999999999995,77.28,92.34414168737719,Shared,Local spectral start alone with swaps,nci 5%
+polymer,signature_only,1 swap,63.279999999999994,74.6,96.16335073476873,Shared,Local spectral start alone with swaps,polymer 1 swap
+polymer,signature_only,10%,1.52,7.0,70.13473565470431,Shared,Local spectral start alone with swaps,polymer 10%
+polymer,signature_only,2%,37.160000000000004,47.96,90.60955698600088,Shared,Local spectral start alone with swaps,polymer 2%
+polymer,signature_only,20%,0.04,9.360000000000001,62.532605688605486,Shared,Local spectral start alone with swaps,polymer 20%
+polymer,signature_only,5%,10.68,20.880000000000003,80.35063668312304,Shared,Local spectral start alone with swaps,polymer 5%
+nci,sparse,1 swap,61.0,81.12,93.50484573462731,Shared,Sparse two-start,nci 1 swap
+nci,sparse,10%,17.4,42.92,83.89731584624104,Shared,Sparse two-start,nci 10%
+nci,sparse,2%,61.2,81.0,93.47590878819408,Shared,Sparse two-start,nci 2%
+nci,sparse,20%,1.64,40.56,74.17921790802059,Shared,Sparse two-start,nci 20%
+nci,sparse,5%,46.760000000000005,72.28,91.65765520158021,Shared,Sparse two-start,nci 5%
+polymer,sparse,1 swap,43.04,52.4,96.3953777674659,Shared,Sparse two-start,polymer 1 swap
+polymer,sparse,10%,1.8399999999999999,6.2,66.96819329905011,Shared,Sparse two-start,polymer 10%
+polymer,sparse,2%,28.6,37.6,91.91671980104441,Shared,Sparse two-start,polymer 2%
+polymer,sparse,20%,0.04,7.359999999999999,57.098596641926704,Shared,Sparse two-start,polymer 20%
+polymer,sparse,5%,8.48,15.8,79.68688319918508,Shared,Sparse two-start,polymer 5%
+nci,sparse_swaps,1 swap,65.64,88.2,94.1519524867552,Shared,Sparse two-start with swaps,nci 1 swap
+nci,sparse_swaps,10%,18.880000000000003,48.760000000000005,85.69463617313677,Shared,Sparse two-start with swaps,nci 10%
+nci,sparse_swaps,2%,67.36,88.28,94.10739921020992,Shared,Sparse two-start with swaps,nci 2%
+nci,sparse_swaps,20%,1.64,47.32,77.04494938752967,Shared,Sparse two-start with swaps,nci 20%
+nci,sparse_swaps,5%,51.64,79.67999999999999,92.64686534658391,Shared,Sparse two-start with swaps,nci 5%
+polymer,sparse_swaps,1 swap,62.120000000000005,73.52000000000001,97.44635585308289,Shared,Sparse two-start with swaps,polymer 1 swap
+polymer,sparse_swaps,10%,2.0,6.720000000000001,76.16406816794792,Shared,Sparse two-start with swaps,polymer 10%
+polymer,sparse_swaps,2%,36.4,47.0,93.90123682689615,Shared,Sparse two-start with swaps,polymer 2%
+polymer,sparse_swaps,20%,0.04,10.0,68.85668081397105,Shared,Sparse two-start with swaps,polymer 20%
+polymer,sparse_swaps,5%,9.6,17.84,85.32100240439003,Shared,Sparse two-start with swaps,polymer 5%
+nci,specialist,1 swap,68.92,92.72,94.4778601349846,Shared,Specialist,nci 1 swap
+nci,specialist,10%,22.8,58.96,87.13335305220097,Shared,Specialist,nci 10%
+nci,specialist,2%,70.84,92.8,94.4637968301287,Shared,Specialist,nci 2%
+nci,specialist,20%,1.8,53.44,78.1606135460031,Shared,Specialist,nci 20%
+nci,specialist,5%,56.67999999999999,87.4,93.27778260660607,Shared,Specialist,nci 5%
+polymer,specialist,1 swap,70.52000000000001,83.44,97.78508923241846,Shared,Specialist,polymer 1 swap
+polymer,specialist,10%,2.44,8.440000000000001,77.21129597636919,Shared,Specialist,polymer 10%
+polymer,specialist,2%,42.839999999999996,56.0,94.66377794018682,Shared,Specialist,polymer 2%
+polymer,specialist,20%,0.04,11.68,69.43543445850483,Shared,Specialist,polymer 20%
+polymer,specialist,5%,12.76,24.16,86.65570823019887,Shared,Specialist,polymer 5%
+nci,tgae,1 swap,0.0,0.8,40.00065239158181,Hard families,T-GAE,nci 1 swap
+nci,tgae,10%,0.4,0.8,28.139829330537765,Hard families,T-GAE,nci 10%
+nci,tgae,2%,0.0,0.6,38.65147939424786,Hard families,T-GAE,nci 2%
+nci,tgae,20%,0.0,1.6,22.569203485973393,Hard families,T-GAE,nci 20%
+nci,tgae,5%,0.0,1.0,35.99010094791477,Hard families,T-GAE,nci 5%
+polymer,tgae,1 swap,0.0,0.0,34.97594340929651,Hard families,T-GAE,polymer 1 swap
+polymer,tgae,10%,0.0,0.0,12.69030297409586,Hard families,T-GAE,polymer 10%
+polymer,tgae,2%,0.0,0.0,29.820282372526616,Hard families,T-GAE,polymer 2%
+polymer,tgae,20%,0.0,0.2,9.081701870895516,Hard families,T-GAE,polymer 20%
+polymer,tgae,5%,0.0,0.2,19.967568477973522,Hard families,T-GAE,polymer 5%
+nci,tgae,1 swap,0.4,1.0,35.54132885080149,Reference,T-GAE,nci 1 swap
+nci,tgae,10%,0.0,0.8,24.927769926334033,Reference,T-GAE,nci 10%
+nci,tgae,2%,0.2,0.4,36.26041526794161,Reference,T-GAE,nci 2%
+nci,tgae,20%,0.2,1.4,20.838767723545605,Reference,T-GAE,nci 20%
+nci,tgae,5%,0.6,1.4,31.99705335236438,Reference,T-GAE,nci 5%
+polymer,tgae,1 swap,0.0,0.0,34.645611636950164,Reference,T-GAE,polymer 1 swap
+polymer,tgae,10%,0.0,0.0,10.216885874348494,Reference,T-GAE,polymer 10%
+polymer,tgae,2%,0.0,0.0,29.132626035637138,Reference,T-GAE,polymer 2%
+polymer,tgae,20%,0.0,0.0,7.948817529699326,Reference,T-GAE,polymer 20%
+polymer,tgae,5%,0.2,0.2,17.124780764857245,Reference,T-GAE,polymer 5%
+nci,three,1 swap,69.28,92.96000000000001,94.47706619186624,Shared,Three-start learned flow,nci 1 swap
+nci,three,10%,22.36,58.32000000000001,87.1326697094654,Shared,Three-start learned flow,nci 10%
+nci,three,2%,71.03999999999999,92.96000000000001,94.49287785480675,Shared,Three-start learned flow,nci 2%
+nci,three,20%,1.72,53.4,78.20498129278702,Shared,Three-start learned flow,nci 20%
+nci,three,5%,56.760000000000005,87.47999999999999,93.26980831064884,Shared,Three-start learned flow,nci 5%
+polymer,three,1 swap,70.2,82.92,97.79709381892063,Shared,Three-start learned flow,polymer 1 swap
+polymer,three,10%,2.5200000000000005,9.08,77.3875435222989,Shared,Three-start learned flow,polymer 10%
+polymer,three,2%,42.760000000000005,55.52,94.66134076426326,Shared,Three-start learned flow,polymer 2%
+polymer,three,20%,0.04,12.24,69.4974759468327,Shared,Three-start learned flow,polymer 20%
+polymer,three,5%,12.719999999999999,24.64,86.67587938168037,Shared,Three-start learned flow,polymer 5%
+nci,three_no_swaps,1 swap,65.0,86.64,93.96374344366974,Shared,Three starts before swaps,nci 1 swap
+nci,three_no_swaps,10%,20.16,50.4,85.3329858128457,Shared,Three starts before swaps,nci 10%
+nci,three_no_swaps,2%,65.32000000000001,86.03999999999999,93.94239211125243,Shared,Three starts before swaps,nci 2%
+nci,three_no_swaps,20%,1.72,44.04,75.28570123069105,Shared,Three starts before swaps,nci 20%
+nci,three_no_swaps,5%,50.839999999999996,78.52000000000001,92.31988631296312,Shared,Three starts before swaps,nci 5%
+polymer,three_no_swaps,1 swap,49.839999999999996,60.48,96.83760146734039,Shared,Three starts before swaps,polymer 1 swap
+polymer,three_no_swaps,10%,2.2800000000000002,7.68,68.3075044590602,Shared,Three starts before swaps,polymer 10%
+polymer,three_no_swaps,2%,34.08,44.8,92.73223711379669,Shared,Three starts before swaps,polymer 2%
+polymer,three_no_swaps,20%,0.04,8.36,57.82957627121861,Shared,Three starts before swaps,polymer 20%
+polymer,three_no_swaps,5%,10.68,20.8,81.24444408214302,Shared,Three starts before swaps,polymer 5%

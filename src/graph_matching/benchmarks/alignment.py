@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -26,7 +27,14 @@ STAGES = {
     NAME: "flagship",
 }
 TRAINABLE = (NAME, *neural.METHODS)
-METHODS = (*TRAINABLE, *pair_optimizers.METHODS, "fixed", *classical.METHODS)
+MULTI_SEED = ("specialist", "three")
+METHODS = (
+    *TRAINABLE,
+    *MULTI_SEED,
+    *pair_optimizers.METHODS,
+    "fixed",
+    *classical.METHODS,
+)
 
 
 def _fixed(a, b):
@@ -38,7 +46,7 @@ def _fixed(a, b):
         trajectories,
     )
 
-    pair = dict(A=normalize(a), B=normalize(b), A_obj=a, B_obj=b)
+    pair = {"A": normalize(a), "B": normalize(b), "A_obj": a, "B_obj": b}
     schedule = FixedSchedule(
         steps=12,
         units="scale",
@@ -52,6 +60,23 @@ def _fixed(a, b):
     return decode(pair, trajectories(frames_for([pair], "cpu"), schedule)[0])
 
 
+@torch.no_grad()
+def _seed_prediction(matcher, name, a, b, device):
+    """Run one fit independently. Only its own three trajectories compete."""
+    from graph_matching.models.adaptive.trajectory import (
+        decode,
+        frames_for,
+        normalize,
+        trajectories,
+    )
+
+    pair = {"A": normalize(a), "B": normalize(b), "A_obj": a, "B_obj": b}
+    frames = frames_for([pair], device)
+    head = matcher.specialist if name == "specialist" else None
+    states = trajectories(frames, matcher.base, specialist=head)[0]
+    return np.eye(len(a), dtype=np.float32)[decode(pair, states)]
+
+
 def alignment_evaluation(
     name,
     root="trained_weights",
@@ -63,7 +88,7 @@ def alignment_evaluation(
     control="full",
 ):
     """Construct a reusable notebook evaluation. Checkpoints are folders, never test rows."""
-    key = NAME if name in STAGES else name
+    key = NAME if name in STAGES or name in MULTI_SEED else name
     if key not in METHODS:
         raise ValueError(f"Unknown method {name!r}")
     identity = {"method": name, "seed": seed, "device": str(device), "control": control}
@@ -82,6 +107,8 @@ def alignment_evaluation(
             )
     elif checkpoint is not None:
         raise ValueError(f"{name} has no offline checkpoint")
+    if name in MULTI_SEED:
+        identity["training_seeds"] = list(range(len(model.proposals.specialists)))
     if control != "full" and name != NAME:
         raise ValueError(
             "Only the complete adaptive model supports the final-stage controls"
@@ -109,6 +136,23 @@ def alignment_evaluation(
         return np.eye(len(a), dtype=np.float32)[p]
 
     def evaluate(cases):
+        if name in MULTI_SEED:
+            # Each fit sees every case once. Average scores in panel_scores, not
+            # permutations or best-of-seed outcomes.
+            cases = list(cases)
+            return pd.concat(
+                [
+                    evaluate_solver(
+                        partial(_seed_prediction, matcher, name, device=device),
+                        cases,
+                        name=name,
+                        seed=fit,
+                        timing="single_pair_" + str(device),
+                    )
+                    for fit, matcher in enumerate(model.proposals.specialists)
+                ],
+                ignore_index=True,
+            )
         # The pairwise optimizers fit without labels. Keep their RNG local to the evaluation.
         selected = [
             dict(c, alignment_seed=c.get("alignment_seed", seed + i))
@@ -249,7 +293,7 @@ def live_ranking(panels):
     ).sort_values("Test", ascending=False)
 
 
-def recorded_tables(root):
+def recorded_tables(root, *, include_stages=False):
     """Read the frozen comparison, verifying the separate denominators before display."""
     path = Path(root) / "comparison"
 
@@ -257,6 +301,7 @@ def recorded_tables(root):
         return pd.read_csv(path / (name + ".csv"))
 
     s = read("summary").set_index("id")
+    stages = s.pop("intermediate") if "intermediate" in s else None
     if not s.index.is_unique:
         raise ValueError("Duplicate archived method")
     nb = read("notebook")
@@ -272,8 +317,15 @@ def recorded_tables(root):
     ]:
         np.testing.assert_allclose(nb.loc[mask, s.index].mean(skipna=False), s[key])
     result = {"Overview": s, "Original conditions": nb}
-    for file, col in [("external", "external VA"), ("molecular", "molecular exact")]:
+    for file, col, count in [
+        ("external", "external VA", 18),
+        ("molecular", "molecular exact", 10),
+    ]:
         table = read(file).set_index("method")
+        if not table.index.is_unique or table.shape[1] != count:
+            raise ValueError(f"Invalid {file} comparison")
+        if not s.index[s[col].notna()].isin(table.index).all():
+            raise ValueError(f"Missing {file} condition scores")
         np.testing.assert_allclose(
             table.mean(axis=1, skipna=False), s.loc[table.index, col]
         )
@@ -289,6 +341,20 @@ def recorded_tables(root):
         "redraw",
     ):
         result[file] = read(file)
+    if (path / "molecular_by_training.csv").exists():
+        result["molecular_by_training"] = read("molecular_by_training")
+    if not include_stages:
+        result["seed_summary"] = result["seed_summary"].drop(
+            columns=["seed0", "seed1", "seed2"], errors="ignore"
+        )
+    if stages is not None and not include_stages:
+        hidden = s.index[stages]
+        result["Overview"] = s.drop(index=hidden)
+        result["Original conditions"] = nb.drop(columns=hidden)
+        for key in ("external VA", "molecular exact"):
+            result[key] = result[key].drop(index=hidden, errors="ignore")
+        by_fit = result["external_by_training"]
+        result["external_by_training"] = by_fit.loc[~by_fit.method.isin(hidden)]
     # The run archive used "flagship" as a short column key. Present the public
     # model ID in both the selector and data frames.
     aliases = {"flagship": NAME}
@@ -317,9 +383,9 @@ def verify_recorded_pairs(root):
         .groupby(keys)
         .mean()
     )
-    expected = recorded_tables(root)["Original conditions"].set_index(keys)[
-        ["restart", NAME]
-    ]
+    expected = recorded_tables(root, include_stages=True)[
+        "Original conditions"
+    ].set_index(keys)[["restart", NAME]]
     if not scores.index.sort_values().equals(expected.index.sort_values()):
         raise ValueError("Recorded condition keys differ")
     np.testing.assert_allclose(scores.loc[expected.index], expected)
@@ -339,7 +405,7 @@ def recorded_markdown(root):
         lines += [
             f"#### {category}",
             "",
-            "| Method or configuration | Clean | Noisy | Test | Validation | External VA | Molecular exact |",
+            "| Method or configuration | Reference + Hard families | External VA | Molecular exact | Clean | Noisy | Validation |",
             "|:--|--:|--:|--:|--:|--:|--:|",
         ]
         for key, row in group.sort_values(
@@ -348,22 +414,41 @@ def recorded_markdown(root):
             values = " | ".join(
                 number(row[k])
                 for k in (
-                    "clean",
-                    "noisy",
                     "test",
-                    "validation",
                     "external VA",
                     "molecular exact",
+                    "clean",
+                    "noisy",
+                    "validation",
                 )
             )
             lines.append(f"| {row['name']} | {values} |")
         lines.append("")
-    top = overview.loc[overview.test.idxmax()]
     lines += [
-        "#### Best overall on the original test suite",
+        "#### Highest scores by benchmark and method category",
         "",
-        f"**{top['name']}** reaches **{number(top.test)}%** over 54 test conditions. "
-        "The following breakdown uses the same weights for both settings.",
+        "| Category | Benchmark | Method | Score | Coverage |",
+        "|:--|:--|:--|--:|--:|",
+    ]
+    for category, group in overview.groupby("category", sort=False):
+        for col, label in (
+            ("test", "Reference + Hard families"),
+            ("external VA", "External vertex accuracy"),
+            ("molecular exact", "NCI + polymer exact recovery"),
+        ):
+            scores = group[col].dropna()
+            if scores.empty:
+                continue
+            best = scores.max()
+            names = " and ".join(group.loc[scores.index[scores == best], "name"])
+            lines.append(
+                f"| {category} | {label} | {names} | {number(best)}% | {len(scores)}/{len(group)} |"
+            )
+    lines += [
+        "",
+        f"#### {overview.at[NAME, 'name']} by condition",
+        "",
+        "Both training settings use the same adaptive checkpoint. Coverage counts configurations with complete results within each category.",
         "",
         "| Benchmark | Cases | Noise | Reference | Hard families |",
         "|:--|:--|:--|--:|--:|",
@@ -410,8 +495,10 @@ def recorded_markdown(root):
         "",
         "#### Full condition tables",
         "",
-        "Expand a panel to see its scores in percent. Columns follow the case set and corruption level. "
-        "The method IDs correspond to the recorded tables above. Historical diagnostics may have no live selector.",
+        (
+            "Expand a panel to see its scores in percent. Columns follow the case set and corruption level. "
+            "The method IDs correspond to the recorded tables above. Historical diagnostics may have no live selector."
+        ),
     ]
     for label, data in panels:
         lines += [
@@ -419,12 +506,14 @@ def recorded_markdown(root):
             "<details>",
             f"<summary>{label}</summary>",
             "",
-            "| Method ID | " + " | ".join(data.columns) + " |",
-            "|:--|" + "--:|" * data.shape[1],
+            "| Category | Method ID | " + " | ".join(data.columns) + " |",
+            "|:--|:--|" + "--:|" * data.shape[1],
         ]
         for key in overview.index.intersection(data.index, sort=False):
             lines.append(
-                "| " + key + " | " + " | ".join(number(x) for x in data.loc[key]) + " |"
+                f"| {overview.at[key, 'category']} | {key} | "
+                + " | ".join(number(x) for x in data.loc[key])
+                + " |"
             )
         lines += ["", "</details>"]
     return "\n".join(lines)

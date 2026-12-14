@@ -2,11 +2,14 @@
 
 ## Run a model or add a benchmark
 
-**Section 12.10 contains the combined results.** Its tables are part of the notebook
-and can be read without a kernel. They include all 120 configurations, with
-per-condition tables for both training settings, external networks and noisy
-molecules. Historical diagnostics and stages share a table with standalone
-methods. The live list is printed separately. A dash denotes missing coverage.
+**Section 12.10 shows the results without running the notebook.** Compare
+learned flows, learned non-flows and non-learnable methods separately on
+each benchmark. Reference and Hard families report exact graph recovery over
+54 test conditions. The external networks report vertex accuracy over 18
+conditions. The noisy NCI and polymer pairs report exact recovery over 10
+conditions. A dash indicates incomplete coverage. Each configuration appears
+once, with scores averaged over its trained seeds where applicable.
+The notebook prints the methods available for fresh evaluation.
 
 To run **Adaptive Proximal Coset + Specialist with Structural Repair** on the
 published weights, run through Section 8.1 and call `load_flagship()(A, B)`.
@@ -15,6 +18,11 @@ symmetric binary adjacency matrix with zero diagonal, equal size and at least
 one edge. Linux and macOS need a C++17 compiler for the first adaptive prediction.
 Set `CXX` to a compiler executable if necessary. Subsequent predictions reuse
 the compiled CPU kernels. The default tables require no compiler.
+
+For Specialist and the three-start learned flow, use the method IDs
+`specialist` and `three`. Both load five fits from the adaptive checkpoint.
+Each fit predicts independently. The notebook averages their scores and saves
+per-fit outcomes in the run folder.
 
 To score models, change just these Section 7 settings and run the notebook.
 
@@ -74,7 +82,7 @@ weights and saved validation results. The notebook extracts the data automatical
 
 The notebook also accepts older ZIP names and a top-level `noise_pairs` folder.
 
-1. Use the [runtime wheel](dist/notebook_runtime-0.4.12-py3-none-any.whl) from the
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.13-py3-none-any.whl) from the
    same branch. Section 1 installs it directly from disk.
 2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
@@ -522,7 +530,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.12-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.13-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.
