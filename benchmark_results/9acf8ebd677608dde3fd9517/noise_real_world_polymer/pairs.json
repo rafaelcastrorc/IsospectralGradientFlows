@@ -1,0 +1,47 @@
+{
+  "identity": {
+    "split": "real_world_polymer",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+    "pair_set": "polymer_chain_pairs",
+    "noise benchmark": {
+      "levels": [
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "seed": 20261203,
+      "draw": 0,
+      "chunk": 25,
+      "generator_code": "14c8c0b29b3b8e6acc4233c225fd50cbfd8727088970b6ed82b85a0f8dd9af8b"
+    }
+  },
+  "evaluation": {
+    "split": "real_world_polymer",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "pair_set": "polymer_chain_pairs",
+    "noise_benchmark": {
+      "levels": [
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "seed": 20261203,
+      "draw": 0,
+      "chunk": 25,
+      "generator_code": "14c8c0b29b3b8e6acc4233c225fd50cbfd8727088970b6ed82b85a0f8dd9af8b"
+    }
+  }
+}

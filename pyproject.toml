@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "notebook-runtime"
-version = "0.4.10"
+version = "0.4.11"
 description = "Compute, storage and graph-matching research code for Python experiments and hosted notebooks"
 requires-python = ">=3.10"
 readme = "README.md"

@@ -1,0 +1,47 @@
+{
+  "identity": {
+    "split": "real_world_nci",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "c7ec8ef3502a35bb0be6c491d2d90624d3e3c185c535689612a97d0c6f5bfcff",
+    "pair_set": "nci_molecule_pairs",
+    "noise benchmark": {
+      "levels": [
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "seed": 20261203,
+      "draw": 0,
+      "chunk": 25,
+      "generator_code": "14c8c0b29b3b8e6acc4233c225fd50cbfd8727088970b6ed82b85a0f8dd9af8b"
+    }
+  },
+  "evaluation": {
+    "split": "real_world_nci",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "c7ec8ef3502a35bb0be6c491d2d90624d3e3c185c535689612a97d0c6f5bfcff",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "pair_set": "nci_molecule_pairs",
+    "noise_benchmark": {
+      "levels": [
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "seed": 20261203,
+      "draw": 0,
+      "chunk": 25,
+      "generator_code": "14c8c0b29b3b8e6acc4233c225fd50cbfd8727088970b6ed82b85a0f8dd9af8b"
+    }
+  }
+}

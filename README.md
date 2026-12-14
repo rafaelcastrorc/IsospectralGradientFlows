@@ -11,6 +11,7 @@ weights and saved validation results. The notebook extracts the data automatical
 | [datasets/reference.zip](datasets/reference.zip) | Reference training, validation and test graphs with provenance |
 | [datasets/hard_families.zip](datasets/hard_families.zip) | Extended graph families and provenance |
 | [datasets/transfer_pairs.zip](datasets/transfer_pairs.zip) | Three transfer evaluation sets |
+| [datasets/real_world/](datasets/real_world/) | Verified polymer and NCI negative partners for Section 12.9 |
 | [datasets/noise_pairs/](datasets/noise_pairs/) | Frozen larger graphs, spectral radii and starting matrices |
 | [trained_weights/](trained_weights/) | Selected model checkpoints, training records and final weights for ablations |
 | [benchmark_results/](benchmark_results/) | Benchmark inputs, method records and scores |
@@ -20,7 +21,7 @@ older ZIP names and a top-level `noise_pairs` folder. The [original experiment
 bundle](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/blob/caf79ae/gi_experiments.zip)
 remains in Git history for historical runs.
 
-1. Use the [runtime wheel](dist/notebook_runtime-0.4.10-py3-none-any.whl) from the
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.11-py3-none-any.whl) from the
    same branch. Section 1 installs it directly from disk.
 2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
@@ -106,7 +107,7 @@ bridge's variants with 1 step and with FAQ refinement load the bridge's round.
 
 ### Run the complete notebook
 
-Open the notebook from a checkout with both dataset ZIPs and `datasets/transfer_pairs.zip`.
+Open the notebook from a checkout with the complete `datasets/` directory.
 Choose `DATA_SOURCE` in Section 7.1 and run all cells in order. Leave Section 11
 in skip mode unless you want an additional custom model.
 
@@ -333,6 +334,51 @@ To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The no
 larger pairs and extra starting matrices are then computed from its frozen pairs and
 generators on the computer that runs the notebook.
 
+## Polymer and NCI transfer diagnostics
+
+Section 12.9 integrates the real-world benchmark from [PR #8](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/pull/8)
+at `9d3212b`. The original 54-condition ranking and trained rounds stay separate.
+The clean tables reuse Section 10.3. For the selected frozen dataset, set
+`SHOW_REAL_WORLD = True` in Section 12.9 to load the tables or
+`PLOT_REAL_WORLD = True` to draw the curves. The plots require matplotlib.
+The full-dataset `RUN_ALL`, storage and forced evaluation settings apply here as well.
+The section skips custom and quick-check datasets. When uploading individual
+files, include `datasets/real_world/hard_negatives.json.gz` or provide its
+location with `HARD_NEGATIVES_INPUT`.
+
+The noise comparison covers 500 polymers and 500 NCI molecules at one swap,
+2%, 5%, 10% and 20%. Each level uses draw zero with seed 20261203.
+The same planted maps and starting matrices apply to all methods. The two
+training settings share test pairs. All percentages here weight pairs equally.
+The notebook shows three distinct metrics.
+
+- Exact recovery accepts any correspondence matching the original clean graphs.
+- As good as planted requires at least the planted edge agreement on the observed
+  graph. A different correspondence can meet this threshold without exact recovery.
+- Edge correctness measures the fraction of source edges preserved in the observation.
+
+The two new result folders per training dataset, `noise_real_world_polymer` and
+`noise_real_world_nci`, follow the existing per-method storage format. The
+[graph diagnostics](benchmark_results/real_world/) are shared by both training
+settings. They include symmetry measurements for 1,000 clean source graphs and
+invariant tests and certificate timings for 1,000 original and 1,118 additional
+negative pairs. Nauty and Bliss certify non-isomorphism independently. Neither
+is used to repair a learned prediction.
+
+The stored runs use the repository's batch size of 16 within chunks of 25
+pairs. On the x86 Lambda image with PyTorch 2.7, some singular value
+decompositions failed to converge. The affected chunks ran successfully with
+`OPENBLAS_CORETYPE=Sandybridge` set before starting Python. Their method records
+list the affected chunks. No solver or tolerance was changed. Other platforms
+can use the default BLAS settings.
+
+The frozen partner file contains edge lists and identifiers. The loader recomputes
+graph identities with the local canonicalizer. Of the new pairs, 990 match the degree
+sequence but differ under color refinement (1-WL), and 128 match both invariants.
+To regenerate candidates, pass the transfer positives in archive order to
+`graph_matching.data.real_world.generate_partners(key, positives)` with key
+`"polymer"` or `"nci"`. No hard negative is used in training or checkpoint selection.
+
 ## Tune a single-network learned flow
 
 1. In Section 11.2, set `CUSTOM_MODE = "sweep"`. Edit `SWEEP_FLOW_STEPS` for
@@ -428,7 +474,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.10-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.11-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

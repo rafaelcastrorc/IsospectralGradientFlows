@@ -1,0 +1,61 @@
+{
+  "identity": {
+    "code": "a37cd7d5cfbde47e80b055556d338246cfda5ae951a665ca2bcf546648e7c646",
+    "model": "5a1213588e9c599595ecbf2ac675347ba689f846499725da4adefeaef6cb3571",
+    "settings": {
+      "anchor_states": 32
+    },
+    "seed": 0
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "recovery",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cpu",
+    "torch": "2.7.0",
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "networkx": "3.4.2",
+    "pynauty": "2.8.8.1",
+    "python": "3.10.12",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 0,
+    "cuda_tf32": null,
+    "cudnn_tf32": null,
+    "cudnn_deterministic": null,
+    "cudnn_benchmark": null,
+    "OPENBLAS_CORETYPE=Sandybridge for chunks": [
+      "polymer_3_375"
+    ]
+  },
+  "trained round": {
+    "sha256": "1c3b880836fbcad846724897656aff461e7aeaf2fc6559a07a4b243eba56efbe",
+    "experiment_id": "e54e9d82e035d43fe3dcea1ec8240de88669c3621cf54c47b9b341ea35187a4f",
+    "best_step": 37000,
+    "best_validation": 0.9199999999999999,
+    "round": 1
+  }
+}
