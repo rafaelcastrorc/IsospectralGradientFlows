@@ -1,0 +1,43 @@
+{
+  "model": "quadratic_cayley_flow",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "training": {
+    "updates": 5000,
+    "learning_rate": 0.0001,
+    "lr_min_fraction": 0.05,
+    "batch_max": 16,
+    "batch_elements": 16384,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 100,
+    "evaluation_batch_size": 16
+  },
+  "seed": 20261212,
+  "initialization": "spectral_two_start_learned_flow/round_1",
+  "noise_levels": [
+    "clean",
+    "1 swap",
+    "2%",
+    "5%"
+  ],
+  "probabilities": [
+    0.4,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "original_checkpoint_sha256": "dc6dd434ab54125e8a47347c6d8e214181beddafcd71dcb60499a3d6875c4bab",
+  "experiment_id": "e399b3d22a94ecc1b9287abac133d3158e01c35766ff332e0a360c5a9a9869a7",
+  "step": 0,
+  "validation_score": 0.4140625,
+  "sha256": "6c5d9a2a3daa9136dfba576d07ce5981bdd1ec6c2c9632e23c7c83e2e1f1550b",
+  "round": 1,
+  "source": "Validation-selected weights from CUDA training",
+  "final": {
+    "step": 5000,
+    "sha256": "008ee204e637639d59f0f66dec9be8e0cb9d644440b16b2b7f8778c61201bb9c"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "identity": {
+    "model": "67710d5c1437fe3ad4ad54f32a1c0f09010eaee6b18ead8429ed2d3b3d404e37",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "1bcdddd6164b235dd60741f04344b59be34a675a1684d70aed749bdfb7675eec",
+    "starts": 10
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "start",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "2d332e60993979e1c1225d036f69b2da145131269839e2d6f932d3c2872be59b",
+  "validation_score": 0.49843750000000003,
+  "archived identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "assignment_flow",
+    "checkpoint": "badaf854b4b5c29416c39615782f7a9664435a580c2e7f3fe4fcbe1eea0964c0",
+    "step": 1000,
+    "starts": 10,
+    "code": {
+      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
+      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
+      "assignment_flow.py": "a49007dc9e838a41f2749ff86742dcba9038e3099cf690d9e876c52db262f260"
+    },
+    "batch_size": 16,
+    "training_seed": 20261212
+  }
+}

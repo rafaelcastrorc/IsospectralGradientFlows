@@ -1,0 +1,21 @@
+{
+  "identity": {
+    "split": "transfer",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "c7ec8ef3502a35bb0be6c491d2d90624d3e3c185c535689612a97d0c6f5bfcff",
+    "pair_set": "nci_molecule_pairs"
+  },
+  "evaluation": {
+    "split": "transfer",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "c7ec8ef3502a35bb0be6c491d2d90624d3e3c185c535689612a97d0c6f5bfcff",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "pair_set": "nci_molecule_pairs"
+  }
+}

@@ -14,22 +14,22 @@ except ImportError:
 else:
     import networkx as nx
 
-    from graph_matching.evaluation import evaluate_model, validation_score
-    from graph_matching.graphs import normalize_adjacency
+    from graph_matching.benchmarks.evaluation import evaluate_model, validation_score
+    from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.identity import _fingerprint
-    from graph_matching.losses import reference_flow_loss, reference_score_loss
+    from graph_matching.training.losses import reference_flow_loss, reference_score_loss
     from graph_matching.models.flows import FixedFlow, ReferenceLearnedFlow, ReferenceScoreNetwork
-    from graph_matching.pairs import make_case, sample_training_batch
-    from graph_matching.training import _checkpoint_matches_run, fit
+    from graph_matching.data.pairs import make_case, sample_training_batch
+    from graph_matching.training.trainer import _checkpoint_matches_run, fit
 
 # Portable fingerprints of the trainer, the reference losses and the reference models. Resuming
 # a run compares these values, so editing a function they cover starts new runs instead of
 # resuming existing ones. VERSION_4_TRAINING_IDENTITY is the trainer fingerprint that version 4
 # runs recorded; `fit` accepts it, so a version 4 run resumes under the version 5 trainer when
 # its other fingerprints still match.
-TRAINING_IDENTITY = "7a095f6092937514b476c2dddc069ff80f8421bdfde0175b7caf264114103b1b"
+TRAINING_IDENTITY = "926956551f1bc4c2b1157707efa2e3d2151d03f9ef1a0ca0e204e44646b28955"
 VERSION_4_TRAINING_IDENTITY = "7214c31e03448e3c02091e5b9fe1d4fd7d4a08676dd5c3553b6fe65881130519"
-REFERENCE_LOSS_IDENTITY = "d24cf486231c9fc4ffa2b3abf42c426a96e88ad4af34881ff2d552c905589c80"
+REFERENCE_LOSS_IDENTITY = "c9a2c009fc85be9da088a48be2c740e75887825bade950904b5730beb0bb6e42"
 REFERENCE_MODEL_IDENTITY = "bef145e5dc8d12811404210a7af51ceddb6b94f1e0caf56091cdc71294b4a1cd"
 
 

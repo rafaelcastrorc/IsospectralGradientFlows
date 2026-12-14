@@ -1,0 +1,71 @@
+{
+  "identity": {
+    "split": "test",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "894fef5acdaf91cb50bdb7a9919904faae97909f19e2dae38a221f01fa3cb9d5",
+    "noise benchmark": {
+      "noise_levels": [
+        "clean",
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "draws": 3,
+      "seed": 20261203,
+      "larger_sizes": [
+        96,
+        128,
+        256
+      ],
+      "larger_per_family": {
+        "validation": 16,
+        "test": 64
+      },
+      "generator_code": "54e592f0d32795e573976bec4209aee43832a917ed9d4d5ff29d8cbfd05631cf",
+      "inputs": "6895ddf5cbbc771bb0fbf683334ac638276d2fb4a959ca0f8052d60675b46de4"
+    }
+  },
+  "evaluation": {
+    "split": "test",
+    "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+    "cases_fingerprint": "894fef5acdaf91cb50bdb7a9919904faae97909f19e2dae38a221f01fa3cb9d5",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "noise_benchmark": {
+      "noise_levels": [
+        "clean",
+        "1 swap",
+        "2%",
+        "5%",
+        "10%",
+        "20%"
+      ],
+      "draws": 3,
+      "seed": 20261203,
+      "larger_sizes": [
+        96,
+        128,
+        256
+      ],
+      "larger_per_family": {
+        "validation": 16,
+        "test": 64
+      },
+      "generator_code": "54e592f0d32795e573976bec4209aee43832a917ed9d4d5ff29d8cbfd05631cf",
+      "inputs": "6895ddf5cbbc771bb0fbf683334ac638276d2fb4a959ca0f8052d60675b46de4"
+    }
+  },
+  "case_fingerprints": {
+    "frozen pairs": "894fef5acdaf91cb50bdb7a9919904faae97909f19e2dae38a221f01fa3cb9d5",
+    "96 vertices": "db604256be12c58bdc50e555cf2fe5c959613f42f9796a8a2d77cd90a732e741",
+    "128 vertices": "ab1c598426a8dfc8022ae665a56373c31cf15e30431303656c3300339a6f87bf",
+    "256 vertices": "b335aa1169405307824e0e5d330dec98753e07df5d3d474f623d8e0c6df7d6a6"
+  }
+}

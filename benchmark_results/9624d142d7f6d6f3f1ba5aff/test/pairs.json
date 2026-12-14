@@ -1,0 +1,19 @@
+{
+  "identity": {
+    "split": "test",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "2c16f798c563b2854ae6de153250fd40d22516c90000ca149a715791b1a5118b"
+  },
+  "evaluation": {
+    "split": "test",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "2c16f798c563b2854ae6de153250fd40d22516c90000ca149a715791b1a5118b",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32
+  }
+}

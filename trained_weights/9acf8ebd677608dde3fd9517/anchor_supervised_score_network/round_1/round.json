@@ -1,0 +1,24 @@
+{
+  "model": "anchor_supervised_score_network",
+  "round": 1,
+  "experiment_id": "287fa5f8d744029c8a4683ae9712a38986638928501e39131a32b127d8a41544",
+  "step": 33000,
+  "validation_score": 0.7004807692307692,
+  "sha256": "52de40e22a9ef261c8c56e727c814a01353e500777de44d57fde95e61f30e159",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "source": "Retrained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

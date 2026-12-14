@@ -1,0 +1,21 @@
+{
+  "identity": {
+    "split": "transfer",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+    "pair_set": "polymer_chain_pairs"
+  },
+  "evaluation": {
+    "split": "transfer",
+    "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+    "cases_fingerprint": "38c92ac890be52804fb44d5afc297930162a381b17f1b37ece7f0493b01e3b70",
+    "settings": {
+      "recovery_method": "hungarian",
+      "sinkhorn_temperature": 0.1,
+      "sinkhorn_iterations": 50,
+      "batch_size": 16
+    },
+    "anchor_states": 32,
+    "pair_set": "polymer_chain_pairs"
+  }
+}

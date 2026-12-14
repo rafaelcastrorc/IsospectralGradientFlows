@@ -6,7 +6,8 @@ Frank-Wolfe steps, starting from a given matrix, then projects onto a permutatio
 SciPy's `quadratic_assignment` implements it. Three starts are compared: the
 uniform matrix, the solution of the convex relaxation min ||A P - P B||_F^2, and
 the rounded spectral scores. The uniform start is also run with nine further random
-starts, keeping the run with the fewest mismatched vertex pairs.
+starts, keeping the run with the fewest mismatched vertex pairs. `faq_refine` runs FAQ
+once from a model's scores, as the Schrödinger bridge's decoder does.
 
 GRAMPA (Fan, Mao, Wu and Xu, "Spectral graph matching and regularized quadratic
 relaxations") scores correspondences with all pairs of eigenvectors of A and B,
@@ -20,9 +21,11 @@ import hashlib
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment, quadratic_assignment
+import torch
 
-from ..graphs import normalize_adjacency
-from ..permutations import adjacency_mismatches, best_assignment, permutation_matrix
+from ..data.graphs import normalize_adjacency
+from ..data.permutations import adjacency_mismatches, best_assignment, permutation_matrix
+from ..training.losses import log_sinkhorn
 from .spectral import pair_spectral_scores
 
 FAQ_STARTS = ("uniform", "convex", "spectral")
@@ -78,7 +81,7 @@ def convex_relaxation(A, B, max_iter=1000, objective_tolerance=5e-2, stall_toler
     return P, iterations
 
 
-def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
+def faq_match(A, B, start, max_iter=30, random_starts=0):
     """FAQ from the chosen start, and optionally from random starts; returns a permutation matrix.
 
     Random starts are doubly stochastic matrices from a generator seeded by the pair, so a
@@ -92,8 +95,6 @@ def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
             solution, or "spectral" for the rounded spectral scores.
         max_iter: Largest number of FAQ iterations; 30 is SciPy's default for FAQ.
         random_starts: Number of further FAQ runs from random starts.
-        device: Evaluation device of the spectral start's scores; MPS runs on the CPU. FAQ
-            itself runs in SciPy on the CPU.
     """
     n = len(A)
     if start == "uniform":
@@ -101,7 +102,7 @@ def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
     elif start == "convex":
         initial, _ = convex_relaxation(A, B)
     elif start == "spectral":
-        scores = pair_spectral_scores(normalize_adjacency(A), normalize_adjacency(B), device=device)
+        scores = pair_spectral_scores(normalize_adjacency(A), normalize_adjacency(B))
         initial = np.eye(n)[best_assignment(scores)]
     else:
         raise ValueError(f"Unknown FAQ start {start!r}; use one of {FAQ_STARTS}.")
@@ -117,6 +118,39 @@ def faq_match(A, B, start, max_iter=30, random_starts=0, device="cpu"):
         if best is None or mismatches < best_mismatches:
             best, best_mismatches = permutation, mismatches
     return best
+
+
+def faq_start(scores, temperature=2.0, mix=0.5):
+    """Doubly stochastic FAQ start from a model's scores.
+
+    The Sinkhorn assignment of the scores is averaged with the barycenter. Sinkhorn may
+    stop before its row and column sums are exactly 1; a rank-one correction makes them so.
+
+    Args:
+        scores: Correspondence scores of one pair; a larger entry means a likelier match.
+        temperature: Temperature of the Sinkhorn assignment.
+        mix: Weight of the barycenter in the average.
+    """
+    P = log_sinkhorn(torch.as_tensor(scores, dtype=torch.float64), temperature).exp().numpy()
+    P = P / np.maximum(P.sum(1, keepdims=True), 1)
+    P = P / np.maximum(P.sum(0, keepdims=True), 1)
+    rows, columns = np.maximum(1 - P.sum(1), 0), np.maximum(1 - P.sum(0), 0)
+    if rows.sum() > 1e-12:
+        P = P + np.outer(rows, columns) / rows.sum()
+    return (1 - mix) * P + mix / len(P)
+
+
+def faq_refine(A, B, scores):
+    """One FAQ run on the binary graphs, started from `faq_start` of a model's scores.
+
+    Args:
+        A: Binary adjacency matrix of the first graph.
+        B: Binary adjacency matrix of the second graph.
+        scores: The model's correspondence scores of the pair.
+    """
+    result = quadratic_assignment(A, B, method="faq",
+                                  options=dict(maximize=True, P0=faq_start(scores)))
+    return permutation_matrix(result.col_ind)
 
 
 def grampa_match(A, B, eta=0.01):

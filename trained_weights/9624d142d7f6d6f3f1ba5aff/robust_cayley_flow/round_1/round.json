@@ -1,0 +1,39 @@
+{
+  "model": "robust_cayley_flow",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "training": {
+    "updates": 5000,
+    "learning_rate": 0.0001,
+    "lr_min_fraction": 0.05,
+    "batch_max": 16,
+    "batch_elements": 16384,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 100,
+    "evaluation_batch_size": 16
+  },
+  "seed": 20261212,
+  "initialization": "spectral_two_start_learned_flow/round_1",
+  "noise_levels": [
+    "clean",
+    "1 swap",
+    "2%",
+    "5%"
+  ],
+  "probabilities": [
+    0.4,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "original_checkpoint_sha256": "0c387ba4e1e965b569499dfac482d3b26794358874c456ef29f51aa08289506c",
+  "experiment_id": "738d1b5fa8c599db21bacb2bb0188122f7abe1b0eed98b42c8e3410fedc27a77",
+  "step": 5000,
+  "validation_score": 0.4906249999999999,
+  "sha256": "cf95b07b32477e1754a227c3c488eb77a4f0167be273d052d7a6cc08c9e0f221",
+  "round": 1,
+  "source": "Validation-selected weights from CUDA training"
+}

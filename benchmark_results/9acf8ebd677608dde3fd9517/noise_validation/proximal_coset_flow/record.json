@@ -1,0 +1,57 @@
+{
+  "identity": {
+    "model": "d8b969d18d7ec8a9e03421d66d5f9560ecce88408857347b079f698585990259",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "49e4d3c289a1e6ea59c60db4ea75a2888ca709c283bd8e53522c3feb391aeb34",
+  "validation_score": 0.6679392911010559,
+  "archived identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "proximal_coset_flow",
+    "checkpoint": "ade523ea3a5e6380cdf904cd96195d253817351897de0bc4a630aed9aa0f3a30",
+    "step": 1000,
+    "starts": 1,
+    "code": {
+      "cosets.py": "d7f4d7ec2e5b888c5b8f9faa7b191fcccbe130c36d2971900edd11870cecc4b4",
+      "coset_projected_flow.py": "1ca41c803e1903e51a3da67afd257cd47ea954055d61c8efe65b9bdab7f589a7",
+      "proximal_coset_flow.py": "1b0673b5064e567693b77beb04b190d962205b40068b9f2f5c0dd083c8390bcc",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c"
+    },
+    "batch_size": 16,
+    "training_seed": 0
+  }
+}

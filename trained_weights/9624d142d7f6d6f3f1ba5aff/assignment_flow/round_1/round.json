@@ -1,0 +1,39 @@
+{
+  "model": "assignment_flow",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "training": {
+    "updates": 5000,
+    "learning_rate": 0.001,
+    "lr_min_fraction": 0.05,
+    "batch_max": 16,
+    "batch_elements": 16384,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 100,
+    "evaluation_batch_size": 16
+  },
+  "seed": 20261212,
+  "initialization": "default",
+  "noise_levels": [
+    "clean",
+    "1 swap",
+    "2%",
+    "5%"
+  ],
+  "probabilities": [
+    0.4,
+    0.2,
+    0.2,
+    0.2
+  ],
+  "original_checkpoint_sha256": "35f954993646406aff5e11d4a0abdccae2d4f8fb4223fd94f709cde2624b4bbe",
+  "experiment_id": "ed34a65b4b0c047bff633f9b351535b3747cfb44f77bc60c7c6380dab5d1b37e",
+  "step": 1000,
+  "validation_score": 0.49843750000000003,
+  "sha256": "badaf854b4b5c29416c39615782f7a9664435a580c2e7f3fe4fcbe1eea0964c0",
+  "round": 1,
+  "source": "Validation-selected weights from CUDA training"
+}

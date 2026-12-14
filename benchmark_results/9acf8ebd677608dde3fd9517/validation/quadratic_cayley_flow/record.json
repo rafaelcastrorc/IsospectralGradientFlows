@@ -1,0 +1,51 @@
+{
+  "identity": {
+    "model": "a06c98f87f6e1d742f5d91b45cd6df6459033d48262467b365a514271e60df48",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores"
+  ],
+  "backend": {
+    "device": "cuda",
+    "gpu": "Lambda A100",
+    "torch": "2.7.0"
+  },
+  "source_sha256": "166f7b7d505567f0015d787182194e93e6cb491eafe84d7d9cd7b2d0f9933c65",
+  "validation_score": 0.35396634615384615,
+  "archived identity": {
+    "base": "cdeb78d42a16bb2e826bda89ce31722c8e361403",
+    "method": "quadratic_cayley_flow",
+    "checkpoint": "5552e452ee550bd79f9cf27af69c65fce214e68a31bce26f6c8e6a247354b335",
+    "step": 5000,
+    "starts": 1,
+    "code": {
+      "train.py": "b0e58d047efc05cdd0d26bae5019cb61ed2af3b11f97053af241eb7c08f81b24",
+      "evaluate.py": "f2612f9e15d8ddb8e1390192859f57ab300a96d3f2976f927fa421e6f53948f7",
+      "flow_prior.py": "ed3162618868a9e0efe4ff525f4eab2b5f69383d41d7880b3edabbe213e53d0c",
+      "robust_cayley.py": "32e566b015b99663474339d3a2065e65f7ea4ca5feeec3ebd9e119d5d866b538"
+    },
+    "batch_size": 16,
+    "training_seed": 20261212
+  }
+}

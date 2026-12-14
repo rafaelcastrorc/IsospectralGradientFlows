@@ -1,0 +1,24 @@
+{
+  "model": "recovery_network",
+  "round": 1,
+  "experiment_id": "d38d7cb6e51efa0d31b5d21505a431d127bd2f42e57b991d631546c8da1e7c45",
+  "step": 10000,
+  "validation_score": 0.575,
+  "sha256": "cb91deee35394add435759aa60efd8494668846591e9cac487472c37fb231afa",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Retrained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

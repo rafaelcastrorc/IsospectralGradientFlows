@@ -3,8 +3,8 @@ are not isomorphic."""
 import numpy as np
 import pynauty
 
-from ..graphs import _nauty_graph, validate_adjacency
-from ..permutations import permutation_matrix, verify_permutation
+from ..data.graphs import _nauty_graph, validate_adjacency
+from ..data.permutations import permutation_matrix, verify_permutation
 
 
 def nauty_match(A, B):
