@@ -4,7 +4,7 @@ from .storage import LocalStorage, RunpodStorage, StorageInfo, StorageProvider
 from .torch_support import GPURequirement, TorchContext, configure_torch
 from .workspace import Workspace
 
-__version__ = "0.4.9"
+__version__ = "0.4.10"
 
 __all__ = [
     "ComputeProvider", "GPURequirement", "LocalProvider", "LocalStorage",

@@ -20,7 +20,7 @@ older ZIP names and a top-level `noise_pairs` folder. The [original experiment
 bundle](https://github.com/rafaelcastrorc/P1_Isospectral_Gradient_Flows/blob/caf79ae/gi_experiments.zip)
 remains in Git history for historical runs.
 
-1. Use the [runtime wheel](dist/notebook_runtime-0.4.9-py3-none-any.whl) from the
+1. Use the [runtime wheel](dist/notebook_runtime-0.4.10-py3-none-any.whl) from the
    same branch. Section 1 installs it directly from disk.
 2. Keep `datasets/`, `trained_weights/` and `benchmark_results/` together.
 
@@ -293,22 +293,18 @@ holds inputs for, which those settings must match. The folder keeps the inputs o
 set of pairs in separate files, and each stored benchmark records the identity of the
 files it reads, so changing one file marks out of date only the results that read it.
 
-Section 12 leaves out the Schrödinger bridge and its three variants, because they
-would take about 60 hours, about $83 at the $1.39 an hour an RTX 5090 rented for.
-Sections 10.1–10.3 include them.
+Section 12 evaluates the Schrödinger bridge on noise, larger graphs and all ten
+starting matrices. The four rows share the same trained round for each dataset.
+They compare 1 and 50 sampling steps with Hungarian rounding or FAQ refinement.
+The sampler computes the rotation logarithm from a real symmetric eigendecomposition.
+Existing bridge checkpoints load without retraining.
 
-- Each bridge step but the last takes the logarithm of a rotation through a
-  nonsymmetric eigendecomposition (`torch.linalg.eig`), whose cost grows with the cube
-  of the number of vertices. On the RTX 5090 a 256-vertex pair takes about 2 seconds
-  with 50 steps.
-- Section 12 has many large pairs. On the reference dataset, the noise test has
-  33,344 pairs, 4,176 of them with 256 vertices. The starting-matrix benchmark runs
-  7,616 pairs from 10 starts each, 10,880 runs with 256 vertices.
-- The 50-step bridge runs twice per pair, once with Hungarian decoding and once with
-  FAQ, and the 1-step bridge twice as well.
-- Per dataset this comes to 19.8 hours for the starting matrices, 7.9 hours for the
-  noise test and 2.0 hours for noise validation, estimated from the bridge's measured
-  time per pair at each graph size.
+The stored bridge results reuse the first polar projection for the one-step variants
+and the final projection for the 50-step variants. Each decoder sees the same scores
+at a given step. The parallel run used CUDA for the network and CPU or CUDA for
+the rotations. The reported bridge times are approximate shared-run measurements.
+Use a fresh run on one device to compare latency. Regenerating the entire ten-start
+benchmark is compute-intensive. The notebook loads stored results by default.
 
 A prediction is correct only if it maps `A` exactly onto the clean `B`. The
 report also shows edge and vertex agreement and timing for each noise level,
@@ -432,7 +428,7 @@ under their own licenses, included in `graph_matching/solvers/third_party_licens
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash
-python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.9-py3-none-any.whl
+python -m pip install --no-index --no-deps dist/notebook_runtime-0.4.10-py3-none-any.whl
 ```
 
 For a standalone script, use an explicit provider.

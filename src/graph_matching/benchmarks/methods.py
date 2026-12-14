@@ -104,13 +104,11 @@ REFERENCE_MODELS = {
     "double_bracket_flow_matching": ReferenceModel(
         partial(DoubleBracketFlowMatching, steps=45, width=32, depth=3, anchor_guesses=4),
         make_flow_matching_loss, REFERENCE_TRAINING_SETTINGS, flow=True),
-    # Validation selects the weights with the 50-step bridge and Hungarian decoding; the
-    # variants run the same weights with one step, or refine the scores with FAQ. The noise
-    # and starting-matrix benchmarks leave the bridge out: its 50 steps on their graphs of
-    # up to 256 vertices would take about 60 hours on one GPU (README).
+    # The bridge shares one trained round across step counts and decoders, including
+    # the noise and starting-matrix benchmarks.
     "schrodinger_bridge": ReferenceModel(
         partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
-        flow=True, noise_benchmarks=False, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
+        flow=True, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
                   "1_step_faq": dict(steps=1, faq=True)}),
 }
 
@@ -412,7 +410,7 @@ def baseline_evaluations(models, names, *, device, seed, anchor_states, settings
     evaluations = []
     for name, model in models.items():
         entry = TRAINED_MODELS.get(REFERENCE_VARIANTS.get(name, name))
-        # Only the three shorter flows have a ten-start benchmark.
+        # These two methods have no stored multi-start benchmark.
         if starts is not None and name in ("proximal_coset_flow", "assignment_support"):
             continue
         if (noise or starts is not None) and name == "individualizing_coset_flow":
