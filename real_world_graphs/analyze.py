@@ -1,5 +1,9 @@
 """Summaries and figures of the real-world benchmark (reads results/, writes results/).
 
+Clean rows come from main's stored results (benchmark_results/<reference dataset>/
+transfer_*), so the clean numbers are the same as in the team's tables. Noise rows and
+negative decisions come from run_benchmark.py.
+
     python real_world_graphs/analyze.py
 """
 from pathlib import Path
@@ -11,15 +15,20 @@ import pandas as pd  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
+STORED = HERE.parent / "benchmark_results" / "9624d142d7f6d6f3f1ba5aff"
+STORED_SETS = {"polymer": "transfer_polymer_chain_pairs", "nci": "transfer_nci_molecule_pairs",
+               "larger_hard": "transfer_larger_hard_graphs_and_molecules"}
 SETS = ("polymer", "nci")
 SIZE_BINS = [0, 32, 64, 128, 256]
 SIZE_LABELS = ["<=32", "33-64", "65-128", "129-256"]
 # Methods shown in the compact tables; every method is in the full CSV tables.
 KEY_METHODS = [
-    "learned_flow", "score_only", "spectral_score_network", "spectral_score_network_anchor_search",
-    "hf_learned_flow", "hf_spectral_score_network_anchor_search", "hf_anchor_supervised_network_anchor_search",
-    "fixed_brockett", "spectral", "spectral_scores", "spectral_anchor_search", "grampa",
-    "faq_uniform", "faq_10_starts", "faq_spectral", "faq_convex", "klus_sahai_32", "nauty",
+    "proximal_coset_flow", "individualizing_coset_flow", "coset_projected_flow",
+    "spectral_two_start_learned_flow", "double_bracket_flow_matching", "schrodinger_bridge_faq",
+    "learned_flow_with_recovery", "recovery_network", "spectral_score_network",
+    "spectral_score_network_anchor_search", "anchor_supervised_score_network_anchor_search",
+    "brockett_fixed_flow", "spectral", "spectral_anchor_search", "grampa", "faq_10_starts",
+    "faq_spectral", "faq_convex", "klus_sahai_4096", "nauty",
 ]
 
 
@@ -42,14 +51,22 @@ def dataset_overview(sym):
     }).round(1)
 
 
+def stored_rows(key):
+    """main's stored clean rows of one transfer set, one row per pair and method."""
+    folder = STORED / STORED_SETS[key]
+    pairs = pd.read_csv(folder / "pairs.csv.gz")
+    frames = []
+    for path in sorted(folder.glob("*/results.csv.gz")):
+        r = pd.read_csv(path, low_memory=False)
+        frames.append(r.merge(pairs, left_on="pair", right_index=True, validate="many_to_one"))
+    return pd.concat(frames, ignore_index=True).assign(set=key)
+
+
 def clean_rows(sym):
-    frames = [pd.read_csv(RESULTS / f"{s}_clean_rows.csv.gz") for s in SETS
-              if (RESULTS / f"{s}_clean_rows.csv.gz").is_file()]
-    rows = pd.concat(frames, ignore_index=True)
+    rows = pd.concat([stored_rows(s) for s in SETS], ignore_index=True)
     rows = rows.merge(sym.drop(columns=["n", "family", "graph_id"]), on=["set", "case_id"], how="left")
     rows["size_bin"] = pd.cut(rows["n"], SIZE_BINS, labels=SIZE_LABELS)
     rows["symmetry"] = rows["asymmetric"].map({True: "asymmetric", False: "symmetric"})
-    rows["refinement"] = rows["wl_discrete"].map({True: "1-WL discrete", False: "1-WL not discrete"})
     return rows
 
 
@@ -78,7 +95,7 @@ def noise_tables(sym):
         return {}
     rows = pd.concat(frames, ignore_index=True)
     rows = rows[rows["level"] != "clean"]
-    levels = ["1 swap", "2%", "5%", "10%"]
+    levels = ["1 swap", "2%", "5%", "10%", "20%"]
     out = {}
     for metric in ("correct", "as_good_as_planted", "edge_correctness"):
         t = rows.groupby(["method", "set", "level"])[metric].mean().mul(100).unstack(["set", "level"])
@@ -105,8 +122,8 @@ def negative_tables():
 
 
 def figures(rows, noise):
-    shown = ["learned_flow", "spectral_score_network_anchor_search", "fixed_brockett",
-             "spectral_scores", "grampa", "faq_uniform", "faq_spectral", "nauty"]
+    shown = ["proximal_coset_flow", "spectral_two_start_learned_flow", "learned_flow_with_recovery",
+             "spectral_score_network_anchor_search", "grampa", "faq_10_starts", "faq_convex", "nauty"]
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
     for ax, s in zip(axes, SETS):
         t = rows[rows["set"] == s].groupby(["method", "size_bin"], observed=True)["correct"].mean().mul(100)
@@ -146,14 +163,14 @@ def main():
     add("Datasets and symmetry (isomorphic pairs)", dataset_overview(sym))
     rows = clean_rows(sym)
     tables = clean_tables(rows)
-    add("Clean: % exact match, median ms per pair", tables["overall"])
+    add("Clean (main's stored results, reference weights): % exact match, median ms per pair",
+        tables["overall"])
     add("Clean: % exact match by size", tables["by_size"])
     add("Clean: % exact match, asymmetric vs symmetric graphs", tables["by_symmetry"])
     # On these molecules 1-WL classes equal the automorphism orbits, so "1-WL discrete"
     # is the same split as "asymmetric" and is not shown separately.
-    hard = RESULTS / "larger_hard_clean_rows.csv.gz"
-    if hard.is_file():
-        h = pd.read_csv(hard)
+    if (STORED / STORED_SETS["larger_hard"]).is_dir():
+        h = stored_rows("larger_hard")
         t = h.groupby(["method", "family"])["correct"].mean().mul(100).unstack("family")
         order = [m for m in KEY_METHODS if m in t.index] + sorted(set(t.index) - set(KEY_METHODS))
         sizes = h[h.method == "nauty"].groupby("family")["n"].agg(["size", "min", "max"])

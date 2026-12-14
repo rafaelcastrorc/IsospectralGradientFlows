@@ -1,7 +1,7 @@
 set,tier,pairs,median_n,degree_sequence_rejects_%,1WL_rejects_%,spectrum_rejects_%,nauty_median_ms,bliss_median_ms
-nci,degree,490,23.0,0.0,100.0,100.0,0.26,0.15
-nci,transfer_negative,500,23.0,79.4,100.0,100.0,0.28,0.13
-nci,wl,115,30.0,0.0,0.0,100.0,0.34,0.19
-polymer,degree,500,93.0,0.0,100.0,99.8,1.06,0.4
-polymer,transfer_negative,500,93.0,95.6,100.0,100.0,1.08,0.35
-polymer,wl,13,86.0,0.0,0.0,100.0,1.19,0.37
+nci,degree,490,23.0,0.0,100.0,100.0,0.18,0.08
+nci,transfer_negative,500,23.0,79.4,100.0,100.0,0.25,0.08
+nci,wl,115,30.0,0.0,0.0,100.0,0.23,0.1
+polymer,degree,500,93.0,0.0,100.0,99.8,0.69,0.25
+polymer,transfer_negative,500,93.0,95.6,100.0,100.0,0.76,0.2
+polymer,wl,13,86.0,0.0,0.0,100.0,0.62,0.22

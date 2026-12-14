@@ -1,7 +1,7 @@
 """Load the transfer pair sets and the hard negatives in the shared pair format.
 
 The transfer pair sets (polymer chains from Ronghan's OPC conversion, NCI molecules)
-come from `gi_transfer_pairs.zip` at the repository root. The hard negatives are
+come from `datasets/transfer_pairs.zip`. The hard negatives are
 stored compactly, as edge lists of the partner graphs, in `data/hard_negatives.json.gz`;
 `hard_negative_cases` rebuilds full pairs from them with fixed seeds.
 """
@@ -16,7 +16,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 REPO = HERE.parent
-TRANSFER_ZIP = REPO / "gi_transfer_pairs.zip"
+TRANSFER_ZIP = REPO / "datasets" / "transfer_pairs.zip"
 TRANSFER_DIR = REPO / "runs" / "transfer_pairs_extracted"
 HARD_NEGATIVES = HERE / "data" / "hard_negatives.json.gz"
 SETS = {"polymer": "polymer_chain_pairs", "nci": "nci_molecule_pairs",
@@ -28,7 +28,7 @@ def transfer_cases(key):
     path = TRANSFER_DIR / "gi_experiments" / "transfer_pairs" / SETS[key] / "pairs.pkl"
     if not path.is_file():
         if not TRANSFER_ZIP.is_file():
-            raise FileNotFoundError(f"{TRANSFER_ZIP} is missing; check out feature/package-and-graph-matching-methods.")
+            raise FileNotFoundError(f"{TRANSFER_ZIP} is missing; check out main.")
         with zipfile.ZipFile(TRANSFER_ZIP) as archive:
             archive.extractall(TRANSFER_DIR)
     with path.open("rb") as handle:
