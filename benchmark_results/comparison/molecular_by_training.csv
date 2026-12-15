@@ -869,6 +869,16 @@ polymer,fugal,10%,1.0,2.2,33.31400103146882,Shared,FUGAL,polymer 10%
 polymer,fugal,2%,2.6,4.0,53.867048360486926,Shared,FUGAL,polymer 2%
 polymer,fugal,20%,0.0,1.4,27.32069683064402,Shared,FUGAL,polymer 20%
 polymer,fugal,5%,2.4,4.2,41.6698460057787,Shared,FUGAL,polymer 5%
+nci,gadl,1 swap,1.4,2.8,48.697827684812225,Shared,GADL,nci 1 swap
+nci,gadl,10%,1.2,2.6,35.52656282518352,Shared,GADL,nci 10%
+nci,gadl,2%,1.0,2.8,47.904784325139076,Shared,GADL,nci 2%
+nci,gadl,20%,0.0,2.6,28.751032574328452,Shared,GADL,nci 20%
+nci,gadl,5%,0.2,2.2,45.42964117164018,Shared,GADL,nci 5%
+polymer,gadl,1 swap,0.4,0.4,37.09269041985773,Shared,GADL,polymer 1 swap
+polymer,gadl,10%,0.0,0.2,16.499696039490058,Shared,GADL,polymer 10%
+polymer,gadl,2%,0.0,0.0,31.972551765737546,Shared,GADL,polymer 2%
+polymer,gadl,20%,0.0,0.0,12.204886544934718,Shared,GADL,polymer 20%
+polymer,gadl,5%,0.4,0.8,22.891302272406573,Shared,GADL,polymer 5%
 nci,isorank,1 swap,1.4,2.4,52.08011099775236,Shared,IsoRank,nci 1 swap
 nci,isorank,10%,0.8,2.6,39.538541373220305,Shared,IsoRank,nci 10%
 nci,isorank,2%,1.0,2.2,51.47904284467295,Shared,IsoRank,nci 2%
@@ -939,6 +949,16 @@ polymer,sgwl,10%,0.4,0.8,45.861621870002715,Shared,S-GWL · direct,polymer 10%
 polymer,sgwl,2%,1.8,2.6,49.50543847043422,Shared,S-GWL · direct,polymer 2%
 polymer,sgwl,20%,0.0,1.4,45.612354522771234,Shared,S-GWL · direct,polymer 20%
 polymer,sgwl,5%,1.0,2.0,46.875881669290415,Shared,S-GWL · direct,polymer 5%
+nci,sigma,1 swap,1.6,4.2,50.62476078949419,Shared,SIGMA,nci 1 swap
+nci,sigma,10%,0.6,2.6,42.78104274371015,Shared,SIGMA,nci 10%
+nci,sigma,2%,1.4,3.0,51.61619337344956,Shared,SIGMA,nci 2%
+nci,sigma,20%,0.0,3.0,39.120592974283475,Shared,SIGMA,nci 20%
+nci,sigma,5%,1.6,2.6,48.62525587263333,Shared,SIGMA,nci 5%
+polymer,sigma,1 swap,0.2,0.2,34.60422538056787,Shared,SIGMA,polymer 1 swap
+polymer,sigma,10%,0.0,0.6,20.11666366979756,Shared,SIGMA,polymer 10%
+polymer,sigma,2%,0.0,0.4,30.776266320512644,Shared,SIGMA,polymer 2%
+polymer,sigma,20%,0.0,0.2,17.822953568959292,Shared,SIGMA,polymer 20%
+polymer,sigma,5%,0.0,0.2,24.124125599931737,Shared,SIGMA,polymer 5%
 nci,signature_only,1 swap,62.48,83.67999999999999,93.63614887875775,Shared,Local spectral start alone with swaps,nci 1 swap
 nci,signature_only,10%,16.68,43.160000000000004,84.8125259618228,Shared,Local spectral start alone with swaps,nci 10%
 nci,signature_only,2%,66.0,83.24,93.60741409742734,Shared,Local spectral start alone with swaps,nci 2%
