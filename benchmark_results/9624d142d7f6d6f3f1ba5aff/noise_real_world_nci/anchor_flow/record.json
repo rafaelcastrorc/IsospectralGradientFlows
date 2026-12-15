@@ -1,0 +1,60 @@
+{
+  "identity": {
+    "model": "87f6979aac32d85ec9d028a76ccc8a5d1d841eda12f6faa039012930eaeb4140",
+    "settings": {
+      "recovery_method": "hungarian",
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cpu",
+    "torch": "2.6.0+cu124",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "networkx": "3.6.1",
+    "pynauty": "2.9.3-native-win32words",
+    "python": "3.13.13",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 0,
+    "cuda_tf32": null,
+    "cudnn_tf32": null,
+    "cudnn_deterministic": null,
+    "cudnn_benchmark": null
+  },
+  "trained round": {
+    "sha256": "5f2abcd1243a829cb3a227e2245efd6064146b7383b2f5de163aaa01ec5a7cc0",
+    "experiment_id": "24d24259ffd4624f7a69b58451b5274e8bc19a2ab684bcf5146776c0b6698927",
+    "best_step": 14000,
+    "best_validation": 0.91375,
+    "round": 1
+  }
+}
