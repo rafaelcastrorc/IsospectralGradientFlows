@@ -129,6 +129,10 @@ trained_weights/
     └── the same twelve models
 ```
 
+The two anchor flows of Section 3.7 are stored the same way, in
+`anchor_flow/round_1/` (anchors held during the flow) and
+`anchor_flow_released/round_1/` (anchors only in the start), for both datasets.
+
 A round is one complete training run of a model. Its `best.pt` holds the
 weights of the update with the highest validation score. Retraining a model in
 Section 8 adds the next round, such as `round_2`, and leaves earlier rounds
@@ -318,7 +322,8 @@ gi_experiments/
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
 `"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
 `"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"`,
-`"double_bracket_flow_matching"` or `"schrodinger_bridge"`. Section 11.3 trains that model
+`"double_bracket_flow_matching"`, `"schrodinger_bridge"`, `"anchor_flow"` or
+`"anchor_flow_released"`. Section 11.3 trains that model
 with its own loss on the selected dataset, and the spectral score networks are also compared
 with their anchor search. The spectral two-start learned flow, double-bracket flow matching
 and the Schrödinger bridge select their checkpoints and are compared with their own decoders.

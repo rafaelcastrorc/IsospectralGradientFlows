@@ -28,8 +28,9 @@ from ..models.decoding import DecodingModel
 from ..models.double_bracket_flow_matching import (
     DoubleBracketFlowMatching, make_flow_matching_loss,
 )
+from ..models.anchor_flow import AnchorFlow
 from ..training.losses import (
-    make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
+    make_anchor_flow_loss, make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
 )
 from ..models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
 from ..models.spectral_scores import (
@@ -110,6 +111,16 @@ REFERENCE_MODELS = {
         partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
         flow=True, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
                   "1_step_faq": dict(steps=1, faq=True)}),
+    # The anchor-supervised score network with a Cayley flow in front of it that starts
+    # from the anchors; the second model does not hold the anchors during the flow. With
+    # anchor search they agreed with the anchor-supervised network's anchor search on 97.6%
+    # of the Reference noise_test pairs, so they are evaluated without it.
+    "anchor_flow": ReferenceModel(
+        partial(AnchorFlow, steps=5, width=32, depth=3), make_anchor_flow_loss,
+        REFERENCE_TRAINING_SETTINGS, flow=True),
+    "anchor_flow_released": ReferenceModel(
+        partial(AnchorFlow, steps=5, width=32, depth=3, hold_anchors=False),
+        make_anchor_flow_loss, REFERENCE_TRAINING_SETTINGS, flow=True),
 }
 
 
@@ -241,6 +252,8 @@ _LABELS = {
     "recovery_network": "Recovery network (no flow)",
     "spectral_score_network": "Spectral score network (no flow)",
     "anchor_supervised_score_network": "Anchor-supervised score network (no flow)",
+    "anchor_flow": "Anchor flow, anchors held",
+    "anchor_flow_released": "Anchor flow, anchors not held",
     "spectral_two_start_learned_flow": "Spectral learned flow, two starts",
     "double_bracket_flow_matching": "Double-bracket flow matching, two starts",
     "schrodinger_bridge": "Schrödinger bridge (50 steps)",

@@ -1,0 +1,67 @@
+{
+  "identity": {
+    "model": "eedb02c9e829a77f5cd71e7af6a1115bdca61e350f5f458751f112b54b3708a5",
+    "settings": {
+      "recovery_method": "hungarian",
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "0c4011a5ec54fdd050415378a0cedaa8d5aef85aaba2e5af1e846afe9c25d0d3"
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "torch": "2.6.0+cu124",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "networkx": "3.6.1",
+    "pynauty": "2.9.3-native-win32words",
+    "python": "3.13.13",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 1,
+    "cuda_tf32": false,
+    "cudnn_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  "trained round": {
+    "sha256": "91233d8fc65d7b15f9e7891e5267a907f929867d20f8d29f0c7fbf6615b780b8",
+    "experiment_id": "544b32d1883a75cb205122215ef2c9a5a9869b0684ecbe9acacefb3d2e330cf7",
+    "best_step": 37000,
+    "best_validation": 0.6826923076923077,
+    "round": 1
+  },
+  "case_fingerprints": {
+    "frozen pairs": "d2fd01c69f1a0418dd536b359cb824e34277919a0faeda11862c2a12b86d0109",
+    "96 vertices": "7b890987a0c7aa84e0abc7ed52668d48e67627dd258b487953960809cee5af21",
+    "128 vertices": "4658b578aee9739991d78104c4a314efa094ca61c37efb69f8492a5c38ef5410",
+    "256 vertices": "1d6d252c087574b8538fa5b5d91876629abe805be2fc214c8fc4a3c24a30998e"
+  }
+}

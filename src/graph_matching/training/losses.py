@@ -205,3 +205,36 @@ def two_start_loss(output, batch, temperature):
 
 
 two_start_loss.requires_path = False
+
+
+def make_anchor_flow_loss(model, unmarked_probability=0.5):
+    """`reference_flow_loss` of an anchored flow, with anchors sampled as in
+    `make_anchor_supervised_loss`.
+
+    Evaluation outputs, which already contain scores, have no anchors.
+
+    Args:
+        model: The `AnchorFlow` being trained.
+        unmarked_probability: Probability that a training pair has no anchors.
+    """
+    def anchor_flow_loss(output, batch, temperature):
+        if "scores" in output:
+            return reference_flow_loss(output, batch, temperature)
+        A, B, T0 = output["A"], output["B"], output["T0"]
+        count, n, _ = A.shape
+        # The sampling of make_anchor_supervised_loss, whose source is part of the identity
+        # of its training runs.
+        depths = torch.randint(1, math.ceil(math.log2(n)) + 1, (count,))
+        depths = torch.where(torch.rand(count) < unmarked_probability, 0, depths)
+        planted = batch["P"].detach().argmax(-1).cpu().numpy()
+        anchors = []
+        for k, depth in enumerate(depths.tolist()):
+            rows = torch.randperm(n)[:depth].tolist()
+            anchors.append([(i, int(planted[k, i])) for i in rows])
+        result = model.anchored_output(A, B, T0, anchors, return_path=True)
+        loss, metrics = reference_flow_loss(result, batch, temperature)
+        metrics["training_anchor_depth"] = depths.float().mean()
+        metrics["training_unmarked_fraction"] = (depths == 0).float().mean()
+        return loss, metrics
+
+    return anchor_flow_loss
