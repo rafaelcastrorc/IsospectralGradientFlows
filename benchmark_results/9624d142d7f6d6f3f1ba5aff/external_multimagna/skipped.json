@@ -1,0 +1,5 @@
+{
+  "brockett_fixed_flow": "left out: 0.07% exact recovery on the clean test pairs",
+  "nonnegative_fixed_flow": "left out: 0.07% exact recovery on the clean test pairs",
+  "sgwl": "over 1800 s on the first pair"
+}

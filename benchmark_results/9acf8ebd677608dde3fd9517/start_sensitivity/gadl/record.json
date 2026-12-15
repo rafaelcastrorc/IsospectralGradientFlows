@@ -1,0 +1,89 @@
+{
+  "identity": {
+    "model": "0fd45032ad4971ea11715ed8ca3f03d9194a7399089f485863662eb5b5a68513",
+    "settings": {
+      "recovery_method": "hungarian",
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "1bcdddd6164b235dd60741f04344b59be34a675a1684d70aed749bdfb7675eec",
+    "starts": 10
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery",
+    "start",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "torch": "2.6.0+cu124",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "networkx": "3.6.1",
+    "pynauty": "2.9.3-native-win32words",
+    "python": "3.13.13",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 1,
+    "cuda_tf32": false,
+    "cudnn_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  "trained round": null,
+  "copied": {
+    "from": "noise_validation",
+    "pairs identity": {
+      "split": "validation",
+      "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+      "cases_fingerprint": "d2fd01c69f1a0418dd536b359cb824e34277919a0faeda11862c2a12b86d0109",
+      "noise benchmark": {
+        "noise_levels": [
+          "clean",
+          "1 swap",
+          "2%",
+          "5%",
+          "10%",
+          "20%"
+        ],
+        "draws": 3,
+        "seed": 20261203,
+        "larger_sizes": [
+          96,
+          128,
+          256
+        ],
+        "larger_per_family": {
+          "validation": 16,
+          "test": 64
+        },
+        "generator_code": "54e592f0d32795e573976bec4209aee43832a917ed9d4d5ff29d8cbfd05631cf",
+        "inputs": "c2d7202c9834c0abd88029b3af4d6c9f3aa04c38d1bb153e63942e2d935ed6da"
+      }
+    },
+    "why": "the method never reads the starting matrix; its rows are the same for every start"
+  }
+}

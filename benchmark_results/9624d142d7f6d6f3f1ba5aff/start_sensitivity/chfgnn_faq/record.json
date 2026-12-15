@@ -1,0 +1,68 @@
+{
+  "identity": {
+    "model": "4e025201f0c8ccd3ea7e0327f47c048fd85bc2e5188e54a53885d671613e472a",
+    "settings": {
+      "batch_size": 16
+    },
+    "seed": 0,
+    "code": "1bcdddd6164b235dd60741f04344b59be34a675a1684d70aed749bdfb7675eec",
+    "starts": 10
+  },
+  "columns": [
+    "method",
+    "seed",
+    "case_id",
+    "graph_id",
+    "family",
+    "n",
+    "name",
+    "correct",
+    "mismatched_edges",
+    "planted_mismatched_edges",
+    "as_good_as_planted",
+    "edge_correctness",
+    "vertex_accuracy",
+    "parameters",
+    "seconds",
+    "timing",
+    "finite_scores",
+    "recovery",
+    "start",
+    "source_case_id",
+    "removed_edges",
+    "added_edges",
+    "case_set",
+    "level",
+    "draw"
+  ],
+  "backend": {
+    "device": "cuda",
+    "torch": "2.6.0+cu124",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "networkx": "3.6.1",
+    "pynauty": "2.9.3-native-win32words",
+    "python": "3.13.13",
+    "deterministic": false,
+    "matmul_precision": "highest",
+    "cuda_devices": 1,
+    "cuda_tf32": false,
+    "cudnn_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU"
+  },
+  "trained round": {
+    "sha256": "955b9f439565e8254e2c9a77abe8c9cc00fb54b6d30a5c9392b247791476c90e",
+    "experiment_id": "b07e3c6176853225304cb2c96747db693c6fdc87c0e76a04bc7eeb086779a2a0",
+    "best_step": 0,
+    "best_validation": 0.85,
+    "round": 1
+  },
+  "case_fingerprints": {
+    "frozen pairs": "54ee651887ba5bde2385c2c3fdc5a611789c066d6f79d43e0a182c1a6158c03c",
+    "96 vertices": "7b890987a0c7aa84e0abc7ed52668d48e67627dd258b487953960809cee5af21",
+    "128 vertices": "4658b578aee9739991d78104c4a314efa094ca61c37efb69f8492a5c38ef5410",
+    "256 vertices": "1d6d252c087574b8538fa5b5d91876629abe805be2fc214c8fc4a3c24a30998e"
+  }
+}
