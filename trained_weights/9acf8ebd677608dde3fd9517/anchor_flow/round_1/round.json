@@ -1,0 +1,24 @@
+{
+  "model": "anchor_flow",
+  "round": 1,
+  "experiment_id": "544b32d1883a75cb205122215ef2c9a5a9869b0684ecbe9acacefb3d2e330cf7",
+  "step": 37000,
+  "validation_score": 0.6826923076923077,
+  "sha256": "91233d8fc65d7b15f9e7891e5267a907f929867d20f8d29f0c7fbf6615b780b8",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.0003,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

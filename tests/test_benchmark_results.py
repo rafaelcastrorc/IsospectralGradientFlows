@@ -166,7 +166,8 @@ class RecordedNotebookTables(unittest.TestCase):
                               ("recorded-baseline-test", "test"), ("recorded-transfer", "transfer"),
                               ("noise-recorded-validation", "noise_validation"),
                               ("noise-recorded-test", "noise_test"),
-                              ("start-sensitivity-recorded", "start_sensitivity")):
+                              ("start-sensitivity-recorded", "start_sensitivity"),
+                              ("recorded-external", "external")):
             with self.subTest(cell=cell_id):
                 text = cells[cell_id]
                 self.assertTrue(text.endswith("\n\n" + tables[part]),

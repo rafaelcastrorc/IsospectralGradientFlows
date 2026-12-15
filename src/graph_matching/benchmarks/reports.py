@@ -1,14 +1,16 @@
 """Notebook tables for comparisons on one evaluation split."""
 from html import escape
+import json
 
 from IPython.display import HTML, Markdown, display
 import numpy as np
 import pandas as pd
 
-from .benchmark_results import read_results, results_folder
+from .benchmark_results import is_stored_results, read_results, results_folder
 from .evaluation import result_tables
 from .methods import (
-    FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_VARIANTS, TRIAL_NAMES,
+    FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, PAIR_FITTED_MODELS, REFERENCE_MODELS,
+    REFERENCE_VARIANTS, TRIAL_NAMES,
 )
 from .noise_benchmark import noise_tables, start_sensitivity_tables
 
@@ -299,6 +301,7 @@ METHOD_GROUPS = (
     ("Fixed flows", set(FIXED_FLOWS)),
     ("Learned, no flow", {name for name in METHOD_NAMES if _reference_model(name) is not None
                           and _reference_model(name) not in LEARNED_FLOWS}),
+    ("Fitted to each pair, no flow", set(PAIR_FITTED_MODELS)),
     ("Not learned, no flow", set(NONLEARNED_METHODS) - set(TRIAL_NAMES)),
 )
 
@@ -357,6 +360,37 @@ def _start_sensitivity_markdown(tables):
         for heading, table in _start_sensitivity_parts(tables))
 
 
+EXTERNAL_BENCHMARKS = (("external_multimagna", "MultiMAGNA yeast networks"),
+                       ("external_ngab", "NGAB validation pairs"),
+                       ("external_real_graphs", "Real graphs with uniform edge noise"),
+                       ("external_ba500", "BA-500 with 5% more edges"),
+                       ("external_snapshot_graphs", "HighSchool and Voles with real noise"))
+
+
+def _external_markdown(rows, skipped):
+    """Mean vertex accuracy and edge correctness of each method on each pair family.
+
+    Args:
+        rows: Stored rows of an external benchmark.
+        skipped: Methods left out of the benchmark, each with the reason.
+    """
+    families = sorted(rows["family"].unique())
+    means = rows.groupby(["method", "family"])[["vertex_accuracy", "edge_correctness"]].mean()
+    table = pd.DataFrame({"method": sorted(rows["method"].unique())})
+    parts = []
+    for heading, part in _grouped(table):
+        lines = [[method_display_name(method)]
+                 + [f"{100 * means.loc[(method, family), 'vertex_accuracy']:.1f} / "
+                    f"{100 * means.loc[(method, family), 'edge_correctness']:.1f}"
+                    if (method, family) in means.index else "—" for family in families]
+                 for method in part["method"]]
+        parts.append(f"###### {heading}\n\n" + _markdown_table(["Method", *families], lines))
+    if skipped:
+        parts.append("Left out: " + "; ".join(f"{method_display_name(name)} ({reason})"
+                                              for name, reason in sorted(skipped.items())) + ".")
+    return "\n\n".join(parts)
+
+
 def recorded_results_markdown(root, datasets, transfer_pair_sets):
     """Markdown of the notebook's recorded tables of every stored benchmark.
 
@@ -370,9 +404,10 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
 
     Returns:
         A dict with the markdown of "validation", "test", "transfer", "noise_validation",
-        "noise_test" and "start_sensitivity".
+        "noise_test", "start_sensitivity" and, once their results are stored, "external".
     """
     validation, test, transfer, noise_validation, noise, starts = [], [], [], [], [], []
+    external = []
     for title, dataset_id in datasets:
         rows, _, _ = read_results(results_folder(root, dataset_id, "validation"))
         validation.append(f"#### {title}: {rows['case_id'].nunique():,} validation pairs\n\n"
@@ -392,9 +427,22 @@ def recorded_results_markdown(root, datasets, transfer_pair_sets):
         budgets = pairs["evaluation"]["start_sensitivity"]["start_budgets"]
         starts.append(f"#### {title}\n\n"
                       f"{_start_sensitivity_markdown(start_sensitivity_tables(rows, budgets))}")
-    return {"validation": "\n\n".join(validation), "test": "\n\n".join(test),
-            "transfer": "\n\n".join(transfer), "noise_validation": "\n\n".join(noise_validation),
-            "noise_test": "\n\n".join(noise), "start_sensitivity": "\n\n".join(starts)}
+        for benchmark, name in EXTERNAL_BENCHMARKS:
+            folder = results_folder(root, dataset_id, benchmark)
+            if not is_stored_results(folder):
+                continue
+            rows, _, _ = read_results(folder)
+            skipped = (json.loads((folder / "skipped.json").read_text(encoding="utf-8"))
+                       if (folder / "skipped.json").is_file() else {})
+            external.append(f"#### {title} models: {name}, {rows['case_id'].nunique():,} pairs\n\n"
+                            f"##### Vertex accuracy / edge correctness (%)\n\n"
+                            f"{_external_markdown(rows, skipped)}")
+    tables = {"validation": "\n\n".join(validation), "test": "\n\n".join(test),
+              "transfer": "\n\n".join(transfer), "noise_validation": "\n\n".join(noise_validation),
+              "noise_test": "\n\n".join(noise), "start_sensitivity": "\n\n".join(starts)}
+    if external:
+        tables["external"] = "\n\n".join(external)
+    return tables
 
 
 def recorded_ranking(root, datasets, transfer_pair_sets):

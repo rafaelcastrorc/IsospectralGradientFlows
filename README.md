@@ -66,9 +66,15 @@ trained_weights/
 │   ├── quadratic_cayley_flow/round_1/
 │   ├── assignment_flow/round_1/
 │   ├── coset_projected_flow/round_1/
-│   └── proximal_coset_flow/round_1/
+│   ├── proximal_coset_flow/round_1/
+│   ├── anchor_flow/round_1/
+│   ├── anchor_flow_released/round_1/
+│   ├── dgmc/round_1/
+│   ├── pca_gm/round_1/
+│   ├── chfgnn/round_1/
+│   └── tgae/round_1/
 └── 9acf8ebd677608dde3fd9517/        hard-families dataset
-    └── the same twelve models
+    └── the same eighteen models
 ```
 
 A round is one complete training run of a model. Its `best.pt` holds the
@@ -148,8 +154,11 @@ Retraining is off by default. To retrain, list the models in
 `FrozenDataset.HARD_FAMILIES`, keep `QUICK_CHECK = False` and `CUSTOM_DATASET = False`, and
 run Sections 1–8.
 
-Section 8 uses the schedules in `TRAINED_MODELS`. The original seven reference models
-run for 40,000 updates. The two Cayley variants and Assignment Flow use 5,000
+Section 8 uses the schedules in `TRAINED_MODELS`. The original seven reference models,
+the anchor flows, DGMC, PCA-GM, the chained FGNNs and T-GAE run for 40,000 updates;
+DGMC, PCA-GM and the chained FGNNs with their authors' optimizer, and the chained FGNNs
+one link after another, 4,000 updates each, each link from the validation-selected
+weights of the one before. The two Cayley variants and Assignment Flow use 5,000
 noise-aware updates. Coset Projected and Proximal Coset train their refinement stages
 for 2,000 updates. The Cayley and coset variants start from spectral two-start round 1.
 Individualizing Coset shares the selected Coset Projected weights. Search alone and
@@ -206,8 +215,8 @@ names each such method and what changed. To evaluate and store them:
    `BENCHMARK_RESULTS_INPUT` to a separate output directory to keep the originals.
    Section 12.8 recomputes the ranking from the two stored datasets when both are available.
 3. Write the output of `graph_matching.benchmarks.reports.recorded_results_markdown`
-   into the recorded tables of Sections 10.1, 10.2, 10.3, 12.2, 12.3 and 12.5, below each
-   heading and note.
+   into the recorded tables of Sections 10.1, 10.2, 10.3, 12.2, 12.3, 12.5 and 12.9, below
+   each heading and note.
    `tests/test_benchmark_results.py` fails while they differ from the stored results.
 4. Commit the `benchmark_results` folder and the notebook.
 
@@ -260,9 +269,11 @@ gi_experiments/
 In Section 11.2, set `CUSTOM_MODE = "train"` and `CUSTOM_ARCHITECTURE` to
 `"learned_flow_with_recovery"`, `"recovery_network"`, `"spectral_score_network"`,
 `"anchor_supervised_score_network"`, `"spectral_two_start_learned_flow"`,
-`"double_bracket_flow_matching"` or `"schrodinger_bridge"`. Section 11.3 trains that model
-with its own loss on the selected dataset, and the spectral score networks are also compared
-with their anchor search. The spectral two-start learned flow, double-bracket flow matching
+`"double_bracket_flow_matching"`, `"schrodinger_bridge"`, `"anchor_flow"`,
+`"anchor_flow_released"`, `"dgmc"` or `"pca_gm"`. The chained FGNNs (`"chfgnn"`) train one
+link at a time, so Section 11.3 can only load them; Section 8 retrains them. Section 11.3 trains that model
+with its own loss on the selected dataset, and the spectral score networks and the anchor flows are
+also compared with their anchor search. The spectral two-start learned flow, double-bracket flow matching
 and the Schrödinger bridge select their checkpoints and are compared with their own decoders.
 The sweep below varies single-network flows only. To add a round of a reference model's
 weights instead, use `RETRAIN_REFERENCE_MODELS`.
@@ -336,6 +347,33 @@ diagnostic.
 To evaluate a custom dataset, set `CUSTOM_DATASET = True` in Section 7.1. The noisy copies,
 larger pairs and extra starting matrices are then computed from its frozen pairs and
 generators on the computer that runs the notebook.
+
+### External noisy benchmarks
+
+Section 12.9 shows the stored results of the baselines on noisy pairs from four
+published benchmarks:
+
+- the five MultiMAGNA yeast pairs, as in the FUGAL and chained-FGNN papers: a network of
+  1,004 proteins and 8,323 trusted interactions against copies with 5% to 25% more
+  low-confidence interactions;
+- the first 200 validation pairs of four NGAB datasets: Erdős–Rényi graphs and CoraFull
+  subgraphs with 100 vertices, and ZINC and AQSOL molecules, each at the noise level its
+  authors released;
+- four real networks (C. elegans, Arenas e-mail, NetScience co-authorship and the European
+  road network, 379 to 1,174 vertices) against copies with T-GAE's uniform edge noise: 0, 1%
+  or 5% of the edges added or removed, five copies per noisy level;
+- ten BA-500 pairs, as in S-GWL and SIGMA: a 500-vertex power-law graph against a copy with
+  5% more edges.
+
+Their data is not distributed with this repository.
+`graph_matching.benchmarks.external_pairs` turns local copies into evaluation pairs,
+and its docstring says where to get them. The results come from `baseline_evaluations`
+with the settings of Section 12, with each dataset's trained weights. Under noise the
+given correspondence need not be the best match, so the tables report two measures. Vertex
+accuracy is the fraction of vertices mapped as the benchmark maps them. Edge correctness is
+the fraction of the edges of `A` that the match maps onto edges of `B`. A method that needs
+more than 30 minutes for the first MultiMAGNA pair, or more than 5 minutes for the first
+pair of the real networks or of BA-500, is left out of that benchmark, and the table names it.
 
 ## Tune a single-network learned flow
 
@@ -421,14 +459,20 @@ selection, workspaces, backups, and local or Runpod storage for Python scripts.
 `graph_matching` holds the research code the notebook imports, in five
 subpackages: `data` (graph generators, pairs, frozen datasets, permutation
 utilities and the non-isomorphic pairs that train the Schrödinger bridge's gate),
-`models` (the score networks, the learned flows and the Schrödinger bridge),
+`models` (the score networks, the learned flows, the Schrödinger bridge, DGMC, PCA-GM,
+the chained FGNNs, T-GAE, and SIGMA and GADL, which are fitted to each pair),
 `solvers` (the matching algorithms), `training` (the trainer, the reference
 objectives, checkpoints and saved rounds) and `benchmarks` (evaluation, the
 compared methods, the noise benchmark and its frozen inputs, stored results and reports); `identity`
 fingerprints code and data. It needs PyTorch, NumPy, SciPy, pandas,
 NetworkX, pynauty, joblib (to solve pairs in parallel processes), IPython (for
-the tables in `benchmarks.reports`) and, for Bliss, python-igraph. The FAQ convex-relaxation start and GRAMPA are ported from code
-under their own licenses, included in `graph_matching/solvers/third_party_licenses/`.
+the tables in `benchmarks.reports`) and, for Bliss, python-igraph; reading the NGAB pairs
+needs safetensors. The FAQ convex-relaxation starts, GRAMPA, DGMC, PCA-GM, the chained FGNNs
+and BAPG (from POT) are ported from code under their own licenses, included in
+`graph_matching/solvers/third_party_licenses/`. FUGAL is written from its paper, because its
+authors' code has no license. So are QP-DS, IsoRank, FINAL, DegreeProfile, CONE-Align, S-GWL,
+T-GAE, SIGMA and GADL; their docstrings name the authors' code, and the tests compare
+IsoRank, FINAL, CONE-Align and S-GWL with it where a local copy is given.
 The wheel keeps its distribution name so an existing install can upgrade in place.
 
 ```bash

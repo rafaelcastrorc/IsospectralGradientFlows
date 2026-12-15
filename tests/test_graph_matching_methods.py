@@ -28,7 +28,8 @@ else:
     from graph_matching.identity import _fingerprint
     from graph_matching.training.losses import make_anchor_supervised_loss, two_start_loss
     from graph_matching.benchmarks.methods import (
-        FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, REFERENCE_MODELS, TRIAL_MODELS, Method,
+        FIXED_FLOWS, METHOD_NAMES, NONLEARNED_METHODS, PAIR_FITTED_MODELS, REFERENCE_MODELS,
+        TRIAL_MODELS, Method,
         baseline_evaluations, certify_method, evaluate_baselines, evaluate_network_anchor_search,
         evaluate_nonlearned_method,
     )
@@ -89,8 +90,10 @@ class MatchingMethods(unittest.TestCase):
         rows = nonlearned_rows(list(NONLEARNED_METHODS), [case], anchor_states=32)
         self.assertEqual(set(rows["method"]), set(NONLEARNED_METHODS))
         failed = rows.loc[~rows["correct"], "method"].tolist()
-        # FAQ from the uniform start is a local method and may stop at a wrong vertex.
-        self.assertLessEqual(set(failed), {"faq_uniform"})
+        # FAQ is a local method and may stop at a wrong vertex. The authors' code of its
+        # convex start does on this pair. So does BAPG, a first-order method on the
+        # nonconvex Gromov-Wasserstein objective; its plan is that of POT on this pair.
+        self.assertLessEqual(set(failed), {"faq_uniform", "sgm_convex", "bapg_gw"})
 
     def test_parallel_workers_return_the_rows_of_one_process(self):
         cases = [relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=seed)), seed=seed,
@@ -247,8 +250,11 @@ class PinnedPermutations(unittest.TestCase):
     floating-point summation order of its matrix products. `nauty` is pinned to its output
     when it was ported; `bliss`, `klus_sahai_32`, `klus_sahai_4096`, `grampa`, `faq_uniform`
     and `faq_convex` to the outputs of the implementations they were ported from.
-    `faq_10_starts` and `pir` are pinned to this package's outputs; `pir` maps A exactly onto
-    B on every one of these pairs. The methods built on
+    `faq_10_starts`, `sgm_convex`, `bapg_gw`, `fugal`, `qpds`, `isorank`, `final`,
+    `degree_profile`, `cone_align`, `sgwl` and `pir` are pinned to this package's outputs
+    (tests/test_new_baselines.py compares `bapg_gw` and `fugal` with POT and the FUGAL authors'
+    code); `pir` maps A exactly onto B on every one of these pairs, and
+    `spectral_anchor_guesses` is not pinned. The methods built on
     `spectral_alignment` (`spectral`, `spectral_any_spectra`, `spectral_normalized`,
     `spectral_scores`, `spectral_anchor_search`, `faq_spectral`) are pinned to this
     package's outputs with the float64 PyTorch eigensolver on the CPU: several of these pairs have repeated eigenvalues, so their
@@ -259,6 +265,8 @@ class PinnedPermutations(unittest.TestCase):
         with np.load(FIXTURE) as saved:
             data = dict(saved)
         for name, method in NONLEARNED_METHODS.items():
+            if name == "spectral_anchor_guesses":
+                continue  # Depends on the eigensolver's basis; see tests/test_matching_networks.py.
             kwargs = {"max_states": 32} if method.anchor_search else {}
             for k, case_id in enumerate(data["case_ids"]):
                 with self.subTest(method=name, pair=str(case_id)):
@@ -280,11 +288,17 @@ class ReferenceModels(unittest.TestCase):
 
     def test_every_reference_model_trains_with_its_own_loss(self):
         # Sections 8 and 11 train these from a seed; each loss must reach the model's weights.
-        batch = self.batch
+        rigid = relabeled_pair(adjacency(nx.gnp_random_graph(12, 0.4, seed=3)), seed=4)
+        rigid = {key: torch.as_tensor(rigid[key])[None] for key in ("A", "B", "T0", "P")}
+        rigid["unique"] = torch.ones(1)
         for name, reference in REFERENCE_MODELS.items():
+            # Only the planted match trains these three, and a symmetric graph has others.
+            batch = rigid if name in {"dgmc", "pca_gm", "chfgnn"} else self.batch
             with self.subTest(model=name):
                 torch.manual_seed(0)
                 model = reference.build(seed=0).train()
+                if getattr(model, "training_stages", 1) > 1:
+                    model.start_stage(0)  # `train_round` trains a chained model stage by stage.
                 output = model(batch["A"], batch["B"], batch["T0"])
                 loss, _ = reference.make_loss(model)(output, batch, 0.5)
                 loss.backward()
@@ -371,7 +385,7 @@ class ReferenceModels(unittest.TestCase):
 
     def test_every_method_has_one_table_label(self):
         names = [*REFERENCE_MODELS, *TRIAL_MODELS, "individualizing_coset_flow",
-                 "assignment_support", *FIXED_FLOWS, *NONLEARNED_METHODS,
+                 "assignment_support", *FIXED_FLOWS, *PAIR_FITTED_MODELS, *NONLEARNED_METHODS,
                  *(f"{name}_anchor_search" for name, model in REFERENCE_MODELS.items()
                    if model.anchor_search),
                  *(f"{name}_{suffix}" for name, model in REFERENCE_MODELS.items()

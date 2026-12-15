@@ -205,3 +205,111 @@ def two_start_loss(output, batch, temperature):
 
 
 two_start_loss.requires_path = False
+
+
+def dgmc_loss(output, batch, temperature):
+    """Objective of `DeepGraphMatchingConsensus`: the negative log-likelihood of the planted
+    match of every vertex, before and after the consensus steps.
+
+    As in the other objectives, the term of a symmetric graph is zero: several vertex maps
+    are correct for it.
+    """
+    P, unique = batch["P"], batch["unique"].reshape(-1).to(batch["P"])
+    initial, final = (-torch.log((output[key] * P).sum(-1) + 1e-8).mean(-1)
+                      for key in ("initial_scores", "scores"))
+    loss = (unique * (initial + final)).mean()
+    return loss, {"loss": loss.detach(), "initial_nll": (unique * initial).mean().detach(),
+                  "final_nll": (unique * final).mean().detach()}
+
+
+dgmc_loss.requires_path = False
+
+
+def chained_fgnn_loss(output, batch, temperature):
+    """Objective of one link of `ChainedFGNN`: the authors' cross-entropy of the planted
+    match, over the vertices of A for each vertex of B, averaged over the vertices of B.
+
+    As in the other objectives, the term of a symmetric graph is zero: several vertex maps
+    are correct for it.
+    """
+    P, unique = batch["P"], batch["unique"].reshape(-1).to(batch["P"])
+    per_pair = torch.nn.functional.cross_entropy(output["raw"], P, reduction="none").mean(-1)
+    loss = (unique * per_pair).mean()
+    return loss, {"loss": loss.detach()}
+
+
+chained_fgnn_loss.requires_path = False
+
+
+def permutation_loss(output, batch, temperature):
+    """Objective of `PCAGM`: binary cross-entropy between the doubly stochastic scores and
+    the planted permutation, summed over the vertex pairs and divided by n.
+
+    The term of a symmetric graph is zero: several vertex maps are correct for it.
+    """
+    P, unique = batch["P"], batch["unique"].reshape(-1).to(batch["P"])
+    # Sinkhorn may leave an entry above 1 by a rounding error.
+    entropy = torch.nn.functional.binary_cross_entropy(
+        output["scores"].clamp(max=1), P, reduction="none")
+    loss = (unique * entropy.sum(dim=(-2, -1)) / P.shape[-1]).mean()
+    return loss, {"loss": loss.detach()}
+
+
+permutation_loss.requires_path = False
+
+
+def tgae_loss(output, batch, temperature):
+    """Objective of `TGAE`: the authors' graph-autoencoder loss, the binary cross-entropy
+    between sigmoid(Z Z^T) and the adjacency matrix of each graph, its edges weighted by the
+    ratio of non-edges to edges and the mean scaled by n^2 / (2 * non-edges), averaged over
+    both graphs of every pair. It does not read the planted permutation.
+    """
+    terms = []
+    for key in ("A", "B"):
+        embeddings = output[f"embeddings_{key}"]
+        adjacency = (batch[key] != 0).to(embeddings.dtype)
+        entries = adjacency.shape[-1] ** 2
+        edges = adjacency.sum(dim=(-2, -1))
+        weight = 1 + ((entries - edges) / edges - 1)[:, None, None] * adjacency
+        reconstructed = torch.sigmoid(embeddings @ embeddings.transpose(-1, -2))
+        entropy = torch.nn.functional.binary_cross_entropy(reconstructed, adjacency,
+                                                           weight=weight, reduction="none")
+        terms.append(entries / (2 * (entries - edges)) * entropy.mean(dim=(-2, -1)))
+    loss = torch.stack(terms).mean()
+    return loss, {"loss": loss.detach()}
+
+
+tgae_loss.requires_path = False
+
+
+def make_anchor_flow_loss(model, unmarked_probability=0.5):
+    """`reference_flow_loss` of an anchored flow, with anchors sampled as in
+    `make_anchor_supervised_loss`.
+
+    Evaluation outputs, which already contain scores, have no anchors.
+
+    Args:
+        model: The `AnchorFlow` being trained.
+        unmarked_probability: Probability that a training pair has no anchors.
+    """
+    def anchor_flow_loss(output, batch, temperature):
+        if "scores" in output:
+            return reference_flow_loss(output, batch, temperature)
+        A, B, T0 = output["A"], output["B"], output["T0"]
+        count, n, _ = A.shape
+        # The sampling of make_anchor_supervised_loss, whose source is part of the identity
+        # of its training runs.
+        depths = torch.randint(1, math.ceil(math.log2(n)) + 1, (count,))
+        depths = torch.where(torch.rand(count) < unmarked_probability, 0, depths)
+        planted = batch["P"].detach().argmax(-1).cpu().numpy()
+        anchors = []
+        for k, depth in enumerate(depths.tolist()):
+            rows = torch.randperm(n)[:depth].tolist()
+            anchors.append([(i, int(planted[k, i])) for i in rows])
+        result = model.anchored_output(A, B, T0, anchors, return_path=True)
+        loss, metrics = reference_flow_loss(result, batch, temperature)
+        metrics["training_anchor_depth"] = depths.float().mean()
+        metrics["training_unmarked_fraction"] = (depths == 0).float().mean()
+        return loss, metrics
+
+    return anchor_flow_loss

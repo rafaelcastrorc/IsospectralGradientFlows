@@ -1,0 +1,86 @@
+{
+  "model": "chfgnn",
+  "round": 1,
+  "experiment_id": "b07e3c6176853225304cb2c96747db693c6fdc87c0e76a04bc7eeb086779a2a0",
+  "step": 0,
+  "validation_score": 0.85,
+  "sha256": "955b9f439565e8254e2c9a77abe8c9cc00fb54b6d30a5c9392b247791476c90e",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 4000,
+    "learning_rate": 0.0001,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1000000000000.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "experiment_id": "247b211b801ab2f87471e1d8f60f29936964b467417e85dbdca49dc2a423e16b",
+      "step": 1000,
+      "validation_score": 0.79375
+    },
+    {
+      "stage": 1,
+      "experiment_id": "802acbdcb035ad1625f6b88cd813b9edba5a4f6c690de3a888701cf6424c2ab4",
+      "step": 3000,
+      "validation_score": 0.821875
+    },
+    {
+      "stage": 2,
+      "experiment_id": "4f275c1621db6494b5fe896461b016e2ec4b28b4f96032c1ae63bab852091096",
+      "step": 4000,
+      "validation_score": 0.8375
+    },
+    {
+      "stage": 3,
+      "experiment_id": "c5d610dfd9b825315960b60bd4b8c37a0458c7b47b2a7c3ea67aa2da0f9c619c",
+      "step": 2000,
+      "validation_score": 0.846875
+    },
+    {
+      "stage": 4,
+      "experiment_id": "a8b515df04c7c9ff31dc79d131dce08db353569f18fd81ad0fb96c14cab15b69",
+      "step": 3000,
+      "validation_score": 0.85
+    },
+    {
+      "stage": 5,
+      "experiment_id": "769a7d267c6c36b26b5962fad51f528b40b1be3cfb29a3b5d630c6ff6efbcffe",
+      "step": 0,
+      "validation_score": 0.85
+    },
+    {
+      "stage": 6,
+      "experiment_id": "8c6bb629d40dcda9f0185ceec2a0920b7b15347ed98033d59589f090f9424327",
+      "step": 0,
+      "validation_score": 0.85
+    },
+    {
+      "stage": 7,
+      "experiment_id": "847d17af99f5f4ff29bab8c7528a0d91ce0e49912632bd2c0abc86fae18ff071",
+      "step": 0,
+      "validation_score": 0.85
+    },
+    {
+      "stage": 8,
+      "experiment_id": "8dcff8cdf7150e9c24401e90a602c705f1197e8c3d23efcde4dde5d20366df04",
+      "step": 0,
+      "validation_score": 0.85
+    },
+    {
+      "stage": 9,
+      "experiment_id": "b07e3c6176853225304cb2c96747db693c6fdc87c0e76a04bc7eeb086779a2a0",
+      "step": 0,
+      "validation_score": 0.85
+    }
+  ]
+}

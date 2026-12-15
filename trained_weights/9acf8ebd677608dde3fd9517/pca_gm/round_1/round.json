@@ -1,0 +1,25 @@
+{
+  "model": "pca_gm",
+  "round": 1,
+  "experiment_id": "d28f0ac16b0dab6f62011bf53b72ddbc28990c3ef6d74b23c0da3856681fc023",
+  "step": 35000,
+  "validation_score": 0.4634615384615385,
+  "sha256": "055cac4ef9764f4103928506c4be56be64d142b75f7dfd593c88efe1aded542a",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.002,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "optimizer": "SGD"
+}

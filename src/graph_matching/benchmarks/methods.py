@@ -14,6 +14,7 @@ import time
 from typing import Callable, NamedTuple, Optional
 
 import pandas as pd
+import torch
 
 from .evaluation import evaluate_model_with_recovery, evaluate_solver
 from .noise_benchmark import evaluate_model_starts
@@ -29,19 +30,33 @@ from ..models.double_bracket_flow_matching import (
     DoubleBracketFlowMatching, make_flow_matching_loss,
 )
 from ..training.losses import (
-    make_anchor_supervised_loss, reference_flow_loss, reference_score_loss, two_start_loss,
+    chained_fgnn_loss, dgmc_loss, make_anchor_flow_loss, make_anchor_supervised_loss, permutation_loss,
+    reference_flow_loss, reference_score_loss, tgae_loss, two_start_loss,
 )
+from ..models.anchor_flow import AnchorFlow
+from ..models.chained_fgnn import ChainedFGNN
+from ..models.dgmc import DeepGraphMatchingConsensus
 from ..models.flows import ReferenceLearnedFlow, ReferenceScoreNetwork
+from ..models.pair_fitted import GADL, SIGMA
+from ..models.pca_gm import PCAGM
 from ..models.spectral_scores import (
     AnchorSupervisedScoreNetwork, SpectralScoreNetwork, network_anchor_search_match,
 )
 from ..models.schrodinger_bridge import SchrodingerBridge, make_bridge_loss
 from ..models.spectral_two_start_flow import SpectralTwoStartFlow
-from ..solvers.anchor_search import spectral_anchor_search_match
+from ..models.tgae import TGAE
+from ..solvers.anchor_search import spectral_anchor_guess_match, spectral_anchor_search_match
 from ..solvers.exact import bliss_match, nauty_match
+from ..solvers.fugal import fugal_match
+from ..solvers.gromov_wasserstein import bapg_match
+from ..solvers.cone_align import cone_match
 from ..solvers.klus_sahai import klus_sahai_match
+from ..solvers.network_alignment import (degree_profile_match, final_match, isorank_match,
+                                          qpds_match)
 from ..solvers.proximal_ir import pir_match
 from ..solvers.quadratic_assignment import faq_match, grampa_match
+from ..solvers.scalable_gw import sgwl_match
+from ..solvers.seeded_graph_matching import sgm_match
 from ..solvers.spectral import normalized_spectral_match, spectral_match, spectral_scores_match
 
 
@@ -61,6 +76,8 @@ class ReferenceModel(NamedTuple):
         variants: Other methods built from the same trained weights, keyed by the suffix
             of their names ("<name>_<suffix>"), each with the keyword arguments `build`
             takes for it.
+        make_optimizer: Function from (parameters, lr) to the optimizer `train_round` gives
+            `fit`, with lr the model's learning rate. None uses Adam.
     """
 
     build: Callable
@@ -70,6 +87,7 @@ class ReferenceModel(NamedTuple):
     flow: bool = False
     noise_benchmarks: bool = True
     variants: dict = {}
+    make_optimizer: Optional[Callable] = None
 
 
 def _same_loss(loss, model):
@@ -83,6 +101,8 @@ REFERENCE_TRAINING_SETTINGS = dict(
     temperature_start=0.5, temperature_end=0.1, gradient_clip=1.0, validate_every=1000,
     checkpoint_every=250, log_every=50, evaluation_batch_size=16,
 )
+# A gradient norm no update reaches; `fit` needs a positive number.
+UNCLIPPED = 1e12
 REFERENCE_MODELS = {
     "learned_flow_with_recovery": ReferenceModel(
         partial(ReferenceLearnedFlow, steps=30, flow_width=32, flow_depth=3,
@@ -113,6 +133,41 @@ REFERENCE_MODELS = {
         partial(SchrodingerBridge, steps=50), make_bridge_loss, REFERENCE_TRAINING_SETTINGS,
         flow=True, noise_benchmarks=False, variants={"1_step": dict(steps=1), "faq": dict(faq=True),
                   "1_step_faq": dict(steps=1, faq=True)}),
+    # The anchor-supervised score network with a flow in front of it that starts from the
+    # anchors. The second model does not hold the anchors during the flow.
+    "anchor_flow": ReferenceModel(
+        partial(AnchorFlow, steps=5, width=32, depth=3), make_anchor_flow_loss,
+        REFERENCE_TRAINING_SETTINGS, anchor_search=True, flow=True),
+    "anchor_flow_released": ReferenceModel(
+        partial(AnchorFlow, steps=5, width=32, depth=3, hold_anchors=False),
+        make_anchor_flow_loss, REFERENCE_TRAINING_SETTINGS, anchor_search=True, flow=True),
+    # Published matching networks, with their authors' optimizers: DGMC uses Adam at a
+    # constant rate without gradient clipping, and PCA-GM SGD with Nesterov momentum. PCA-GM
+    # keeps this project's clipping: without it, training diverges within 200 updates.
+    "dgmc": ReferenceModel(
+        DeepGraphMatchingConsensus, partial(_same_loss, dgmc_loss),
+        {**REFERENCE_TRAINING_SETTINGS, "learning_rate": 1e-3, "lr_min_fraction": 1.0,
+         "gradient_clip": UNCLIPPED}),
+    "pca_gm": ReferenceModel(
+        PCAGM, partial(_same_loss, permutation_loss),
+        {**REFERENCE_TRAINING_SETTINGS, "learning_rate": 2e-3},
+        make_optimizer=partial(torch.optim.SGD, momentum=0.9, nesterov=True)),
+    # Chained FGNNs: ten links trained one after another (`train_round` runs one stage per
+    # link), 4,000 updates each, so the chain has the same 40,000 updates as every model.
+    # The authors' Adam at 1e-4 without gradient clipping; their learning rate falls on
+    # plateaus to at least 5e-6, here along the cosine to the same 5e-6 in every stage.
+    "chfgnn": ReferenceModel(
+        ChainedFGNN, partial(_same_loss, chained_fgnn_loss),
+        {**REFERENCE_TRAINING_SETTINGS, "updates": 4000, "learning_rate": 1e-4,
+         "lr_min_fraction": 0.05, "gradient_clip": UNCLIPPED},
+        variants={"faq": dict(faq=True)}),
+    # T-GAE: the authors' Adam at 1e-3 with weight decay 5e-4, a constant learning rate and
+    # no gradient clipping. Its autoencoder loss does not read the planted permutation.
+    "tgae": ReferenceModel(
+        TGAE, partial(_same_loss, tgae_loss),
+        {**REFERENCE_TRAINING_SETTINGS, "learning_rate": 1e-3, "lr_min_fraction": 1.0,
+         "gradient_clip": UNCLIPPED},
+        make_optimizer=partial(torch.optim.Adam, weight_decay=5e-4)),
 }
 
 
@@ -181,6 +236,17 @@ FIXED_FLOWS = {
 }
 
 
+# Unsupervised networks fitted to each pair by their forward pass (`models/pair_fitted.py`);
+# they have no weights to train beforehand. GADL's configuration is the better of the
+# authors' two on the first noisy copy of the reference validation pairs at every noise
+# level of Section 12 (mean macro accuracy 13.5% with the Douban settings, 10.8% with the
+# ACM-DBLP settings).
+PAIR_FITTED_MODELS = {
+    "sigma": partial(SIGMA, seed=0),
+    "gadl": partial(GADL, seed=0, configuration="douban"),
+}
+
+
 class Method(NamedTuple):
     """A nonlearned matching method; experiment identities hash it as a plain tuple.
 
@@ -214,6 +280,9 @@ NONLEARNED_METHODS = {
     "spectral_scores": Method(spectral_scores_match, "spectral_hungarian"),
     "spectral_anchor_search": Method(spectral_anchor_search_match, "anchor_search",
                                      anchor_search=True),
+    # Four guesses, as in the spectral two-start learned flow.
+    "spectral_anchor_guesses": Method(partial(spectral_anchor_guess_match, guesses=4),
+                                      "color_classes_anchor_guesses"),
     "klus_sahai_32": Method(partial(klus_sahai_match, max_states=32), "marked_vertex_search"),
     "klus_sahai_4096": Method(partial(klus_sahai_match, max_states=4096),
                               "marked_vertex_search"),
@@ -222,6 +291,28 @@ NONLEARNED_METHODS = {
     "faq_10_starts": Method(partial(faq_match, start="uniform", random_starts=9), "faq"),
     "faq_convex": Method(partial(faq_match, start="convex"), "faq"),
     "faq_spectral": Method(partial(faq_match, start="spectral"), "faq"),
+    # The authors' MATLAB code of FAQ from the convex start; `faq_convex` uses another
+    # port of the convex relaxation and SciPy's FAQ.
+    "sgm_convex": Method(sgm_match, "faq"),
+    # Gromov-Wasserstein graph matching with the paper's settings, which were not tuned.
+    "bapg_gw": Method(bapg_match, "bapg_hungarian"),
+    # The feature weight is the best of the paper's values (0.1, 0.5, 1, 2) on the reference
+    # validation pairs: on clean pairs all four score the same, so the choice uses their
+    # first noisy copy at every noise level of Section 12 (mean macro accuracy 42.9% at 0.5;
+    # 42.3%, 42.0% and 39.9% at 0.1, 1 and 2).
+    "fugal": Method(partial(fugal_match, mu=0.5), "fugal_hungarian"),
+    # The network-alignment baselines of the noisy-matching literature, with the settings
+    # of Skitsas et al.'s comparison (`solvers/network_alignment.py`, `cone_align.py`).
+    "qpds": Method(qpds_match, "hungarian"),
+    "isorank": Method(isorank_match, "hungarian"),
+    "final": Method(final_match, "hungarian"),
+    "degree_profile": Method(degree_profile_match, "hungarian"),
+    "cone_align": Method(cone_match, "hungarian"),
+    # The entropic step beta is the best of 0.025, 0.05, 0.1 and 0.2 (the authors' value and
+    # Skitsas et al.'s are the ends) on the first noisy copy of the reference validation pairs
+    # at every noise level of Section 12: mean macro accuracy 26.0% at 0.025; 24.9%, 23.2% and
+    # 18.9% at 0.05, 0.1 and 0.2.
+    "sgwl": Method(partial(sgwl_match, beta=0.025), "sgwl_greedy"),
     "pir": Method(pir_match, "proximal_individualization_refinement"),
 }
 
@@ -251,6 +342,15 @@ _LABELS = {
     "schrodinger_bridge_1_step": "Schrödinger bridge (1 step)",
     "schrodinger_bridge_faq": "Schrödinger bridge (50 steps) + FAQ",
     "schrodinger_bridge_1_step_faq": "Schrödinger bridge (1 step) + FAQ",
+    "anchor_flow": "Anchor flow, anchors held",
+    "anchor_flow_released": "Anchor flow, anchors not held",
+    "dgmc": "DGMC (no flow)",
+    "pca_gm": "PCA-GM (no flow)",
+    "chfgnn": "Chained FGNNs (ChFGNN)",
+    "chfgnn_faq": "Chained FGNNs (ChFGNN) + FAQ",
+    "tgae": "T-GAE (no flow)",
+    "sigma": "SIGMA (fitted to each pair)",
+    "gadl": "GADL (fitted to each pair)",
     "brockett_fixed_flow": "Brockett flow (fixed)",
     "nonnegative_fixed_flow": "Nonnegative flow (fixed)",
     "spectral": "Spectral",
@@ -260,6 +360,7 @@ _LABELS = {
     "spectral_normalized": "Spectral, normalized graphs",
     "spectral_scores": "Spectral scores",
     "spectral_anchor_search": "Spectral scores + anchor search",
+    "spectral_anchor_guesses": "Spectral scores + 4 anchor guesses",
     "klus_sahai_32": "Klus–Sahai (32 states)",
     "klus_sahai_4096": "Klus–Sahai (4,096 states)",
     "grampa": "GRAMPA",
@@ -267,12 +368,22 @@ _LABELS = {
     "faq_10_starts": "FAQ, uniform start and 9 random starts",
     "faq_convex": "FAQ, convex-relaxation start",
     "faq_spectral": "FAQ, spectral start",
+    "sgm_convex": "FAQ, convex-relaxation start (authors' code)",
+    "bapg_gw": "BAPG Gromov–Wasserstein",
+    "fugal": "FUGAL",
+    "qpds": "QP-DS (convex relaxation + Hungarian)",
+    "isorank": "IsoRank",
+    "final": "FINAL",
+    "degree_profile": "DegreeProfile",
+    "cone_align": "CONE-Align",
+    "sgwl": "S-GWL",
     "pir": "Proximal individualization-refinement (PIR)",
 }
 REFERENCE_VARIANTS = {f"{name}_{suffix}": name for name, model in REFERENCE_MODELS.items()
                       for suffix in model.variants}
 _mismatched = ({*TRAINED_MODELS, "individualizing_coset_flow", "assignment_support",
-                *REFERENCE_VARIANTS, *FIXED_FLOWS, *NONLEARNED_METHODS} ^ set(_LABELS))
+                *REFERENCE_VARIANTS, *FIXED_FLOWS, *PAIR_FITTED_MODELS, *NONLEARNED_METHODS}
+               ^ set(_LABELS))
 if _mismatched:
     raise RuntimeError(f"Every method needs exactly one table label: {sorted(_mismatched)}")
 
@@ -281,7 +392,8 @@ METHOD_NAMES = {
     **{name: _LABELS[name] for name in REFERENCE_VARIANTS},
     **{f"{name}_anchor_search": f"{_LABELS[name]} + anchor search"
        for name, model in REFERENCE_MODELS.items() if model.anchor_search},
-    **{name: _LABELS[name] for name in (*FIXED_FLOWS, *NONLEARNED_METHODS) if name not in TRIAL_NAMES},
+    **{name: _LABELS[name] for name in (*FIXED_FLOWS, *PAIR_FITTED_MODELS, *NONLEARNED_METHODS)
+       if name not in TRIAL_NAMES},
     **dict(sorted(TRIAL_NAMES.items())),
 }
 

@@ -1,0 +1,24 @@
+{
+  "model": "dgmc",
+  "round": 1,
+  "experiment_id": "91724f3b011b6348c5164d6e23c057097a519acb943c97ad04209674f7fbfbb0",
+  "step": 12000,
+  "validation_score": 0.599375,
+  "sha256": "eafb3e1d680ef68beca333f6fd18d6510543fdd43cfc5b2cf2b857d5227daa52",
+  "dataset_id": "9624d142d7f6d6f3f1ba5aff4eca50dd7c8da8c77eac182426960c5f3da30d3a",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.001,
+    "lr_min_fraction": 1.0,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1000000000000.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  }
+}

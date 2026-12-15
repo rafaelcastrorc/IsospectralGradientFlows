@@ -1,0 +1,86 @@
+{
+  "model": "chfgnn",
+  "round": 1,
+  "experiment_id": "9ed7d7fa636d52e4b4504cde512258a1ef4b963505b5075ddc9f1a7708548e35",
+  "step": 0,
+  "validation_score": 0.6466346153846154,
+  "sha256": "f352faecc4b439af220509ee575be99f7e88dfe20207d6ad898be7f928bef92b",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 4000,
+    "learning_rate": 0.0001,
+    "lr_min_fraction": 0.05,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1000000000000.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "stages": [
+    {
+      "stage": 0,
+      "experiment_id": "a949db730af589bd6c721b93be2a480f87a3a6874c9dd579a5f04eb9c80dea54",
+      "step": 1000,
+      "validation_score": 0.6129807692307693
+    },
+    {
+      "stage": 1,
+      "experiment_id": "ec5936db4e3ba2ea7e74cd6c5ac710d9d5152dc5c7638f7599a724e464036369",
+      "step": 1000,
+      "validation_score": 0.6177884615384616
+    },
+    {
+      "stage": 2,
+      "experiment_id": "228bd21c77db6022605e5f709ddd3c6f78731e3005c502c6227f8dcb45cea899",
+      "step": 4000,
+      "validation_score": 0.625
+    },
+    {
+      "stage": 3,
+      "experiment_id": "12f7e2095e9a51ba900280efbee4c7a02f941b80e6d55c7445af7372d26b2fa5",
+      "step": 4000,
+      "validation_score": 0.6370192307692307
+    },
+    {
+      "stage": 4,
+      "experiment_id": "048184e065bfbc1a909402eedc75aeb3b8ef2880c7e34e6bc65bbce28fead8b1",
+      "step": 2000,
+      "validation_score": 0.6418269230769231
+    },
+    {
+      "stage": 5,
+      "experiment_id": "77d6db4cac7022c8f95fd3820380f15e0162132087e21cdd6b61ef4e363bf71a",
+      "step": 0,
+      "validation_score": 0.6466346153846154
+    },
+    {
+      "stage": 6,
+      "experiment_id": "35b94b673490d5d2a97d9dcd4bf05ff6cf36ef2c72db8d6eff2bfe7f01280f30",
+      "step": 0,
+      "validation_score": 0.6466346153846154
+    },
+    {
+      "stage": 7,
+      "experiment_id": "5acdc8b70c2f2dfb578677cc8dc0a08b0e53a88bb288be0286ba1064c51d91e0",
+      "step": 0,
+      "validation_score": 0.6466346153846154
+    },
+    {
+      "stage": 8,
+      "experiment_id": "c560f8dd300d090fea207db49d105a82f959c0fdbc6ddf8cd2e962adb9d4af8d",
+      "step": 0,
+      "validation_score": 0.6466346153846154
+    },
+    {
+      "stage": 9,
+      "experiment_id": "9ed7d7fa636d52e4b4504cde512258a1ef4b963505b5075ddc9f1a7708548e35",
+      "step": 0,
+      "validation_score": 0.6466346153846154
+    }
+  ]
+}

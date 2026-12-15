@@ -142,8 +142,14 @@ def save_final(folder, record, state):
 
 
 def train_round(folder, model, loss_fn, train_pools, validation_cases, *, training, dataset_id,
-                device, run_root, seed, runtime, source, fit_fn=None, parent=None, keep_final=False):
+                device, run_root, seed, runtime, source, fit_fn=None, parent=None, keep_final=False,
+                make_optimizer=None):
     """Train a model with `fit` and save its validation-selected weights as the next round.
+
+    A model with `training_stages` > 1 is trained in stages, one `fit` run each with the
+    training settings and a fresh optimizer: `model.start_stage(k)` prepares stage k, and
+    each stage starts from the weights the previous one selected. The weights of the last
+    stage are the round's weights.
 
     The round is written to a `.partial` folder and renamed when complete, so an
     interrupted copy never becomes the latest round. An interrupted training run resumes
@@ -163,6 +169,8 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
         runtime: The notebook runtime, which names the provider and checks CUDA.
         source: Description of the run, recorded with the round.
         fit_fn: Optional training protocol with the same checkpoint result as fit.
+        make_optimizer: Function from (parameters, lr) to a fresh optimizer, called with the
+            learning rate of `training`. None uses the Adam of `fit`.
 
     Returns:
         The new round folder.
@@ -171,11 +179,28 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
     rounds = round_folders(folder)
     number = int(rounds[-1].name.removeprefix("round_")) + 1 if rounds else 1
     check_cuda_training(training, train_pools, device=device, runtime=runtime)
-    with _overflow_safe_gradient_clipping():
+    stages = int(getattr(model, "training_stages", 1))
+    stage_records = []
+    for stage in range(stages):
+        output_dir = Path(run_root) / f"round_{number}"
+        name = folder.name
+        if stages > 1:
+            model.start_stage(stage)
+            output_dir, name = output_dir / f"stage_{stage}", f"{name} stage {stage}"
+        optimizer = None
+        if make_optimizer is not None:
+            optimizer = make_optimizer(model.parameters(), lr=training["learning_rate"])
         train = fit if fit_fn is None else fit_fn
-        trained = train(model, loss_fn, train_pools, validation_cases, device=device,
-                      output_dir=Path(run_root) / f"round_{number}", name=folder.name, seed=seed,
-                      provider_name=runtime.name, **training)
+        extra = {} if optimizer is None else dict(optimizer=optimizer)
+        with _overflow_safe_gradient_clipping():
+            trained = train(model, loss_fn, train_pools, validation_cases, device=device,
+                            output_dir=output_dir, name=name, seed=seed,
+                            provider_name=runtime.name, **extra, **training)
+        stage_records.append(dict(stage=stage, experiment_id=trained["experiment_id"],
+                                  step=trained["best_step"],
+                                  validation_score=trained["best_validation"]))
+    if stages > 1:
+        model.start_stage(None)
     destination = folder / f"round_{number}"
     staging = destination.with_name(f"{destination.name}.partial")
     shutil.rmtree(staging, ignore_errors=True)
@@ -192,6 +217,10 @@ def train_round(folder, model, loss_fn, train_pools, validation_cases, *, traini
     if keep_final and record["step"] != training["updates"]:
         latest = Path(trained["checkpoint"]).with_name("latest.pt")
         save_final(staging, record, torch.load(latest, weights_only=True, map_location="cpu"))
+    if optimizer is not None:
+        record["optimizer"] = type(optimizer).__name__
+    if stages > 1:
+        record["stages"] = stage_records
     (staging / "round.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     staging.rename(destination)
     return destination

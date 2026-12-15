@@ -9,6 +9,7 @@ A `DecodingModel` recovers its own permutations, in training validation and in e
 comparison; Hungarian and Sinkhorn recovery apply to the other models.
 """
 from collections import defaultdict
+from functools import partial
 from contextlib import contextmanager
 import math
 import time
@@ -352,6 +353,34 @@ def select_fixed_flow(validation_cases, device, *, name, steps=30,
     if best_model is None:
         raise ValueError("Provide at least one step size and penalty to compare.")
     return best_model, pd.DataFrame(trials)
+
+
+def select_solver_setting(solve, validation_cases, *, name, keyword, values, processes=-1):
+    """Choose one setting of a nonlearned solver on validation cases only.
+
+    Args:
+        solve: Function from the binary adjacency matrices (A, B) and the setting, passed
+            as `keyword`, to a permutation matrix.
+        validation_cases: Frozen validation pairs.
+        name: Method name recorded in the rows.
+        keyword: Name of the setting's argument of `solve`.
+        values: Values to try, in order; the first of equally good values is kept.
+        processes: Worker processes of `evaluate_solver`.
+
+    Returns:
+        The value with the best validation score, and a table of every value's score.
+    """
+    trials, best_value, best_score = [], None, -1.0
+    for value in values:
+        rows = evaluate_solver(partial(solve, **{keyword: value}), validation_cases, name=name,
+                               processes=processes)
+        score = validation_score(rows)
+        trials.append({"method": name, keyword: value, "validation_macro": score})
+        if score > best_score:
+            best_score, best_value = score, value
+    if best_value is None:
+        raise ValueError("Provide at least one value to compare.")
+    return best_value, pd.DataFrame(trials)
 
 
 @torch.inference_mode()

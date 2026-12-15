@@ -12,7 +12,9 @@ DEFAULT_OUTPUT_NAME = "experiments"
 
 def _relative(value: str | Path) -> Path:
     path = Path(value)
-    if path.is_absolute() or ".." in path.parts or "\\" in str(value) or not path.parts:
+    # A backslash in a string is refused on every platform; a Path on Windows prints with them.
+    if (path.is_absolute() or path.drive or ".." in path.parts or not path.parts
+            or (not isinstance(value, Path) and "\\" in value)):
         raise ValueError(f"Expected a relative path inside the project: {value}")
     return path
 

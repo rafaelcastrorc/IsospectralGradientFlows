@@ -26,7 +26,7 @@ else:
     from graph_matching.data.datasets import FrozenDataset, dataset_input
     from graph_matching.data.graphs import normalize_adjacency
     from graph_matching.benchmarks.methods import (
-        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, TRIAL_MODELS,
+        NONLEARNED_METHODS, REFERENCE_MODELS, REFERENCE_TRAINING_SETTINGS, TRIAL_MODELS, UNCLIPPED,
         baseline_evaluations,
         evaluate_baselines,
     )
@@ -603,9 +603,19 @@ class RepositoryRounds(unittest.TestCase):
                 self.assertEqual(sha256_file(path.parent / "best.pt"), record["sha256"])
 
     def test_every_reference_model_trains_for_40000_updates(self):
+        # The published matching networks keep their authors' optimizer settings.
+        optimizer_settings = {
+            "dgmc": dict(learning_rate=1e-3, lr_min_fraction=1.0, gradient_clip=UNCLIPPED),
+            "pca_gm": dict(learning_rate=2e-3),
+            # Ten links of 4,000 updates each: 40,000 in all.
+            "chfgnn": dict(updates=4000, learning_rate=1e-4, lr_min_fraction=0.05,
+                           gradient_clip=UNCLIPPED),
+            "tgae": dict(learning_rate=1e-3, lr_min_fraction=1.0, gradient_clip=UNCLIPPED),
+        }
         for name, reference in REFERENCE_MODELS.items():
             with self.subTest(model=name):
-                self.assertEqual(reference.training, REFERENCE_TRAINING_SETTINGS)
+                self.assertEqual(reference.training, {**REFERENCE_TRAINING_SETTINGS,
+                                                      **optimizer_settings.get(name, {})})
         self.assertEqual(REFERENCE_TRAINING_SETTINGS["updates"], 40_000)
 
 

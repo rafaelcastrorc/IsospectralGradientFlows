@@ -1,0 +1,25 @@
+{
+  "model": "tgae",
+  "round": 1,
+  "experiment_id": "f147a66c8e6e56c8ca2e9bf5065c80498baf2ab7f61b7ac7ae64c75870685307",
+  "step": 0,
+  "validation_score": 0.5668269230769231,
+  "sha256": "552173f0eb1924662332ed009892104476b31eab8559df87295c5c9addd61274",
+  "dataset_id": "9acf8ebd677608dde3fd95177d0f1a53bd83ff2c87d8abbfadfcbe0b4f5d1a27",
+  "source": "Trained with fit on cuda",
+  "training": {
+    "updates": 40000,
+    "learning_rate": 0.001,
+    "lr_min_fraction": 1.0,
+    "batch_max": 32,
+    "batch_elements": 32768,
+    "temperature_start": 0.5,
+    "temperature_end": 0.1,
+    "gradient_clip": 1000000000000.0,
+    "validate_every": 1000,
+    "checkpoint_every": 250,
+    "log_every": 50,
+    "evaluation_batch_size": 16
+  },
+  "optimizer": "Adam"
+}
