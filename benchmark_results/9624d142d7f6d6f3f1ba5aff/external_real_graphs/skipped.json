@@ -1,7 +1,10 @@
 {
+  "brockett_fixed_flow": "left out: 0.07% exact recovery on the clean test pairs",
   "chfgnn": "over 300 s on the first pair",
+  "chfgnn_faq": "over 300 s on the first pair",
   "faq_convex": "over 300 s on the first pair",
   "klus_sahai_4096": "over 300 s on the first pair",
+  "nonnegative_fixed_flow": "left out: 0.07% exact recovery on the clean test pairs",
   "qpds": "over 300 s on the first pair",
   "sgwl": "over 300 s on the first pair"
 }
