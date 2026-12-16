@@ -63,11 +63,57 @@ class TestAlignment(unittest.TestCase):
             np.mean(results, axis=0), [100, 73.80332437, 80.59505509]
         )
 
+    def test_transfer_coverage_and_fit_averages(self):
+        tables = alignment.recorded_tables(RESULTS)
+        overview = tables["Overview"]
+        self.assertEqual(
+            list(overview.category.unique()),
+            ["Learned flows", "Learned non-flows", "Non-learnable methods"],
+        )
+        for key in ("specialist0", "three0", "restart"):
+            self.assertNotIn(key, overview.index)
+            self.assertNotIn(key, tables["Original conditions"])
+            self.assertNotIn(key, tables["external VA"].index)
+            self.assertNotIn(key, tables["external_by_training"].method.values)
+        fits = pd.read_csv(RESULTS / "comparison/transfer_fits.csv.gz")
+        for panel, metric, count in [
+            ("external", "external VA", 859),
+            ("molecular", "molecular exact", 5000),
+        ]:
+            panel_rows = fits[fits.panel == panel]
+            table = tables[metric]
+            for method, rows in panel_rows.groupby("method"):
+                scores = rows.pivot(index="fit", columns="condition", values="score")
+                self.assertFalse(scores.isna().any().any())
+                self.assertTrue(rows.groupby("fit").pairs.sum().eq(count).all())
+                np.testing.assert_allclose(
+                    scores[table.columns].mean(), table.loc[method]
+                )
+            for method in alignment.MULTI_SEED:
+                self.assertEqual(
+                    panel_rows[panel_rows.method == method].fit.nunique(), 5
+                )
+                self.assertTrue(np.isfinite(overview.loc[method, metric]))
+
+    def test_specialist_and_three_start_score_each_fit_once(self):
+        methods = alignment.select_evaluations(
+            alignment.MULTI_SEED, [], WEIGHTS, FrozenDataset.REFERENCE
+        )
+        rows = next(alignment.evaluate_pairs(methods, [example()]))
+        for method in alignment.MULTI_SEED:
+            self.assertEqual(
+                rows.loc[rows.method == method, "seed"].tolist(), list(range(5))
+            )
+        rows["correct"] = rows.seed < 2
+        scores = alignment.panel_scores(rows, "custom")
+        self.assertEqual(set(scores.method), set(alignment.MULTI_SEED))
+        np.testing.assert_allclose(scores.exact, 40.0)
+
     def test_external_inputs_and_scoring(self):
         with np.load(EXTERNAL, allow_pickle=False) as archive:
             cases = json.loads(str(archive["index"]))
             self.assertEqual(len(cases), 859)
-            self.assertEqual(len(set(r["uid"] for r in cases)), 859)
+            self.assertEqual(len({r["uid"] for r in cases}), 859)
         case = next(external_pairs(EXTERNAL, conditions=["NGAB zinc"]))
         method = alignment.alignment_evaluation("degreeprofile")
         rows = next(alignment.evaluate_pairs([method], [case], external=True))
